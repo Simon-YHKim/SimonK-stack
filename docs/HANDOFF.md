@@ -1,8 +1,8 @@
 # SimonK-stack 세션 인수인계
 
-## Latest — 2026-11-29 08:50 / agy 1.5.19 자동 업데이트로 agy 레인 재차단 → 허용 목록 추가 (D-135, vibe 2.30.2)
+## Latest — 2026-11-29 08:36 / agy 1.5.19 자동 업데이트로 agy 레인 재차단 → 허용 목록 추가 (D-135, vibe 2.30.2)
 
-갱신 시각: 2026-11-29 08:50 KST · 갱신자: Claude Code(Opus 5.5). Simon: "argon도 역할이 있을텐데... 너무 뺀거 아니야? 그리고 최종 작업까지 한거야?"
+갱신 시각: 2026-11-29 08:36 KST · 갱신자: Claude Code(Opus 5.5). Simon: "argon도 역할이 있을텐데... 너무 뺀거 아니야? 그리고 최종 작업까지 한거야?"
 
 - **발견**: 08:32 점검에서 agy 가 1.5.19 로 올라가 있었다(11-28 은 1.5.18). 설치본 `runtime_collect.LocalBackend().collect("antigravity")` 가 `usage-contract-unverified` → 한국어 초안·Gemini 자문 레인이 전부 막혀 있었다. 이틀 연속 같은 고장이다.
 - **수리**: 1.5.19 `/usage`(PowerShell, 빈 폴더) = `num_turns` 0·토큰 0·`duration_seconds` 0, `command.groups` 구조 동일 → `AGY_USAGE_VERSIONS` 와 테스트 목록에 1.5.19 추가. Gemini 주간 62% 남음.
