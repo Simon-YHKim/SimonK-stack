@@ -1,6 +1,20 @@
 # SimonK-stack 세션 인수인계
 
-## Latest — 2026-11-28 15:30 / 권장 후속 전부: 허브 원격 이전·지침 3파일·ai-debate GPT 좌석·레지스트리 갱신 (D-134, vibe 2.30.1 · ai-debate 0.2.10)
+## Latest — 2026-11-29 08:50 / agy 1.5.19 자동 업데이트로 agy 레인 재차단 → 허용 목록 추가 (D-135, vibe 2.30.2)
+
+갱신 시각: 2026-11-29 08:50 KST · 갱신자: Claude Code(Opus 5.5). Simon: "argon도 역할이 있을텐데... 너무 뺀거 아니야? 그리고 최종 작업까지 한거야?"
+
+- **발견**: 08:32 점검에서 agy 가 1.5.19 로 올라가 있었다(11-28 은 1.5.18). 설치본 `runtime_collect.LocalBackend().collect("antigravity")` 가 `usage-contract-unverified` → 한국어 초안·Gemini 자문 레인이 전부 막혀 있었다. 이틀 연속 같은 고장이다.
+- **수리**: 1.5.19 `/usage`(PowerShell, 빈 폴더) = `num_turns` 0·토큰 0·`duration_seconds` 0, `command.groups` 구조 동일 → `AGY_USAGE_VERSIONS` 와 테스트 목록에 1.5.19 추가. Gemini 주간 62% 남음.
+- **Argon 재확인**: `agy models` 에 `gemini-4-argon-low/medium/high` 가 아직 있다. `antigravity.google/docs/models` 의 Argon 항목은 "Leaving on Nov 30" 이고 이미 숨김 처리돼 있다. D-133 의 네 자리 이전(Carbon)은 그대로 둔다. 잃은 것은 속도(D-133 평가 합계 Argon 511초 · Carbon 1143초)와, Simon 블라인드 선호(Argon 2:1)가 Carbon 으로는 검증되지 않았다는 점이다.
+
+### 다음 작업 큐
+- 머지 뒤: main dist run 확인 → `update-local.ps1 -PluginPins …plugin-pins-261116 -Apply`.
+- 12-01 이후: agy 목록에서 Argon·3.8 Flash 가 실제로 빠졌는지 확인.
+- 12-05 12:22 전: 레지스트리·순위표 재확인.
+- agy 가 버전을 올릴 때마다 같은 고장이 난다 — 막힐 때 사용자에게 보이게 할지, 버전 고정 대신 다른 계약을 쓸지 Simon 결정 필요(이월).
+
+## 2026-11-28 15:30 / 권장 후속 전부: 허브 원격 이전·지침 3파일·ai-debate GPT 좌석·레지스트리 갱신 (D-134, vibe 2.30.1 · ai-debate 0.2.10)
 
 갱신 시각: 2026-11-28 15:30 KST · 갱신자: Claude Code(Opus 5.5). Simon: "옳은 깃허브는 simonkstack 이잖아. 거기에 해야지. comm-hub는 지웠어. 그리고 권장사항 모두 진행해." → 허브 방식 질문에 "허브 전체를 hub 브랜치로".
 
