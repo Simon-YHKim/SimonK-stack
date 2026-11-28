@@ -1090,3 +1090,8 @@ last-sync: 2026-07-05
   - **근거(기계적)**: 허브 전체 이력 키 패턴 검사 0건(logcat 'task-' 오탐 1) · push 4,580커밋 18초 · hub-backup 실행 ahead 0 behind 0 · 지침 3파일 Argon 0건·문장 일치 · codex canary 6초 정답, 배너 model gpt-6.2-astra·effort xhigh · 출처 28개 12:22:07 전부 200, 일치 85·불일치 2(grok-4.7 별칭, Hydrogen 요금제)·확인불가 6. PR #218.
   - **뒤집는 조건**: 허브를 비공개로 옮기라는 Simon 지시, 또는 공개 범위에서 문제가 되는 내용이 허브에서 발견되면 원격을 바꾸고 해당 내용을 정리한다. | claude
 - 2026-11-28 15:53:24 KST | AMEND | **D-134 D-133 후속 일괄** — 이행 완료: PR #218 머지 b57fdb6(CI 전부 통과 · Codex 리뷰 97b5af22 지적 0) · 배포 승인 source e13d337 content 50c64fef… Codex 57172a10…(PR 빌드 run 46116932731) · main 게시 run 46118228205 성공 → dist 1.1015.0(3b848a39) · 이 PC 설치 20261128-vibe-2301-b57fdb6(selftest 286/0·104/0, ai-debate 0.2.10 — 좌석 openai gpt-6.2-astra@xhigh·google gemini-4-carbon-high) · 순위표 rank.2·레지스트리 2026-11-28.2 만료 2026-12-05 12:22:07 · 허브는 SimonK-stack hub 브랜치로 push 중 | claude
+- 2026-11-29 08:36:58 KST | DECIDE | **D-135 agy 1.5.19 를 0턴 사용량 계약으로 받는다(/vibe 2.30.2)** (오케스트레이터 단독 · 35.8 1단 — D-133 수리 절차 반복) | claude
+  - **계기**: Simon 11-29 "argon도 역할이 있을텐데... 너무 뺀거 아니야? 그리고 최종 작업까지 한거야?" 점검 중 agy 가 밤사이 1.5.19 로 올라가 설치본 runtime_collect 가 usage-contract-unverified 로 agy 레인 전부(한국어 초안·Gemini 자문)를 막고 있음을 발견.
+  - **결정**: AGY_USAGE_VERSIONS 에 1.5.19 추가. D-133 의 Argon→Carbon 이전은 유지한다.
+  - **근거(기계적)**: 1.5.19 `/usage`(PowerShell·빈 폴더) num_turns 0·토큰 0·duration 0, command.groups 구조 동일, Gemini 주간 62% 남음 · vibe 테스트 550 OK·validate 0/0 · agy models 에 gemini-4-argon-* 아직 있음, antigravity.google/docs/models Argon 항목 'Leaving on Nov 30'(숨김 처리). PR #219.
+  - **뒤집는 조건**: 1.5.19 에서 /usage 가 모델 턴으로 돌거나 출력 구조가 바뀌면 목록에서 뺀다. Argon 이 12-01 뒤에도 agy 목록에 남고 공지가 철회되면 Argon 자리 복귀를 다시 본다. | claude
