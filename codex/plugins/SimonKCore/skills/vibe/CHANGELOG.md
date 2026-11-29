@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.30.3 — 2026-11-29 (D-135 follow-up)
+
+- When a runtime surface fails, the report's first line now names the surface and its `error_code`. Before this, an agy self-update that broke the usage contract removed every agy lane and nothing told the user (it happened on 11-28 and again on 11-29). The recovery steps for `usage-contract-unverified` (compare `agy --version` with `AGY_USAGE_VERSIONS`, measure a zero-turn `/usage`, add the version through a reviewed change) are in the orchestration contract's one-shot collection section. The gate itself is unchanged.
+
+
 ## 2.30.2 — 2026-11-29 (D-135)
 
 - Accept agy 1.5.19 in the zero-turn usage check. The CLI updated itself overnight, and the collector again refused every agy lane (`usage-contract-unverified`). On 1.5.19, `/usage` returned `num_turns` 0, zero tokens and the same `command.groups` shape (Gemini Models weekly 62% remaining at 08:3x KST).

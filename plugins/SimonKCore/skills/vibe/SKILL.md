@@ -2,7 +2,7 @@
 name: vibe
 description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan from a per-task model ranking, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon within included usage, and reports blocked coding routes; executes only with verified $0 subscription coverage and checks CLI/API/MCP before vibe-bot (Grok Bot) handoff, with local Playwright/Chrome/Computer Use only when the Bot is blocked.'
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.30.2
+version: 2.30.3
 author: simon-stack
 ---
 
@@ -99,6 +99,7 @@ Supply a runtime snapshot from observed local catalogs and transport probes. Mod
 transport-supported efforts, billing mode, quota, lifecycle and observation evidence are data, not guesses. Use
 `scripts/runtime_collect.py --surface <name>` for explicit, one-shot CLI metadata collection; repeat `--surface` for
 other providers. Read the runtime snapshot section of the orchestration contract for its safety boundaries.
+If a surface fails (exit 2), name it and its `error_code` in the report's first line (recovery steps: same section).
 Metadata-only candidates stay unavailable until separate generation, billing, model-to-quota and task-policy evidence
 is verified. This collector does not dispatch tasks, change payment settings or prove zero-cost model access. Grok's
 no-auto-update model list is metadata only: listed models have no verified CLI effort, account binding or subscription

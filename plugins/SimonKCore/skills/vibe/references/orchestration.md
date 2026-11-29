@@ -446,6 +446,14 @@ request succeeded, not that a model is available or a task was completed.
 Account/profile references are opaque hashes, not authentication credentials;
 do not publish them as anonymous identifiers. Raw provider errors are omitted.
 
+A failed surface removes that provider's lanes from the plan, so name the
+surface and its `error_code` in the report's first line before planning around
+it. Antigravity `usage-contract-unverified` usually means agy updated itself:
+compare `agy --version` with `AGY_USAGE_VERSIONS` in `runtime_collect.py`. The
+agy lanes stay off until a zero-turn `/usage` on that version (PowerShell, empty
+folder, `num_turns` 0 and every token count 0) is measured and the version is
+added through a reviewed change.
+
 | Surface | Read-only observation | Not established |
 | --- | --- | --- |
 | Codex | Same app-server connection: profile match, account before/after, model/list, rate-limit and credit buckets | Generation, model-to-quota binding, disabled overage/API fallback |
