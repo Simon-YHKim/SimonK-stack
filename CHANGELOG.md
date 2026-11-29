@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29 · D-135
+
+/vibe 2.30.2 accepts agy 1.5.19 in the zero-turn usage check, so the agy lanes work again after the CLI updated itself. See [vibe changelog](skills-src/vibe/CHANGELOG.md).
+
 ## 2026-11-28 · D-134
 
 /vibe 2.30.1 renews the registry and ranking window to 2026-12-05 12:22 KST after re-reading the routed models' sources, and ai-debate 0.2.10 moves its OpenAI seat to gpt-6.2-astra @xhigh (canary passed). See [vibe changelog](skills-src/vibe/CHANGELOG.md).
