@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.30.2 — 2026-11-29 (D-135)
+
+- Accept agy 1.5.19 in the zero-turn usage check. The CLI updated itself overnight, and the collector again refused every agy lane (`usage-contract-unverified`). On 1.5.19, `/usage` returned `num_turns` 0, zero tokens and the same `command.groups` shape (Gemini Models weekly 62% remaining at 08:3x KST).
+
+
 ## 2.30.1 — 2026-11-28 (D-134)
 
 - Registry `2026-11-28.2`: the ten routed models' public facts were re-read (28 sources, first request 12:22:07 KST, all HTTP 200). Two facts changed: `grok-4.7` gains the alias `grok-4.7-latest`, and Gemini 4 Hydrogen is now on every Antigravity plan. The grok-4.7 200k tier boundary conflict between sources is noted. No provider released a newer model after 11-24.
