@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29 · D-135 follow-up
+
+/vibe 2.30.3 names a failed runtime surface and its error code in the report's first line, so a blocked agy is visible instead of silently missing. See [vibe changelog](skills-src/vibe/CHANGELOG.md).
+
 ## 2026-11-29 · D-135
 
 /vibe 2.30.2 accepts agy 1.5.19 in the zero-turn usage check, so the agy lanes work again after the CLI updated itself. See [vibe changelog](skills-src/vibe/CHANGELOG.md).
