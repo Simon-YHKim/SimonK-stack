@@ -484,15 +484,16 @@ class PublishWorkflowTests(unittest.TestCase):
         # D-133 (2026-11-28): vibe 2.30.0 + ai-debate 0.2.9 (Carbon takes Argon's agy roles; PR build run 46090651854).
         # D-134 (2026-11-28): vibe 2.30.1 + ai-debate 0.2.10 (registry window to 12-05, GPT seat 6.2; PR build run 46116932731).
         # D-135 (2026-11-29): vibe 2.30.2 (agy 1.5.19 zero-turn usage contract; PR build run 46202442956).
+        # D-135 follow-up (2026-11-29): vibe 2.30.3 (failed runtime surface on the report's first line; PR build run 46206803157).
         allow = dist.validate_allow(json.loads((ROOT / dist.ALLOW).read_text(encoding="utf-8")))
         self.assertEqual(allow["schema_version"], 2)
         self.assertEqual(allow["scope"], "five-plugin-dist-v1")
         self.assertEqual(allow["decision"], "D-135")
-        self.assertEqual(allow["source_commit"], "67e843a77ebaea18fedf157fd80afeb6b356af54")
+        self.assertEqual(allow["source_commit"], "4193c1b67cfd4f2e7dfb4e75bba2cf53ba266d9a")
         self.assertEqual(allow["content_digest"],
-                         "c17f1db0dfae33ee06f19af4b341a4fa44fd97d6c093e076ee0e5f8cd9f5589e")
+                         "12ec9ffbe9180057aa6d4fe813695dd064b7e8abce6cf3d6989a443521e6eb90")
         self.assertEqual(allow["codex_content_digest"],
-                         "9d550f7bad45f5d390fd7e05dac7d56dc8c48fac6b2b90864686387f9835a5be")
+                         "c9c6caf4eda291918a5096ed221028726cae09fff1fed1e240e58801a841b1fc")
 
 
 class StageTests(unittest.TestCase):

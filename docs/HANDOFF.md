@@ -8,11 +8,14 @@
 - **수리**: 1.5.19 `/usage`(PowerShell, 빈 폴더) = `num_turns` 0·토큰 0·`duration_seconds` 0, `command.groups` 구조 동일 → `AGY_USAGE_VERSIONS` 와 테스트 목록에 1.5.19 추가. Gemini 주간 62% 남음.
 - **Argon 재확인**: `agy models` 에 `gemini-4-argon-low/medium/high` 가 아직 있다. `antigravity.google/docs/models` 의 Argon 항목은 "Leaving on Nov 30" 이고 이미 숨김 처리돼 있다. D-133 의 네 자리 이전(Carbon)은 그대로 둔다. 잃은 것은 속도(D-133 평가 합계 Argon 511초 · Carbon 1143초)와, Simon 블라인드 선호(Argon 2:1)가 Carbon 으로는 검증되지 않았다는 점이다.
 
+- **이행**: PR #219 머지 512ed67 → dist 1.1019.0(ed812af9) → 설치 `20261129-vibe-2302-512ed67`(selftest 286/0·104/0). 설치본 수집기 antigravity ok.
+- **후속(2.30.3)**: 수집기 실패가 보고에 안 보였다(JSON `error_code` 에만 남음). SKILL.md 에 "실패한 surface 와 `error_code` 를 보고 첫 줄에" 한 줄을 넣었다. 버전 고정 게이트는 그대로다.
+
 ### 다음 작업 큐
-- 머지 뒤: main dist run 확인 → `update-local.ps1 -PluginPins …plugin-pins-261116 -Apply`.
+- 2.30.3 머지 뒤: main dist run 확인 → `update-local.ps1 -PluginPins …plugin-pins-261116 -Apply`.
 - 12-01 이후: agy 목록에서 Argon·3.8 Flash 가 실제로 빠졌는지 확인.
 - 12-05 12:22 전: 레지스트리·순위표 재확인.
-- agy 가 버전을 올릴 때마다 같은 고장이 난다 — 막힐 때 사용자에게 보이게 할지, 버전 고정 대신 다른 계약을 쓸지 Simon 결정 필요(이월).
+- agy 업데이트마다 허용 목록 추가가 필요하다. 버전을 고정하지 않는 계약으로 바꿀지는 Simon 결정 전까지 그대로 둔다.
 
 ## 2026-11-28 15:30 / 권장 후속 전부: 허브 원격 이전·지침 3파일·ai-debate GPT 좌석·레지스트리 갱신 (D-134, vibe 2.30.1 · ai-debate 0.2.10)
 
