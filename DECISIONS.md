@@ -1095,3 +1095,4 @@ last-sync: 2026-07-05
   - **결정**: AGY_USAGE_VERSIONS 에 1.5.19 추가. D-133 의 Argon→Carbon 이전은 유지한다.
   - **근거(기계적)**: 1.5.19 `/usage`(PowerShell·빈 폴더) num_turns 0·토큰 0·duration 0, command.groups 구조 동일, Gemini 주간 62% 남음 · vibe 테스트 550 OK·validate 0/0 · agy models 에 gemini-4-argon-* 아직 있음, antigravity.google/docs/models Argon 항목 'Leaving on Nov 30'(숨김 처리). PR #219.
   - **뒤집는 조건**: 1.5.19 에서 /usage 가 모델 턴으로 돌거나 출력 구조가 바뀌면 목록에서 뺀다. Argon 이 12-01 뒤에도 agy 목록에 남고 공지가 철회되면 Argon 자리 복귀를 다시 본다. | claude
+- 2026-11-29 09:28:17 KST | AMEND | **D-135 agy 1.5.19 사용량 계약** — 이행 완료: PR #219 머지 512ed67(CI 전부 통과 · Codex 리뷰 da5074a 지적 0) · 배포 승인 source 67e843a content c17f1db0… Codex 9d550f7b…(PR 빌드 run 46202442956) · main 게시 run 46205727615 성공 → dist 1.1019.0(ed812af9) · 이 PC 설치 20261129-vibe-2302-512ed67(Claude·Codex vibe 2.30.2, selftest 286/0·104/0, problems 0) · 설치본 수집기 antigravity state ok, 한국어 초안 Neon·Carbon, 자문 Neon·Carbon·Hydrogen | claude
