@@ -1104,3 +1104,9 @@ last-sync: 2026-07-05
   - **남은 차단(이 결정 밖)**: 순위표 rank.2 창이 12-05 12:22 에 끝나 모든 작업이 situational. Codex 레인은 generation-probe·model-billing·model-quota-binding·task-policy 증거가 없고, 직접 CLI 연결은 verify_of·쓰기 노드를 받지 않는다. 호스트(Claude)는 요금 포함·사용량·추론 강도 증거가 없다.
   - **뒤집는 조건**: 1.5.25 에서 /usage 가 모델 턴으로 돌거나 출력 구조가 바뀌면 목록에서 뺀다. | claude
 - 2026-12-05 22:43:13 KST | AMEND | **D-136 agy 1.5.25 사용량 계약** — 이행 완료: PR #221 머지 a71e532(CI 전부 통과 · Codex 리뷰 지적 0) · 배포 승인 source 7dd3b53 content 1bf7ba04… Codex 21059ad6…(PR 빌드 run 47523415990) · main 게시 run 47525214826 성공 → dist 1.1025.0(6e30fcc7) · 이 PC 설치 20261205-vibe-2304-a71e532(Claude·Codex vibe 2.30.4, selftest 286/0·104/0, problems 0) · 설치본 수집기 codex·claude·antigravity 전부 ok, agy 레인 neon-high·carbon-high·hydrogen-low available, Gemini 주간 30% 사용. 남은 차단(REGISTRY_STALE·RANKING_EXPIRED)은 레지스트리 재확인 D-137 로 넘긴다. | claude
+- 2026-12-05 22:56:07 KST | DECIDE | **D-137 레지스트리 2026-12-05.1 · 순위표 2026-12-05-rank.1 로 창을 갱신한다(/vibe 2.30.5)** (오케스트레이터 단독 · 35.8 1단 — D-134 재확인 절차 반복) | claude
+  - **계기**: Simon 12-05 "바이브 계획기가 왜 blocked 인거야? 이거 풀어줘." D-136 설치 뒤에도 Motion-Anal CODE_REVIEW 단독 계획이 blocked — 모든 후보 REGISTRY_STALE(경로 모델 10개 routing_checked_at 7일 초과), 선택 situational RANKING_EXPIRED(rank.2 창 12-05 12:22:07 끝).
+  - **결정**: 경로 모델 10개의 공개 사실을 다시 읽고, 바뀐 사실만 고친 뒤 routing_checked_at 과 순위표 창을 첫 요청 시각 22:42:24 로 옮긴다(만료 2026-12-12 22:42:24). 순위 행은 바꾸지 않는다.
+  - **근거(기계적)**: 하위 에이전트 3개 · 출처 24개 · 전부 HTTP 200 · 모델 호출 0 → 일치 150 · 불일치 7 · 확인불가 20. 불일치는 빈 값·예고 변경뿐(Carbon 정가 $4/$0.20/$20, Neon $3/$0.15/$15, GPT-6.2 Sol·Astra 가격표 272K 구간, Opus 캐시 쓰기 note). 11-28 이후 경로 대상 신규 모델 없음. vibe 테스트 550 OK · run_ci 145 PASS · 이 브랜치 스크립트 재계획 status ready, CODE_REVIEW = agy gemini-4-hydrogen-low(ranked rank 0).
+  - **남은 차단(이 결정 밖, Simon 결정 필요)**: Codex 레인 증거 4종 pending·직접 CLI 연결의 verify_of/쓰기 노드 거부, 호스트(Claude) 요금 포함·사용량·추론 강도 증거 없음.
+  - **뒤집는 조건**: 재확인한 사실이 틀린 것으로 드러나거나 창 안에 경로 대상 신규 모델·제거 공지가 나오면 창을 줄이고 다시 확인한다. | claude
