@@ -707,10 +707,11 @@ class ClaudeHostTests(unittest.TestCase):
         return orchestrate.make_plan(request, {}, runtime, NOW, self.registry())
 
     def test_bridge_keys_match_the_widget_bridge(self):
-        # Values the installed aiuw-claude-bridge.cjs uses (explicit config dir, then its default marker).
-        self.assertEqual(self.h.bridge_keys("C:\\Users\\202502\\.claude", False),
-                         ["d63eea2ce9b7b9ad", "e3833e2e684672f5"])
-        self.assertEqual(self.h.bridge_keys("C:/Users/202502/.claude/", True), ["d63eea2ce9b7b9ad"])
+        # aiuw-claude-bridge.cjs keyForConfigDir: lower-cased backslash path without a trailing
+        # separator, else its default marker. (Checked against the installed bridge's own key on 2026-12-05.)
+        self.assertEqual(self.h.bridge_keys("C:\\Users\\fixture\\.claude", False),
+                         ["ef2ce08962dabecf", "e3833e2e684672f5"])
+        self.assertEqual(self.h.bridge_keys("C:/USERS/fixture/.claude/", True), ["ef2ce08962dabecf"])
 
     def test_host_candidate_routes_a_writing_fix_step(self):
         c = self.h.candidate(self.observe(), self.registry())
