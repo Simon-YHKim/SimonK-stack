@@ -1,6 +1,19 @@
 # SimonK-stack 세션 인수인계
 
-## Latest — 2026-11-29 08:36 / agy 1.5.19 자동 업데이트로 agy 레인 재차단 → 허용 목록 추가 (D-135, vibe 2.30.2)
+## Latest — 2026-12-05 22:08 / agy 1.5.25 자동 업데이트로 agy 레인 재차단 → 허용 목록 추가 (D-136, vibe 2.30.4)
+
+갱신 시각: 2026-12-05 22:08 KST · 갱신자: Claude Code(Opus 5.5, Motion-Anal 세션). Simon: "바이브 계획기가 왜 blocked 인거야? 이거 풀어줘."
+
+- **발견**: Motion-Anal 세션의 /vibe 계획(run motionanal-pr18-261205)이 blocked. 첫 원인은 agy 가 1.5.25 로 올라가(11-29 는 1.5.19) 설치본 수집기가 `usage-contract-unverified` 를 내 agy 레인 전부를 막은 것이다. 다른 벤더 코드 리뷰(Neon high CODE_REVIEW 자문)도 그래서 없었다.
+- **수리**: 1.5.25 `/usage`(PowerShell, 빈 폴더) = `num_turns` 0·토큰 0·`duration_seconds` 0·status SUCCESS, `command.data.groups` 구조 동일 → `AGY_USAGE_VERSIONS` 와 테스트 목록에 1.5.25 추가. 1.5.25 를 넣은 임시 사본 수집기: antigravity ok, agy 레인 5개 available. Gemini 주간 70% 남음. vibe 테스트 550 OK, run_ci 145 PASS.
+- **남은 차단(이 PR 밖)**: ① 순위표 rank.2·레지스트리 창이 12-05 12:22 에 끝나 모든 작업이 situational(아래 큐의 재확인을 못 함). ② Codex 레인: 수집기가 `generation-probe`·`model-billing`·`model-quota-binding`·`task-policy` 를 pending 으로 두고, 직접 CLI 연결은 verify_of·쓰기 노드를 받지 않는다. ③ 호스트(Claude): 요금 포함·사용량·추론 강도 증거가 없다. ②③은 증거 수집과 연결의 설계 작업이고 Simon 결정이 필요하다.
+
+### 다음 작업 큐
+- 머지 뒤: main dist run 확인 → `update-local.ps1 -PluginPins …plugin-pins-261116 -Apply` → 설치본 수집기 antigravity ok 확인.
+- 레지스트리·순위표 재확인(창 만료됨, D-134 절차).
+- agy 업데이트마다 허용 목록 추가가 필요하다. 버전을 고정하지 않는 계약으로 바꿀지는 Simon 결정 전까지 그대로 둔다.
+
+## 2026-11-29 08:36 / agy 1.5.19 자동 업데이트로 agy 레인 재차단 → 허용 목록 추가 (D-135, vibe 2.30.2)
 
 갱신 시각: 2026-11-29 08:36 KST · 갱신자: Claude Code(Opus 5.5). Simon: "argon도 역할이 있을텐데... 너무 뺀거 아니야? 그리고 최종 작업까지 한거야?"
 

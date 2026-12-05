@@ -580,8 +580,8 @@ class RuntimeCollectionTests(unittest.TestCase):
 
     def test_agy_measured_zero_turn_usage_versions_are_metadata_only(self):
         # 1.5.9 measured 2026-11-16 (hub D-126), 1.5.18 on 2026-11-28 (D-133), 1.5.19 on
-        # 2026-11-29 (D-135): /usage returns num_turns 0 and zero tokens.
-        for version in ("1.2.12", "1.2.13", "1.2.14", "1.5.9", "1.5.15", "1.5.18", "1.5.19"):
+        # 2026-11-29 (D-135), 1.5.25 on 2026-12-05 (D-136): /usage returns num_turns 0 and zero tokens.
+        for version in ("1.2.12", "1.2.13", "1.2.14", "1.5.9", "1.5.15", "1.5.18", "1.5.19", "1.5.25"):
             with self.subTest(version=version), \
                  mock.patch.object(self.m, "resolve_command", return_value=["fixture"]), \
                  mock.patch.object(self.m, "run_text", side_effect=[
