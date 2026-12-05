@@ -5,6 +5,7 @@
 - CLI name map
 - Registered legacy entries
 - Lane migration pending
+- Refresh record (2026-12-05, D-137)
 - Refresh record (2026-11-28, D-134)
 - Refresh record (2026-11-28, D-133)
 - Refresh record (2026-11-16)
@@ -281,6 +282,21 @@ A 클래스 레인 두 개를 같은 방식으로 더했다(표의 셋째·넷�
 ### D-105 (2026-10-18): `gemini-4-argon` 은 등록만, 레인은 없다
 
 `gemini-4-argon` 은 2026-10-13 Gemini API GA 라 2026-10-18.1 레지스트리에 등록했지만 `routing.py` 레인은 없다. 그래서 계획에 넣으면 지금처럼 `ORCA_UNREGISTERED_PROCESS_OR_MODEL` 로 막힌다. 이유는 둘이다. Orca 의 antigravity 에이전트는 기동 때 모델을 고를 수 없고(D-28 #12), agy CLI 직행 실행기도 없다. 실행기를 만들더라도 다른 실행기처럼 코디네이터 인증서(모델 포함·남은 쿼터·초과 과금 OFF·API 폴백 OFF)가 있어야 돌고, Antigravity 초과 과금 여부는 아직 확인하지 못했다. 허브 토론 D-104 의 B 판정은 이 사실을 빠뜨린 근거로 나와, 사실을 넣어 다시 연 D-105(FINAL 4/4, A, 확신도 92)가 먼저 agy 인증서 경로를 확인하고 토론 좌석 사용을 최대 5건 계측한 뒤 실행기를 다시 보기로 정했다. 지금 Argon 이 실제로 쓰이는 곳은 ai-debate 의 Gemini 좌석(`gemini-4-argon-high`, ai-debate 0.2.8)이다. 2026-10-18 canary 두 건(화면 녹화 검토, 심어 둔 주장 10개 대조)은 통과했지만 둘 다 n=1 합성 표본이다.
+
+## Refresh record (2026-12-05, D-137)
+
+순위표 rank.2 와 경로 모델 10개의 `routing_checked_at` 이 12-05 12:22:07 에 만료돼 계획기의 모든 후보가 `REGISTRY_STALE`, 모든 작업이 situational 이었다. 하위 조사 에이전트 3개(Anthropic · Google · OpenAI/xAI)가 웹만 읽었다(로그인·유료 장벽·모델 호출 0). 경로가 있는 모델 10개의 출처 24개, 첫 요청 22:42:24 KST, 전부 HTTP 200.
+ai.google.dev 6개는 `aistudio.google.com/docs` 로, `docs.x.ai` 3개는 `docs.grok.com` 으로 301 이동했다. 이번에는 aistudio HTML 에도 본문이 있었지만 인용은 `.md` 판에서 했다.
+
+| 결과 | 내용 |
+| --- | --- |
+| 일치 150 · 불일치 7 · 확인불가 20 | 불일치는 빈 값이거나 예고된 변경이다. Carbon 소개가 종료(12-01 부터 $4/$0.20/$20), Neon 가격($3/$0.15/$15, 장문 구간 없음), GPT-6.2 Sol·Astra 가격표(272K 초과 입력 구간 포함), Opus 5.5 캐시 쓰기 두 값(5분 $5·1시간 $8 → note). 전부 고쳤다 |
+| 경계 | `grok-4.7` 200k: 모델 페이지 `.md` 는 이상, 릴리스 노트는 초과, 모델 페이지 HTML 은 exceed. 금액은 같고 규칙(정확히 200,000 은 상위 구간)은 그대로다 |
+| 확인불가 | GPT-6.2 지원 effort 목록(none 거부만, 11-28 의 low 대체 문구는 사라짐), Fable 5.2 의 Max·Ultra 포함·별도 주간 한도·한도 뒤 동작 문구, grok-4.7 출시 일자(9월만), agy 로컬 관측, 내부 정책 문장 |
+| 관측만 | Anthropic·OpenAI·xAI 신규 모델 없음. Google `gemini-4-live`·`gemini-4-live-translate`(12-02, Live API, 경로 대상 아님). Argon 은 Antigravity 소비자 요금제에서 빠지고 Enterprise 에만 남는다. Gemini API 는 12-15 부터 Argon 호출을 Carbon 으로 돌린다. xAI 출처는 `docs.grok.com` 으로 옮겼지만 출처 호스트 허용 목록을 바꾸지 않으려고 주소는 그대로 둔다 |
+| 로컬 | Codex 0.166.0 목록에 `gpt-6.2-sol`·`gpt-6.2-astra`(사용량 4%), agy 1.5.25(Gemini 주간 30%, `gemini-4-argon-*` 없음, Orchestrator (Argon) 만 남음), grok 1.0.70, Claude Code 2.1.337 |
+
+그래서 10개의 `routing_checked_at` 을 22:42:24 로 옮겼고(만료 2026-12-12 22:42:24), 순위표 창도 같은 시각으로 맞췄다.
 
 ## Refresh record (2026-11-28, D-134)
 
