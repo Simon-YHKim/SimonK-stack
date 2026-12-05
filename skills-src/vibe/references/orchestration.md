@@ -519,18 +519,22 @@ the planner has no Claude route and reports `NOT_OFFERED`. Nothing is generated 
 
 - Identity: `CLAUDECODE=1`, a UUID `CLAUDE_CODE_SESSION_ID` and `CLAUDE_CODE_ENTRYPOINT` `cli` or
   `claude-desktop`, which Claude Code exports to Bash tool processes. `claude auth status` must report a
-  claude.ai first-party login; the email is only hashed into `account_ref`.
+  claude.ai first-party login; the email is only hashed into `account_ref`. A set `CLAUDE_CODE_OAUTH_TOKEN`,
+  other `CLAUDE_CODE_OAUTH_*` input, `CLAUDE_CODE_CUSTOM_OAUTH_URL` or `ANTHROPIC_ORGANIZATION_ID` fails with
+  `host-identity-override`, because auth status would then describe the stored login, not the host's.
 - Model and effort: the newest assistant record with `isSidechain` false in that session's transcript
   (under the `projectsDirectory` that auth status reports), at most 15 minutes old. `requestedModel` must
   equal the answering `message.model`, and `CLAUDE_EFFORT` (documented in code.claude.com env-vars) must
   equal the record's `effort`. The host cannot change itself, so every demand maps to that one effort and
   `quality_tier` follows it (low 1, medium 2, high or above 3; Haiku is capped at 2).
-- Usage: the bridge record keyed by the same config directory. Both `five_hour` and `seven_day` must be
+- Usage: the freshest bridge record among the keys for the same config directory (exact path and, without
+  `CLAUDE_CONFIG_DIR`, the default marker), so a leftover file cannot hide newer usage. Both `five_hour` and `seven_day` must be
   present with a future `resets_at`; `used_pct` is the larger, `observed_at` the older capture. A passed
   reset or a missing record leaves usage unknown, so the planner reports `QUOTA_UNKNOWN`.
 - API fallback: `api_fallback_disabled` is false when `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`,
-  `ANTHROPIC_BASE_URL`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY`
-  is set (names only) or the user settings carry `apiKeyHelper`.
+  `ANTHROPIC_BASE_URL`, `AWS_BEARER_TOKEN_BEDROCK`, `ANTHROPIC_PROFILE`, `ANTHROPIC_FEDERATION_RULE_ID`,
+  `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY` is set (names only) or
+  the user settings carry `apiKeyHelper`.
 - Inclusion: `claude_host.INCLUDED_MODELS`, each fact with its source and a 7-day expiry. As of
   2026-12-05 only Opus 5.5 is listed (the default model on Pro, Max, Ultra, Team and Enterprise). Fable
   5.2 stays out because its separate weekly limit on Max and Ultra is not in `rate_limits`; Sonnet 5.5

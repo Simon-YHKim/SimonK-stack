@@ -28,8 +28,13 @@ from pathlib import Path
 
 INTERACTIVE_ENTRYPOINTS = frozenset({"cli", "claude-desktop"})  # Same allowlist as ai-debate --host-session.
 # Any of these switches Claude Code off the subscription login (D-74 api_fallback_disabled).
-API_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
+API_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "AWS_BEARER_TOKEN_BEDROCK",
+           "ANTHROPIC_PROFILE", "ANTHROPIC_FEDERATION_RULE_ID",
            "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
+# These can put the host on another login than the stored one `claude auth status` reports, so the
+# account and plan evidence would describe the wrong credential (same list as the usage widget's env.ts).
+IDENTITY_ENV = ("CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_REFRESH_TOKEN", "CLAUDE_CODE_OAUTH_SCOPES",
+                "CLAUDE_CODE_OAUTH_CLIENT_ID", "CLAUDE_CODE_CUSTOM_OAUTH_URL", "ANTHROPIC_ORGANIZATION_ID")
 SESSION_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 TAIL_BYTES = 4 * 1024 * 1024
 TURN_TTL_SECONDS = 15 * 60  # Same 15-minute window the planner gives every runtime observation.
@@ -121,8 +126,22 @@ def read_tail(path, limit=TAIL_BYTES):
     return lines[1:] if size > limit else lines
 
 
-def usage(record, keys, now):
-    """(used_pct or None, observed_at or None, evidence) from one bridge record."""
+def usage(records, keys, now):
+    """(used_pct or None, observed_at or None, evidence) from the freshest matching bridge record.
+
+    Both the exact-path key and the default marker can have a file; a leftover one must not hide a
+    newer reading, so every matching record is read and the latest capture wins.
+    """
+    if isinstance(records, dict) or records is None:
+        records = [records]
+    readings = [reading(record, keys, now) for record in records]
+    dated = [r for r in readings if r[1] is not None]
+    if not dated:
+        return readings[0] if readings else (None, None, "bridge record missing")
+    return max(dated, key=lambda r: (r[1], -1 if r[0] is None else r[0]))
+
+
+def reading(record, keys, now):
     if not isinstance(record, dict) or record.get("v") != 1 or record.get("configDirHash") not in keys:
         return None, None, "bridge record missing or bound to another profile"
     limits = record.get("rate_limits") if isinstance(record.get("rate_limits"), dict) else {}
@@ -140,13 +159,15 @@ def usage(record, keys, now):
     return max(used), min(seen), "statusLine rate_limits five_hour/seven_day via AI Usage Widget bridge"
 
 
-def observe(env, auth, transcript_lines, bridge_record, settings, now):
+def observe(env, auth, transcript_lines, bridge_records, settings, now):
     """Pure evidence check. Returns an observation; raises HostError when this is no usable host."""
     session_id = env.get("CLAUDE_CODE_SESSION_ID", "")
     if env.get("CLAUDECODE") != "1" or not SESSION_RE.fullmatch(session_id):
         raise HostError("host-session-unknown")
     if env.get("CLAUDE_CODE_ENTRYPOINT") not in INTERACTIVE_ENTRYPOINTS:
-        raise HostError("host-not-interactive")  # claude -p / SDK bill separate usage credits.
+        raise HostError("host-not-interactive")  # -p bills Fable to usage credits without asking.
+    if any(env.get(name) for name in IDENTITY_ENV):
+        raise HostError("host-identity-override")  # auth status would describe the stored login instead.
     if not isinstance(auth, dict) or auth.get("loggedIn") is not True:
         raise HostError("host-logged-out")
     if auth.get("authMethod") != "claude.ai" or auth.get("apiProvider") != "firstParty":
@@ -174,7 +195,7 @@ def observe(env, auth, transcript_lines, bridge_record, settings, now):
     email = auth.get("email")
     account_ref = opaque("claude", auth.get("configDirectory"), email.strip()) if isinstance(email, str) and email.strip() else None
     keys = bridge_keys(auth.get("configDirectory"), bool(env.get("CLAUDE_CONFIG_DIR")))
-    used, used_at, used_note = usage(bridge_record, keys, now)
+    used, used_at, used_note = usage(bridge_records, keys, now)
     return {"surface": "claude", "source": "claude-host-session", "transport": "host", "state": "ok",
             "observed_at": now, "host_ref": opaque("claude-host", session_id), "account_ref": account_ref,
             "account_verified": account_ref is not None, "plan": auth.get("subscriptionType"),
@@ -242,15 +263,14 @@ def local_inputs(env, auth):
         matches = sorted(Path(projects).glob("*/" + session_id + ".jsonl"))
         if len(matches) == 1:
             lines = read_tail(matches[0])
-    record = settings = None
+    records, settings = [], None
     local = env.get("LOCALAPPDATA")
     if local and isinstance(auth, dict):
         for key in bridge_keys(auth.get("configDirectory"), bool(env.get("CLAUDE_CONFIG_DIR"))):
             path = Path(local) / "AIUsageWidget" / "bridge" / "claude" / (key + ".json")
             if path.is_file() and path.stat().st_size <= 256 * 1024:
-                record = json.loads(path.read_text(encoding="utf-8-sig"))
-                break
+                records.append(json.loads(path.read_text(encoding="utf-8-sig")))
     config = auth.get("configDirectory") if isinstance(auth, dict) else None
     if isinstance(config, str) and (Path(config) / "settings.json").is_file():
         settings = json.loads((Path(config) / "settings.json").read_text(encoding="utf-8-sig"))
-    return lines, record, settings
+    return lines, records, settings

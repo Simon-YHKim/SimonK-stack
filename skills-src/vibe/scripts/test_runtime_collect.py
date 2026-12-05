@@ -757,6 +757,7 @@ class ClaudeHostTests(unittest.TestCase):
         self.assertEqual(self.code(env=host_env(CLAUDE_EFFORT="high")), "host-effort-mismatch")
         self.assertEqual(self.code(lines=[turn(effort=None)]), "host-effort-unknown")
         self.assertEqual(self.code(lines=[turn(entrypoint="sdk-ts")]), "host-not-interactive")
+        self.assertEqual(self.code(env=host_env(CLAUDE_CODE_OAUTH_TOKEN="set")), "host-identity-override")
 
     def test_newest_main_chain_turn_wins_over_subagents(self):
         lines = [turn(model="claude-sonnet-5-5", at="2026-09-23T12:50:00Z"), turn(),
@@ -779,6 +780,15 @@ class ClaudeHostTests(unittest.TestCase):
                 self.assertIn(reason, json.dumps(fix["rejected_candidates"]))
         helper = self.h.candidate(self.observe(settings={"apiKeyHelper": "x"}), self.registry())
         self.assertFalse(helper["billing"]["api_fallback_disabled"])
+
+    def test_freshest_bridge_record_wins(self):
+        default = self.h.bridge_keys(CONFIG, False)[1]
+        old_low = bridge(self.key, five=10, seven=5, captured_ms=1790168000000)
+        new_high = bridge(default, five=90, seven=5, captured_ms=1790168370000)
+        for order in ([old_low, new_high], [new_high, old_low]):
+            self.assertEqual(self.observe(record=order)["quota"]["used_pct"], 90.0)
+        other = bridge("0000000000000000", five=5, seven=5, captured_ms=1790168390000)
+        self.assertEqual(self.observe(record=[other, old_low])["quota"]["used_pct"], 10.0)
 
     def test_reset_window_is_unknown_not_zero(self):
         record = bridge(self.key, resets=1790160000)  # Before NOW: reset happened, new usage unobserved.
