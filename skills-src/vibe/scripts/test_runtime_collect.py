@@ -792,6 +792,21 @@ class ClaudeHostTests(unittest.TestCase):
         other = bridge("0000000000000000", five=5, seven=5, captured_ms=1790168390000)
         self.assertEqual(self.observe(record=[other, old_low])["quota"]["used_pct"], 10.0)
 
+    def test_reading_expires_at_the_next_reset(self):
+        import orchestrate
+        reset = 1790168460  # 60 s after NOW: the reading describes a window about to end.
+        obs = self.observe(record=bridge(self.key, resets=reset))
+        c = self.h.candidate(obs, self.registry())
+        self.assertEqual(c["quota"]["expires_at"], "2026-09-23T13:01:00+00:00")
+        step = orchestrate.compile_task_type({"id": "fix", "task_type": "CODE_FIX", "scale": "small", "writes": True})
+        policy = {"mode": "balanced", "approved_usd": "0", "max_attempts": 2}
+        before, _, _ = orchestrate.assess_candidate(c, step, policy, NOW)
+        after, _, _ = orchestrate.assess_candidate(c, step, policy, "2026-09-23T13:01:01+00:00")
+        self.assertNotIn("QUOTA_STALE", before)
+        self.assertIn("QUOTA_STALE", after)
+        plan = self.plan(c)
+        self.assertLessEqual(plan["steps"][0]["route"]["valid_until"], "2026-09-23T13:01:00+00:00")
+
     def test_reset_window_is_unknown_not_zero(self):
         record = bridge(self.key, resets=1790160000)  # Before NOW: reset happened, new usage unobserved.
         self.assertIsNone(self.observe(record=record)["quota"]["used_pct"])

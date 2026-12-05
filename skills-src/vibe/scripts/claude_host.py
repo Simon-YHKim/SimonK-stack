@@ -127,7 +127,7 @@ def read_tail(path, limit=TAIL_BYTES):
 
 
 def usage(records, keys, now):
-    """(used_pct or None, observed_at or None, evidence) from the freshest matching bridge record.
+    """(used_pct, observed_at, evidence, expires_at) from the freshest matching bridge record; unknowns are None.
 
     Both the exact-path key and the default marker can have a file; a leftover one must not hide a
     newer reading, so every matching record is read and the latest capture wins.
@@ -137,26 +137,29 @@ def usage(records, keys, now):
     readings = [reading(record, keys, now) for record in records]
     dated = [r for r in readings if r[1] is not None]
     if not dated:
-        return readings[0] if readings else (None, None, "bridge record missing")
+        return readings[0] if readings else (None, None, "bridge record missing", None)
     return max(dated, key=lambda r: (r[1], -1 if r[0] is None else r[0]))
 
 
 def reading(record, keys, now):
     if not isinstance(record, dict) or record.get("v") != 1 or record.get("configDirHash") not in keys:
-        return None, None, "bridge record missing or bound to another profile"
+        return None, None, "bridge record missing or bound to another profile", None
     limits = record.get("rate_limits") if isinstance(record.get("rate_limits"), dict) else {}
-    used, seen = [], []
+    used, seen, resets_at = [], [], []
     for name in WINDOWS:
         window = limits.get(name)
         if not isinstance(window, dict):
-            return None, None, "bridge lacks " + name
+            return None, None, "bridge lacks " + name, None
         pct, resets, captured = window.get("used_percentage"), window.get("resets_at"), iso(window.get("captured_at"))
         if (isinstance(pct, bool) or not isinstance(pct, (int, float)) or not 0 <= pct <= 100 or captured is None
                 or not isinstance(resets, (int, float)) or resets <= datetime.fromisoformat(now).timestamp()):
-            return None, captured, name + " unobserved since its reset"  # Reset passed: unknown, not zero.
+            return None, captured, name + " unobserved since its reset", None  # Reset passed: unknown, not zero.
         used.append(float(pct))
         seen.append(captured)
-    return max(used), min(seen), "statusLine rate_limits five_hour/seven_day via AI Usage Widget bridge"
+        resets_at.append(iso(resets))
+    # The reading describes the current windows only: it expires at the earliest reset.
+    return (max(used), min(seen), "statusLine rate_limits five_hour/seven_day via AI Usage Widget bridge",
+            min(resets_at))
 
 
 def observe(env, auth, transcript_lines, bridge_records, settings, now):
@@ -196,13 +199,13 @@ def observe(env, auth, transcript_lines, bridge_records, settings, now):
     email = auth.get("email")
     account_ref = opaque("claude", auth.get("configDirectory"), email.strip()) if isinstance(email, str) and email.strip() else None
     keys = bridge_keys(auth.get("configDirectory"), bool(env.get("CLAUDE_CONFIG_DIR")))
-    used, used_at, used_note = usage(bridge_records, keys, now)
+    used, used_at, used_note, used_until = usage(bridge_records, keys, now)
     return {"surface": "claude", "source": "claude-host-session", "transport": "host", "state": "ok",
             "observed_at": now, "host_ref": opaque("claude-host", session_id), "account_ref": account_ref,
             "account_verified": account_ref is not None, "plan": auth.get("subscriptionType"),
             "plan_tier": auth.get("planTier"), "model": model, "effort": effort, "turn_at": turn_at,
             "api_env": api_env, "api_key_helper": helper,
-            "quota": {"used_pct": used, "observed_at": used_at, "note": used_note}}
+            "quota": {"used_pct": used, "observed_at": used_at, "expires_at": used_until, "note": used_note}}
 
 
 def inclusion(model, plan, plan_tier, now):
@@ -250,6 +253,7 @@ def candidate(observation, registry):
                         "api_fallback_disabled": no_fallback, "observed_at": observation["observed_at"],
                         "evidence": evidence},
             "quota": {"used_pct": quota["used_pct"], "observed_at": quota["observed_at"],
+                      "expires_at": quota["expires_at"],
                       "bucket": "claude:five_hour,seven_day", "account_ref": account, "surface": "claude",
                       "transport": "host", "state": "observed" if quota["used_pct"] is not None else "unobserved",
                       "evidence": quota["note"]}}

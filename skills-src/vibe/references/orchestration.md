@@ -530,7 +530,9 @@ the planner has no Claude route and reports `NOT_OFFERED`. Nothing is generated 
 - Usage: the freshest bridge record among the keys for the same config directory (exact path and, without
   `CLAUDE_CONFIG_DIR`, the default marker), so a leftover file cannot hide newer usage. Both `five_hour` and `seven_day` must be
   present with a future `resets_at`; `used_pct` is the larger, `observed_at` the older capture. A passed
-  reset or a missing record leaves usage unknown, so the planner reports `QUOTA_UNKNOWN`.
+  reset or a missing record leaves usage unknown, so the planner reports `QUOTA_UNKNOWN`. The reading carries
+  `quota.expires_at`, the earliest `resets_at`: after it the planner reports `QUOTA_STALE`, and a route's
+  `valid_until` never runs past it.
 - API fallback: `api_fallback_disabled` is false when `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`,
   `ANTHROPIC_BASE_URL`, `AWS_BEARER_TOKEN_BEDROCK`, `ANTHROPIC_PROFILE`, `ANTHROPIC_FEDERATION_RULE_ID`,
   `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY` is set (names only) or

@@ -166,6 +166,8 @@ def constrain_runtime(runtime, registry, now=None):
         c.pop("generation", None)
         observations = [(c.get("observed_at"), RUNTIME_TTL_SECONDS),
                         (c.get("quota", {}).get("observed_at"), RUNTIME_TTL_SECONDS)]
+        if c.get("quota", {}).get("expires_at") is not None:
+            observations.append((c["quota"]["expires_at"], 0))  # D-138: a usage reset ends the reading.
         requested = c.get("requested_model", c.get("model"))
         if c.get("surface") == "grok-bot":
             if c.get("model") is not None or c.get("resolved_model") is not None:
