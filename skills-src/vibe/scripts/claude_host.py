@@ -191,7 +191,8 @@ def observe(env, auth, transcript_lines, bridge_records, settings, now):
     if env.get("CLAUDE_EFFORT") and env["CLAUDE_EFFORT"] != effort:
         raise HostError("host-effort-mismatch")
     api_env = sorted(name for name in API_ENV if env.get(name))
-    helper = isinstance(settings, dict) and bool(settings.get("apiKeyHelper"))
+    layers = settings if isinstance(settings, list) else [settings]
+    helper = any(isinstance(layer, dict) and bool(layer.get("apiKeyHelper")) for layer in layers)
     email = auth.get("email")
     account_ref = opaque("claude", auth.get("configDirectory"), email.strip()) if isinstance(email, str) and email.strip() else None
     keys = bridge_keys(auth.get("configDirectory"), bool(env.get("CLAUDE_CONFIG_DIR")))
@@ -270,7 +271,11 @@ def local_inputs(env, auth):
             path = Path(local) / "AIUsageWidget" / "bridge" / "claude" / (key + ".json")
             if path.is_file() and path.stat().st_size <= 256 * 1024:
                 records.append(json.loads(path.read_text(encoding="utf-8-sig")))
+    # User settings plus project and local settings from the host's working directory upward
+    # (the collector runs as the host's Bash tool process, so its cwd is the host's).
     config = auth.get("configDirectory") if isinstance(auth, dict) else None
-    if isinstance(config, str) and (Path(config) / "settings.json").is_file():
-        settings = json.loads((Path(config) / "settings.json").read_text(encoding="utf-8-sig"))
+    paths = [Path(config) / "settings.json"] if isinstance(config, str) else []
+    for folder in [Path.cwd(), *Path.cwd().parents]:
+        paths += [folder / ".claude" / "settings.json", folder / ".claude" / "settings.local.json"]
+    settings = [json.loads(path.read_text(encoding="utf-8-sig")) for path in dict.fromkeys(paths) if path.is_file()]
     return lines, records, settings

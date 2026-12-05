@@ -780,6 +780,8 @@ class ClaudeHostTests(unittest.TestCase):
                 self.assertIn(reason, json.dumps(fix["rejected_candidates"]))
         helper = self.h.candidate(self.observe(settings={"apiKeyHelper": "x"}), self.registry())
         self.assertFalse(helper["billing"]["api_fallback_disabled"])
+        project = self.h.candidate(self.observe(settings=[{}, {"apiKeyHelper": "x"}]), self.registry())
+        self.assertFalse(project["billing"]["api_fallback_disabled"])
 
     def test_freshest_bridge_record_wins(self):
         default = self.h.bridge_keys(CONFIG, False)[1]
