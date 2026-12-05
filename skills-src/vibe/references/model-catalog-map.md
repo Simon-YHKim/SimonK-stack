@@ -5,6 +5,7 @@
 - CLI name map
 - Registered legacy entries
 - Lane migration pending
+- Refresh record (2026-12-05, D-138)
 - Refresh record (2026-12-05, D-137)
 - Refresh record (2026-11-28, D-134)
 - Refresh record (2026-11-28, D-133)
@@ -282,6 +283,19 @@ A 클래스 레인 두 개를 같은 방식으로 더했다(표의 셋째·넷�
 ### D-105 (2026-10-18): `gemini-4-argon` 은 등록만, 레인은 없다
 
 `gemini-4-argon` 은 2026-10-13 Gemini API GA 라 2026-10-18.1 레지스트리에 등록했지만 `routing.py` 레인은 없다. 그래서 계획에 넣으면 지금처럼 `ORCA_UNREGISTERED_PROCESS_OR_MODEL` 로 막힌다. 이유는 둘이다. Orca 의 antigravity 에이전트는 기동 때 모델을 고를 수 없고(D-28 #12), agy CLI 직행 실행기도 없다. 실행기를 만들더라도 다른 실행기처럼 코디네이터 인증서(모델 포함·남은 쿼터·초과 과금 OFF·API 폴백 OFF)가 있어야 돌고, Antigravity 초과 과금 여부는 아직 확인하지 못했다. 허브 토론 D-104 의 B 판정은 이 사실을 빠뜨린 근거로 나와, 사실을 넣어 다시 연 D-105(FINAL 4/4, A, 확신도 92)가 먼저 agy 인증서 경로를 확인하고 토론 좌석 사용을 최대 5건 계측한 뒤 실행기를 다시 보기로 정했다. 지금 Argon 이 실제로 쓰이는 곳은 ai-debate 의 Gemini 좌석(`gemini-4-argon-high`, ai-debate 0.2.8)이다. 2026-10-18 canary 두 건(화면 녹화 검토, 심어 둔 주장 10개 대조)은 통과했지만 둘 다 n=1 합성 표본이다.
+
+## Refresh record (2026-12-05, D-138)
+
+Simon "벤더별 모델 최신화 해서 업데이트 하자". 하위 조사 에이전트가 4사 공식 모델 목록·변경 기록·뉴스를 모델 호출 없이 다시 읽었다(23:37 KST). 웹 검색 색인은 9월 무렵까지만 반영돼 있어 근거로 쓰지 않았다.
+
+| 벤더 | 결과 |
+| --- | --- |
+| Anthropic | 새 모델 없음. 최신 4종 Fable 5.2·Opus 5.5·Sonnet 5.5·Haiku 5.5. `claude-mythos-5-2` 는 인증 조직 한정이라 등록하지 않는다. 새 은퇴 공지는 미등록 `claude-opus-4-5-20251101`(2027-01-22, 대체 Opus 5.5) |
+| OpenAI | 새 모델 없음. GPT-6.2 Astra·Sol. Codex 는 12-02 에 GPT-5.6 Sol·Terra 를 선택 목록에서 뺐고 12-23 부터 기존 스레드를 GPT-6.2 Sol·GPT-6.1 Terra 로 옮긴다. Codex 의 effort 표기는 Light~Ultra 6단계(API 는 low~max) |
+| Google | 새 범용 모델 없음. 12-02 `gemini-4-live`·`gemini-4-live-translate` 는 Live API 전용. Argon 은 12-15 부터 AI Studio 선택 불가, API 요청은 Carbon 으로 전환 |
+| xAI | 새 모델 없음. grok-4.7. `Grok 4.7 Fast` 는 Cursor·Grok Build 안에서만 제공 |
+
+바뀐 것은 xAI 출처 호스트 하나다. `docs.x.ai` 는 같은 경로의 `docs.grok.com` 으로 301 영구 이전됐다(다섯 경로 확인, 모델 페이지는 다시 308 로 `/developers/models`). D-137 은 출처 호스트 허용 목록을 바꾸지 않으려고 옛 주소를 두었지만, 이번에 `model_registry.py` 의 xAI 호스트에 `docs.grok.com` 을 더하고 `x_*` 출처 6개를 새 주소로 바꿨다(23:39 KST 전부 HTTP 200). 사실 값과 `routing_checked_at` 은 그대로다. `model_watch.py` 의 xAI 소스(`x.ai/news`)는 다른 호스트(spacexsi.com)로 넘어가 오늘 00:00 UTC 스캔이 `ValueError` 였다. 감시 소스 교체는 시험 픽스처가 많아 이 변경에 넣지 않았다.
 
 ## Refresh record (2026-12-05, D-137)
 

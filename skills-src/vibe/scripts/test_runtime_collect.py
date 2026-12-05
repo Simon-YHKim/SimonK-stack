@@ -6,6 +6,7 @@ import os
 import sys
 import time
 import unittest
+from datetime import datetime, timedelta
 from unittest import mock
 from pathlib import Path
 
@@ -625,6 +626,187 @@ class RuntimeCollectionTests(unittest.TestCase):
                         rpc.request("initialize", {})
                 self.assertEqual(ctx.exception.code, code)
                 self.assertIsNotNone(rpc.process.poll())
+
+
+
+SESSION = "0f0e0d0c-0b0a-4908-8706-050403020100"
+CONFIG = "C:\\Users\\fixture\\.claude"
+
+
+def host_env(**extra):
+    env = {"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": SESSION, "CLAUDE_CODE_ENTRYPOINT": "cli",
+           "CLAUDE_EFFORT": "xhigh"}
+    env.update(extra)
+    return env
+
+
+def host_auth(**extra):
+    auth = {"loggedIn": True, "authMethod": "claude.ai", "apiProvider": "firstParty",
+            "email": "fixture@example.invalid", "subscriptionType": "max", "planTier": "max_20x",
+            "configDirectory": CONFIG, "projectsDirectory": CONFIG + "\\projects"}
+    auth.update(extra)
+    return auth
+
+
+def turn(model="claude-opus-5-5", effort="xhigh", at="2026-09-23T12:59:00Z", **extra):
+    record = {"type": "assistant", "sessionId": SESSION, "isSidechain": False, "entrypoint": "cli",
+              "timestamp": at, "effort": effort, "requestedModel": model,
+              "message": {"role": "assistant", "model": model}}
+    record.update(extra)
+    return json.dumps(record)
+
+
+def bridge(key="9b1d3b14b1b8e2d3", five=40, seven=20, captured_ms=1790168370000, resets=1790200000):
+    windows = {name: {"used_percentage": pct, "resets_at": resets, "captured_at": captured_ms}
+               for name, pct in (("five_hour", five), ("seven_day", seven))}
+    return {"v": 1, "configDirHash": key, "rate_limits": windows}
+
+
+class ClaudeHostTests(unittest.TestCase):
+    """D-138: the interactive host session becomes a candidate only on its own evidence."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("runtime_collect", SCRIPT)
+        self.m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.m)
+        self.h = self.m.claude_host
+        self.key = self.h.bridge_keys(CONFIG, False)[0]
+        self.included = mock.patch.dict(self.h.INCLUDED_MODELS, {
+            "claude-opus-5-5": {"plans": ["max", "pro"], "checked_at": "2026-09-23T10:00:00+00:00",
+                                "source": "https://fixture.invalid/plans"}}, clear=True)
+        self.included.start()
+        self.addCleanup(self.included.stop)
+
+    def observe(self, env=None, auth=None, lines=None, record=None, settings=None):
+        return self.h.observe(env or host_env(), auth or host_auth(),
+                              [turn()] if lines is None else lines,
+                              bridge(self.key) if record is None else record, settings or {}, NOW)
+
+    def code(self, **kwargs):
+        with self.assertRaises(self.h.HostError) as ctx:
+            self.observe(**kwargs)
+        return ctx.exception.code
+
+    def registry(self):
+        return {"schema_version": 1, "version": "offline-fixture", "checked_at": NOW,
+                "sources": {"anthropic": "https://platform.claude.com/docs/en/models/overview"},
+                "models": [{"id": m, "surface": "claude", "vendor": "anthropic", "id_namespace": "provider-api",
+                            "lifecycle": "active", "api_efforts": ["low", "medium", "high", "xhigh", "max"],
+                            "aliases": [], "sources": ["anthropic"], "pricing": None}
+                           for m in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")]}
+
+    def plan(self, candidate, writes=True):
+        import orchestrate
+        # A writing step needs its review step; no other vendor is offered, so only fix can route.
+        request = {"run_id": "host-fixture", "steps": [
+            {"id": "fix", "kind": "llm", "task_type": "CODE_FIX", "scale": "small", "skills": [],
+             "demand": "reasoning", "writes": writes},
+            {"id": "review", "kind": "llm", "task_type": "CODE_REVIEW", "scale": "small", "skills": [],
+             "demand": "reasoning", "writes": False, "depends_on": ["fix"], "verify_of": "fix"}]}
+        runtime = {"observed_at": NOW, "candidates": [candidate], "host_ref": candidate["host_ref"]}
+        return orchestrate.make_plan(request, {}, runtime, NOW, self.registry())
+
+    def test_bridge_keys_match_the_widget_bridge(self):
+        # Values the installed aiuw-claude-bridge.cjs uses (explicit config dir, then its default marker).
+        self.assertEqual(self.h.bridge_keys("C:\\Users\\202502\\.claude", False),
+                         ["d63eea2ce9b7b9ad", "e3833e2e684672f5"])
+        self.assertEqual(self.h.bridge_keys("C:/Users/202502/.claude/", True), ["d63eea2ce9b7b9ad"])
+
+    def test_host_candidate_routes_a_writing_fix_step(self):
+        c = self.h.candidate(self.observe(), self.registry())
+        self.assertEqual((c["id"], c["transport"], c["effective_effort"], c["quality_tier"]),
+                         ("claude:host:claude-opus-5-5", "host", "xhigh", 3))
+        self.assertEqual(c["quota"]["used_pct"], 40.0)
+        self.assertTrue(c["billing"]["model_included"] and c["billing"]["api_fallback_disabled"])
+        self.assertNotIn("fixture@example.invalid", json.dumps(c))
+        plan = self.plan(c)
+        route = plan["steps"][0]["route"]
+        self.assertEqual(route["candidate_id"], "claude:host:claude-opus-5-5", plan["steps"][0])
+        self.assertEqual(route["effective_effort"], "xhigh")
+
+    def test_snapshot_offers_host_and_reports_its_failure(self):
+        h = self.h
+
+        class Backend:
+            def __init__(self, result):
+                self.result = result
+
+            def collect_host(self, host, now):
+                if isinstance(self.result, Exception):
+                    raise self.result
+                return self.result
+
+        ok = self.m.collect_all([], Backend(self.observe()), NOW, host="claude")
+        self.assertEqual(ok["host_ref"], ok["candidates"][0]["host_ref"])
+        bad = self.m.collect_all([], Backend(h.HostError("host-not-interactive")), NOW, host="claude")
+        self.assertEqual(bad["candidates"], [])
+        self.assertEqual((bad["observations"][0]["state"], bad["observations"][0]["error_code"]),
+                         ("error", "host-not-interactive"))
+        self.assertNotIn("host_ref", bad)
+
+    def test_identity_failures_offer_no_candidate(self):
+        self.assertEqual(self.code(env=host_env(CLAUDECODE="")), "host-session-unknown")
+        self.assertEqual(self.code(env=host_env(CLAUDE_CODE_SESSION_ID="../x")), "host-session-unknown")
+        self.assertEqual(self.code(env=host_env(CLAUDE_CODE_ENTRYPOINT="sdk-cli")), "host-not-interactive")
+        self.assertEqual(self.code(auth=host_auth(authMethod="console")), "host-not-subscription")
+        self.assertEqual(self.code(auth=host_auth(loggedIn=False)), "host-logged-out")
+        self.assertEqual(self.code(lines=[]), "host-turn-missing")
+        self.assertEqual(self.code(lines=[turn(at="2026-09-23T12:40:00Z")]), "host-turn-stale")
+        self.assertEqual(self.code(lines=[turn(requestedModel="claude-fable-5-2")]), "host-model-mismatch")
+        self.assertEqual(self.code(env=host_env(CLAUDE_EFFORT="high")), "host-effort-mismatch")
+        self.assertEqual(self.code(lines=[turn(effort=None)]), "host-effort-unknown")
+        self.assertEqual(self.code(lines=[turn(entrypoint="sdk-ts")]), "host-not-interactive")
+
+    def test_newest_main_chain_turn_wins_over_subagents(self):
+        lines = [turn(model="claude-sonnet-5-5", at="2026-09-23T12:50:00Z"), turn(),
+                 turn(model="claude-haiku-5-5", isSidechain=True),
+                 turn(model="claude-sonnet-5-5", sessionId="other")]
+        self.assertEqual(self.observe(lines=lines)["model"], "claude-opus-5-5")
+
+    def test_missing_proof_stays_visible_in_the_plan(self):
+        cases = {
+            "API_FALLBACK_UNVERIFIED": dict(env=host_env(ANTHROPIC_API_KEY="set")),
+            "QUOTA_UNKNOWN": dict(record=bridge("0000000000000000")),
+            "INCLUDED_USAGE_CEILING": dict(record=bridge(self.key, five=86)),
+            "MODEL_INCLUSION_UNVERIFIED": dict(auth=host_auth(subscriptionType="free", planTier="free")),
+        }
+        for reason, kwargs in cases.items():
+            with self.subTest(reason=reason):
+                plan = self.plan(self.h.candidate(self.observe(**kwargs), self.registry()))
+                fix = plan["steps"][0]
+                self.assertIsNone(fix["route"])
+                self.assertIn(reason, json.dumps(fix["rejected_candidates"]))
+        helper = self.h.candidate(self.observe(settings={"apiKeyHelper": "x"}), self.registry())
+        self.assertFalse(helper["billing"]["api_fallback_disabled"])
+
+    def test_reset_window_is_unknown_not_zero(self):
+        record = bridge(self.key, resets=1790160000)  # Before NOW: reset happened, new usage unobserved.
+        self.assertIsNone(self.observe(record=record)["quota"]["used_pct"])
+
+    def test_effort_sets_tier_and_small_model_is_capped(self):
+        low = self.h.candidate(self.observe(env=host_env(CLAUDE_EFFORT="medium"),
+                                            lines=[turn(effort="medium")]), self.registry())
+        self.assertEqual((low["quality_tier"], low["effort_by_demand"]["critical"]), (2, "medium"))
+        with mock.patch.dict(self.h.INCLUDED_MODELS, {"claude-haiku-5-5": {
+                "plans": ["max"], "checked_at": "2026-09-23T10:00:00+00:00", "source": "x"}}):
+            haiku = self.h.candidate(self.observe(lines=[turn(model="claude-haiku-5-5")]), self.registry())
+        self.assertEqual(haiku["quality_tier"], 2)
+
+
+    def test_inclusion_facts_expire_and_fable_stays_out(self):
+        h = self.h
+        self.included.stop()
+        self.addCleanup(self.included.start)
+        fact = h.INCLUDED_MODELS["claude-opus-5-5"]
+        self.assertIn("max", fact["plans"])
+        self.assertTrue(fact["source"].startswith("https://code.claude.com/"))
+        fresh = (datetime.fromisoformat(fact["checked_at"]) + timedelta(days=1)).isoformat()
+        stale = (datetime.fromisoformat(fact["checked_at"]) + timedelta(days=8)).isoformat()
+        self.assertEqual(h.inclusion("claude-opus-5-5", "max", "max_20x", fresh)[0], True)
+        self.assertIn("older than 7 days", h.inclusion("claude-opus-5-5", "max", "max_20x", stale)[1])
+        included, why = h.inclusion("claude-fable-5-2", "max", "max_20x", fresh)
+        self.assertFalse(included)
+        self.assertIn("weekly limit", why)
 
 
 if __name__ == "__main__":

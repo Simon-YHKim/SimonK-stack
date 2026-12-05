@@ -25,7 +25,7 @@ DOMAINS = {
     "openai": {"developers.openai.com", "platform.openai.com", "learn.chatgpt.com"},
     "anthropic": {"platform.claude.com", "code.claude.com", "www.anthropic.com"},
     "google": {"ai.google.dev", "cloud.google.com", "antigravity.google"},
-    "xai": {"docs.x.ai", "x.ai"},
+    "xai": {"docs.grok.com", "docs.x.ai", "x.ai"},  # docs.x.ai 301s to docs.grok.com since 2026-12 (D-138).
 }
 HARNESS_MODES = {"ultra", "ultracode"}  # Dynamic delegation, not ordinary API effort.
 PRICE_SCOPE = "direct-api-standard-usd-per-million-tokens"

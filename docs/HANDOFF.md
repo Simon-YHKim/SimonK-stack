@@ -1,6 +1,22 @@
 # SimonK-stack 세션 인수인계
 
-## Latest — 2026-12-05 22:55 / 레지스트리·순위표 만료(REGISTRY_STALE) → 출처 재확인 후 창 갱신 (D-137, vibe 2.30.5)
+## Latest — 2026-12-05 23:45 / Claude 호스트 세션 증거 수집기 + 벤더별 모델 최신화 (D-138, vibe 2.31.0)
+
+갱신 시각: 2026-12-05 23:45 KST · 갱신자: Claude Code(Opus 5.5, coding-infra-d2 세션). Simon: "계획기 차단은 무슨말이야? 문제를 해결해줘. 권장안대로 1번 진행해.. 그리고 하는김에 벤더별 모델 최신화 해서 업데이트 하자." (D-137 보고의 선택지 1)
+
+- **원인**: 계획기는 `transport=host` 후보를 받을 수 있었지만 만드는 곳이 없었다. 그래서 Claude 3종이 `NOT_OFFERED` 였고, CODE_FIX 같은 쓰기 단계는 Sol(증거 pending·CLI 쓰기 불가)·Neon(agy 읽기 전용)까지 막혀 경로가 없었다.
+- **수리**: `skills-src/vibe/scripts/claude_host.py` + `runtime_collect.py --host claude`. 근거는 로컬뿐 — `claude auth status`(claude.ai firstParty·플랜), 이 세션 transcript 의 최신 main-chain 턴(모델·effort·entrypoint, 15분 이내), `CLAUDE_EFFORT`(공식 env-vars 문서), AI Usage Widget 브리지의 statusLine `rate_limits`(같은 config dir 키), API 키 env 이름. 포함 표는 Opus 5.5 만(model-config "Pro, Max, Ultra, Team, Enterprise … defaults to Opus 5.5", 7일 만료). Fable 은 별도 주간 한도가 `rate_limits` 에 안 보여 제외, Sonnet·Haiku 는 플랜 포함 문구 없음.
+- **모델 최신화**: 4사 공식 목록 재확인(23:37) — 새 모델 없음. xAI 문서가 docs.grok.com 으로 301 영구 이전 → `model_registry.py` 호스트 허용 + `x_*` 출처 6개 교체(23:39 전부 200). 레지스트리 `2026-12-05.2`(사실 값 불변).
+- **검증**: 새 시험 9개(ClaudeHostTests: 브리지 키 실값, 쓰기 단계 배정, 실패 사유 표시, 신원 실패 11종, 서브에이전트 무시, 리셋=미관측, 강도·티어, 포함 만료). 이 세션 실측 수집 → `claude-host-session ok`(Opus 5.5·xhigh·API 폴백 없음). Motion-Anal 원 요청 재계획 → `status ready`: fix = `claude:host:claude-opus-5-5`(ranked rank 0), review = `agy:gemini-4-hydrogen-low`(ranked rank 0).
+- **한계**: 호스트 후보는 그 세션 안에서만 유효(host_ref = 세션 해시). Opus 계열 별도 한도가 있는 플랜이면 그 값은 statusLine 에 없다(errors 문서상 도달 시 차단, 과금 아님). `model_watch.py` xAI 소스(x.ai/news→spacexsi.com) `ValueError` 는 그대로.
+- **기록 정정**: 2026-06-15 의 `claude -p`·Agent SDK 별도 크레딧 전환은 Anthropic 이 보류했다(support 15036540 "We've paused …"). 플랜 로그인 상태면 `-p`·SDK 도 구독 한도를 쓴다. 단 `-p` 의 Fable 요청은 동의 없이 usage credits 로 과금된다(model-config).
+
+### 다음 작업 큐
+- 머지 뒤: main dist run 확인 → `update-local.ps1 -PluginPins …plugin-pins-261116 -Apply` → 설치본으로 `--host claude` 수집·재계획(ready 확인) → Motion-Anal 세션에 결과 전달.
+- 2026-12-12 22:42 전: 레지스트리·순위표 재확인(D-137 절차). 같은 때 `claude_host.INCLUDED_MODELS` 사실(checked_at 2026-12-05 23:41)도 다시 읽는다 — 7일 지나면 Opus 호스트 경로가 `MODEL_INCLUSION_UNVERIFIED` 로 막힌다.
+- 후보: `model_watch.py` xAI 소스 교체(docs.grok.com release-notes), Sonnet·Haiku 플랜 포함 근거 확인, Codex 레인 증거(선택지 2).
+
+## 2026-12-05 22:55 / 레지스트리·순위표 만료(REGISTRY_STALE) → 출처 재확인 후 창 갱신 (D-137, vibe 2.30.5)
 
 갱신 시각: 2026-12-05 22:55 KST · 갱신자: Claude Code(Opus 5.5, Motion-Anal 세션). Simon: "바이브 계획기가 왜 blocked 인거야? 이거 풀어줘." (D-136 다음 차단)
 
