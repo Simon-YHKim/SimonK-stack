@@ -1,6 +1,21 @@
 # SimonK-stack 세션 인수인계
 
-## Latest — 2026-12-05 22:08 / agy 1.5.25 자동 업데이트로 agy 레인 재차단 → 허용 목록 추가 (D-136, vibe 2.30.4)
+## Latest — 2026-12-05 22:55 / 레지스트리·순위표 만료(REGISTRY_STALE) → 출처 재확인 후 창 갱신 (D-137, vibe 2.30.5)
+
+갱신 시각: 2026-12-05 22:55 KST · 갱신자: Claude Code(Opus 5.5, Motion-Anal 세션). Simon: "바이브 계획기가 왜 blocked 인거야? 이거 풀어줘." (D-136 다음 차단)
+
+- **발견**: D-136 설치 뒤에도 Motion-Anal 의 CODE_REVIEW 단독 계획이 blocked. 모든 후보가 `REGISTRY_STALE`(경로 모델 10개 `routing_checked_at` 이 7일을 넘김), 선택은 `situational RANKING_EXPIRED`(rank.2 창 12-05 12:22:07 끝). agy 레인의 `MODEL_UNAVAILABLE`·`AGY_BRIEF_UNSUPPORTED` 는 그 연쇄였다.
+- **재확인(D-134 절차)**: 하위 에이전트 3개가 출처 24개를 웹만 읽음(첫 요청 22:42:24, 전부 200) → 일치 150 · 불일치 7 · 확인불가 20. 불일치는 빈 값·예고 변경뿐: Carbon 정가 전환($4/$0.20/$20), Neon·GPT-6.2 Sol·Astra 가격 채움, Opus 캐시 쓰기 note. 레지스트리 `2026-12-05.1`, 순위표 `2026-12-05-rank.1`(행 그대로, 창 2026-12-12 22:42:24 까지).
+- **검증**: vibe 테스트 550 OK, run_ci 145 PASS. 이 브랜치 스크립트로 같은 요청을 다시 계획 → `status ready`, CODE_REVIEW = `agy:gemini-4-hydrogen-low`(selection ranked rank 0, policy 2026-12-05-rank.1, 구독 사용량 30%).
+- **관측**: agy 1.5.25 목록에 `gemini-4-argon-*` 없음(Orchestrator (Argon) 만 남음). Antigravity 소비자 요금제에서 Argon 제거, Enterprise 에만 남음. Gemini API 는 12-15 부터 Argon → Carbon 리다이렉트. xAI 문서는 docs.grok.com 으로 301(출처 주소는 허용 목록 때문에 그대로).
+- **남은 차단(이 PR 밖, Simon 결정 필요)**: ① Codex 레인 — 수집기가 `generation-probe`·`model-billing`·`model-quota-binding`·`task-policy` 를 pending 으로 둔다. 직접 CLI 연결은 verify_of·쓰기 노드를 받지 않는다. ② 호스트(Claude) — 요금 포함·사용량·추론 강도 증거가 없다.
+
+### 다음 작업 큐
+- 머지 뒤: main dist run 확인 → `update-local.ps1 -PluginPins …plugin-pins-261116 -Apply` → 설치본으로 같은 요청 재계획(ready 확인).
+- 2026-12-12 22:42 전: 레지스트리·순위표 재확인(D-137 절차, 하위 에이전트 3개 · 출처 24개).
+- agy 업데이트마다 허용 목록 추가가 필요하다. 버전을 고정하지 않는 계약으로 바꿀지는 Simon 결정 전까지 그대로 둔다.
+
+## 2026-12-05 22:08 / agy 1.5.25 자동 업데이트로 agy 레인 재차단 → 허용 목록 추가 (D-136, vibe 2.30.4)
 
 갱신 시각: 2026-12-05 22:08 KST · 갱신자: Claude Code(Opus 5.5, Motion-Anal 세션). Simon: "바이브 계획기가 왜 blocked 인거야? 이거 풀어줘."
 

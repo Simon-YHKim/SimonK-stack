@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05 · D-137
+
+/vibe 2.30.5 renews the model registry (`2026-12-05.1`) and the task ranking window (`2026-12-05-rank.1`, to 2026-12-12 22:42 KST). Both had expired at 2026-12-05 12:22 KST, which left every planner candidate `REGISTRY_STALE` and every task situational. The ranking rows are unchanged. See [vibe changelog](skills-src/vibe/CHANGELOG.md).
+
 ## 2026-12-05 · D-136
 
 /vibe 2.30.4 accepts agy 1.5.25 in the zero-turn usage check, so the agy lanes (Korean drafts and Gemini advisory review) work again after the CLI updated itself. See [vibe changelog](skills-src/vibe/CHANGELOG.md).

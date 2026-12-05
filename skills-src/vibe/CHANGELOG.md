@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.30.5 — 2026-12-05 (D-137)
+
+- Registry `2026-12-05.1`: the ten routed models' public facts were re-read (24 sources, first request 22:42:24 KST, all HTTP 200). 150 facts matched, 7 differed and 20 could not be verified. The seven differences were empty values or an announced change, and are fixed: Gemini 4 Carbon's introductory price ended, so it is now $4 / $0.20 / $20; Gemini 4 Neon's price ($3 / $0.15 / $15, flat) and the GPT-6.2 Sol and Astra price tables (with the 272K long-context tier) are filled in; Claude Opus 5.5 gains a note with its two cache-write prices. The agy observations in the transport notes now cite agy 1.5.25. No provider released a new routed-class model after 11-28. Gemini 4 Argon has left the Antigravity consumer plans, and the Gemini API will redirect it to Carbon from 12-15.
+- Ranking `2026-12-05-rank.1`: the rows are unchanged. The window now runs 2026-12-05 22:42:24 to 2026-12-12 22:42:24 KST, which matches the registry facts. API prices do not change subscription routing.
+
 ## 2.30.4 — 2026-12-05 (D-136)
 
 - Accept agy 1.5.25 in the zero-turn usage check. The CLI updated itself again, and the collector refused every agy lane (`usage-contract-unverified`), which also left /vibe without a different-vendor code-review route. On 1.5.25, `/usage` (PowerShell, empty folder) returned `num_turns` 0, zero tokens, `duration_seconds` 0 and the same `command.data.groups` shape (Gemini weekly 70% left). A patched copy of the collector then reported `antigravity` ok and the five agy lanes available. The version pin stays.
