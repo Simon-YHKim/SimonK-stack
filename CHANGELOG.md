@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05 · D-138
+
+/vibe 2.31.0 lets the interactive Claude Code session offer itself as a planner route (`runtime_collect.py --host claude`), so a writing step such as `CODE_FIX` can run on Opus 5.5 in the host instead of being blocked with every Claude route `NOT_OFFERED`. It reads only local evidence (login, transcript turn, effort, statusLine usage) and Opus 5.5 is the only model with a sourced inclusion fact. The registry (`2026-12-05.2`) moves the xAI sources to docs.grok.com after a per-vendor release check found no newer model. See [vibe changelog](skills-src/vibe/CHANGELOG.md).
+
 ## 2026-12-05 · D-137
 
 /vibe 2.30.5 renews the model registry (`2026-12-05.1`) and the task ranking window (`2026-12-05-rank.1`, to 2026-12-12 22:42 KST). Both had expired at 2026-12-05 12:22 KST, which left every planner candidate `REGISTRY_STALE` and every task situational. The ranking rows are unchanged. See [vibe changelog](skills-src/vibe/CHANGELOG.md).

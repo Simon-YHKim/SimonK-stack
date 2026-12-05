@@ -34,6 +34,7 @@ SCRIPT_ROOT = Path(__file__).resolve().parent
 if str(SCRIPT_ROOT) not in sys.path:
     sys.path.insert(0, str(SCRIPT_ROOT))
 import agy_lanes
+import claude_host
 from model_registry import load_registry
 
 SURFACES = ("codex", "claude", "antigravity", "grok")
@@ -597,6 +598,17 @@ class LocalBackend:
                     raw["_agy_models"] = [line.split()[0] for line in catalog.splitlines() if line.strip()]
         return raw, profile
 
+    def collect_host(self, host, now):
+        """D-138: evidence for the interactive Claude Code session this collector runs inside."""
+        if host != "claude":
+            raise CollectorError("host-unsupported")
+        with tempfile.TemporaryDirectory(prefix="vibe-metadata-") as cwd:
+            text, _ = run_text([*resolve_command("claude"), "auth", "status", "--json"], cwd,
+                               child_env(os.environ, "claude"))
+        auth = strict_json(text)
+        lines, record, settings = claude_host.local_inputs(os.environ, auth)
+        return claude_host.observe(os.environ, auth, lines, record, settings, now)
+
 
 def codex_image_tool(observation):
     """Hub D-121: Codex's built-in image_gen as a planner image tool, or None.
@@ -693,6 +705,12 @@ def snapshot(observations, now, registry=None):
                 "billing": {**copy.deepcopy(observation["billing"]), "account_ref": observation["account_ref"]},
                 "quota": {"used_pct": None, "observed_at": observation["observed_at"], "bucket": None},
                 "pending_evidence": ["generation-probe", "model-billing", "model-quota-binding", "task-policy"]})
+    host_ref = None
+    for observation in observations:
+        host = claude_host.candidate(observation, registry) if observation.get("source") == "claude-host-session" else None
+        if host:
+            candidates.append(host)
+            host_ref = host["host_ref"]
     image_tools = [tool for tool in map(codex_image_tool, observations) if tool]
     prose_tools = []
     for observation in observations:
@@ -711,14 +729,26 @@ def snapshot(observations, now, registry=None):
                     quota=dict(tool["quota"], state="observed", transport="agy-brief",
                                evidence="; ".join(tool["quota"]["evidence"])),
                     billing=dict(tool["billing"], model_included=True, included_model=tool["model"])))
-    return {"schema_version": 1, "observed_at": now, "candidates": candidates,
-            "tools": [], "image_tools": image_tools, "prose_tools": prose_tools,
-            "observations": observations, "metadata_only": True}
+    result = {"schema_version": 1, "observed_at": now, "candidates": candidates,
+              "tools": [], "image_tools": image_tools, "prose_tools": prose_tools,
+              "observations": observations, "metadata_only": True}
+    if host_ref:
+        result["host_ref"] = host_ref
+    return result
 
 
-def collect_all(surfaces, backend=None, now=None):
+def collect_all(surfaces, backend=None, now=None, host=None):
     backend = backend or LocalBackend()
     observations = []
+    if host:
+        observed = now or utc_now()
+        try:
+            observations.append(backend.collect_host(host, observed))
+        except (CollectorError, claude_host.HostError, OSError, ValueError, TypeError, KeyError,
+                subprocess.SubprocessError) as exc:
+            code = exc.code if isinstance(exc, (CollectorError, claude_host.HostError)) else "collector-failed"
+            observations.append({"surface": host, "source": host + "-host-session", "transport": "host",
+                                 "observed_at": observed, "state": "error", "error_code": code})
     for surface in surfaces:
         observed = now or utc_now()  # Per-provider start, never refresh an older measurement.
         try:
@@ -732,10 +762,14 @@ def collect_all(surfaces, backend=None, now=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--surface", choices=SURFACES, action="append", required=True,
+    parser.add_argument("--surface", choices=SURFACES, action="append", default=[],
                         help="Explicit metadata-only surface; repeat to collect more than one")
+    parser.add_argument("--host", choices=("claude",),
+                        help="Also offer the interactive session this runs inside as a host candidate (D-138)")
     args = parser.parse_args(argv)
-    result = collect_all(list(dict.fromkeys(args.surface)))
+    if not args.surface and not args.host:
+        parser.error("give at least one --surface or --host")
+    result = collect_all(list(dict.fromkeys(args.surface)), host=args.host)
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
     return 2 if any(o["state"] != "ok" for o in result["observations"]) else 0
 
