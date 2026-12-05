@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.30.4 — 2026-12-05 (D-136)
+
+- Accept agy 1.5.25 in the zero-turn usage check. The CLI updated itself again, and the collector refused every agy lane (`usage-contract-unverified`), which also left /vibe without a different-vendor code-review route. On 1.5.25, `/usage` (PowerShell, empty folder) returned `num_turns` 0, zero tokens, `duration_seconds` 0 and the same `command.data.groups` shape (Gemini weekly 70% left). A patched copy of the collector then reported `antigravity` ok and the five agy lanes available. The version pin stays.
+
 ## 2.30.3 — 2026-11-29 (D-135 follow-up)
 
 - When a runtime surface fails, the report's first line now names the surface and its `error_code`. Before this, an agy self-update that broke the usage contract removed every agy lane and nothing told the user (it happened on 11-28 and again on 11-29). The recovery steps for `usage-contract-unverified` (compare `agy --version` with `AGY_USAGE_VERSIONS`, measure a zero-turn `/usage`, add the version through a reviewed change) are in the orchestration contract's one-shot collection section. The gate itself is unchanged.
