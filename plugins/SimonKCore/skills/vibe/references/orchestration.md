@@ -458,6 +458,7 @@ added through a reviewed change.
 | --- | --- | --- |
 | Codex | Same app-server connection: profile match, account before/after, model/list, rate-limit and credit buckets | Generation, model-to-quota binding, disabled overage/API fallback |
 | Claude | auth status --json; observed identity and subscription type | Model access, quota, per-model inclusion, extra usage |
+| Claude host (`--host claude`) | This session's newest main-chain transcript turn (model, effort, entrypoint), `CLAUDE_EFFORT`, statusLine `rate_limits` via the AI Usage Widget bridge, API-key env names, plan inclusion table | Opus-family or Fable-specific limits (not in `rate_limits`), any other session |
 | Grok | ACP billing; alternate method only after method-not-found; separate `--no-auto-update models` list | Model-to-account/usage binding, supported CLI efforts, subscription inclusion or overage safety; no session/prompt |
 | Antigravity | Version-gated /usage, successful command, zero turns and all token counters zero | Account identity, model access and billing authorization |
 
@@ -509,6 +510,39 @@ configuration; overriding HOME/USERPROFILE/CODEX_HOME does not prove isolation.
 When protected paths or startup side effects cannot be excluded, keep the
 probe blocked until a real isolation boundary is available. Do not retry a
 native host probe just to turn an unverified claim into PASS.
+
+### Claude host candidate (D-138)
+
+Run the collector from inside an interactive Claude Code session with `--host claude`. It offers that
+session as one `transport=host` candidate (`claude:host:<model>`, plus top-level `host_ref`); without it
+the planner has no Claude route and reports `NOT_OFFERED`. Nothing is generated and no setting changes.
+
+- Identity: `CLAUDECODE=1`, a UUID `CLAUDE_CODE_SESSION_ID` and `CLAUDE_CODE_ENTRYPOINT` `cli` or
+  `claude-desktop`, which Claude Code exports to Bash tool processes. `claude auth status` must report a
+  claude.ai first-party login; the email is only hashed into `account_ref`. A set `CLAUDE_CODE_OAUTH_TOKEN`,
+  other `CLAUDE_CODE_OAUTH_*` input, `CLAUDE_CODE_CUSTOM_OAUTH_URL` or `ANTHROPIC_ORGANIZATION_ID` fails with
+  `host-identity-override`, because auth status would then describe the stored login, not the host's.
+- Model and effort: the newest assistant record with `isSidechain` false in that session's transcript
+  (under the `projectsDirectory` that auth status reports), at most 15 minutes old. `requestedModel` must
+  equal the answering `message.model`, and `CLAUDE_EFFORT` (documented in code.claude.com env-vars) must
+  equal the record's `effort`. The host cannot change itself, so every demand maps to that one effort and
+  `quality_tier` follows it (low 1, medium 2, high or above 3; Haiku is capped at 2).
+- Usage: the freshest bridge record among the keys for the same config directory (exact path and, without
+  `CLAUDE_CONFIG_DIR`, the default marker), so a leftover file cannot hide newer usage. Both `five_hour` and `seven_day` must be
+  present with a future `resets_at`; `used_pct` is the larger, `observed_at` the older capture. A passed
+  reset or a missing record leaves usage unknown, so the planner reports `QUOTA_UNKNOWN`. The reading carries
+  `quota.expires_at`, the earliest `resets_at`: after it the planner reports `QUOTA_STALE`, and a route's
+  `valid_until` never runs past it.
+- API fallback: `api_fallback_disabled` is false when `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`,
+  `ANTHROPIC_BASE_URL`, `AWS_BEARER_TOKEN_BEDROCK`, `ANTHROPIC_PROFILE`, `ANTHROPIC_FEDERATION_RULE_ID`,
+  `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY` is set (names only) or
+  the user settings carry `apiKeyHelper`.
+- Inclusion: `claude_host.INCLUDED_MODELS`, each fact with its source and a 7-day expiry. As of
+  2026-12-05 only Opus 5.5 is listed (the default model on Pro, Max, Ultra, Team and Enterprise). Fable
+  5.2 stays out because its separate weekly limit on Max and Ultra is not in `rate_limits`; Sonnet 5.5
+  and Haiku 5.5 stay out until a plan page states their inclusion.
+- Errors such as `host-not-interactive`, `host-turn-stale` or `host-effort-mismatch` give no candidate
+  and exit 2, like a failed surface. A host candidate is valid only in the session that collected it.
 
 ## Budget and selection
 

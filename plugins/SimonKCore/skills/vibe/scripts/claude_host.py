@@ -1,0 +1,285 @@
+"""Hub D-138: evidence that the current interactive Claude Code session may run a /vibe node itself.
+
+The planner already accepts a `transport=host` candidate, but nothing produced one, so every
+Claude route came out NOT_OFFERED. This module builds that candidate from local, non-secret
+facts only. It never calls a model, logs in, changes a setting or opens a credentials file.
+
+Facts and where they come from:
+- account and plan: `claude auth status --json` (claude.ai first-party login, subscriptionType)
+- which session: CLAUDE_CODE_SESSION_ID and CLAUDE_CODE_ENTRYPOINT, exported by Claude Code to
+  the tool processes it starts (the collector runs as one of them)
+- model and effort: that session's own transcript, newest main-chain assistant record
+  (`message.model`, `requestedModel`, `effort`, `entrypoint`, `timestamp`); CLAUDE_EFFORT must agree
+- included usage: the AI Usage Widget statusLine bridge record (Claude Code's documented
+  `rate_limits.five_hour` / `seven_day` used_percentage), bound to the same config directory
+- model inclusion: INCLUDED_MODELS below, from Anthropic's published plan pages
+
+API-key environment variables are checked by name only; their values are never read or stored.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import ntpath
+import os
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+INTERACTIVE_ENTRYPOINTS = frozenset({"cli", "claude-desktop"})  # Same allowlist as ai-debate --host-session.
+# Any of these switches Claude Code off the subscription login (D-74 api_fallback_disabled).
+API_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "AWS_BEARER_TOKEN_BEDROCK",
+           "ANTHROPIC_PROFILE", "ANTHROPIC_FEDERATION_RULE_ID",
+           "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
+# These can put the host on another login than the stored one `claude auth status` reports, so the
+# account and plan evidence would describe the wrong credential (same list as the usage widget's env.ts).
+IDENTITY_ENV = ("CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_REFRESH_TOKEN", "CLAUDE_CODE_OAUTH_SCOPES",
+                "CLAUDE_CODE_OAUTH_CLIENT_ID", "CLAUDE_CODE_CUSTOM_OAUTH_URL", "ANTHROPIC_ORGANIZATION_ID")
+SESSION_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+TAIL_BYTES = 4 * 1024 * 1024
+TURN_TTL_SECONDS = 15 * 60  # Same 15-minute window the planner gives every runtime observation.
+WINDOWS = ("five_hour", "seven_day")
+CAPABILITIES = ["code", "reasoning", "writing", "vision"]
+EFFORT_TIER = {"low": 1, "medium": 2, "high": 3, "xhigh": 3, "max": 3}
+MODEL_TIER_CAP = {"claude-haiku-5-5": 2}  # Configured: the small model never takes critical work.
+BRIDGE_DEFAULT_MARKER = "~/.claude default"  # aiuw-claude-bridge.cjs keyForConfigDir(null)
+
+# Positive inclusion evidence for interactive Claude Code on a claude.ai plan (D-74 model_included).
+# A model or plan missing here stays unverified. Facts expire after FACT_TTL_DAYS like the registry's.
+FACT_TTL_DAYS = 7
+INCLUDED_MODELS: dict[str, dict] = {
+    # "Pro, Max, Ultra, Team, Enterprise, and Anthropic API: defaults to Opus 5.5" (model-config), and its
+    # native 1M window needs no [1m] credits (Opus 4.7 and later). Read 2026-12-05 23:41 KST, HTTP 200.
+    "claude-opus-5-5": {"plans": ["pro", "max", "ultra", "team", "enterprise"],
+                        "checked_at": "2026-12-05T23:41:21+09:00",
+                        "source": "https://code.claude.com/docs/en/model-config"},
+}
+# Known gaps, shown in the evidence instead of a bare "no fact". Same read as above.
+NOT_INCLUDED = {
+    "claude-fable-5-2": "Fable has its own weekly limit on Max and Ultra and runs on usage credits on Pro; "
+                        "statusLine rate_limits do not show that limit (support.claude.com 15424964, 11145838)",
+    "claude-sonnet-5-5": "no published per-plan inclusion statement found on 2026-12-05",
+    "claude-haiku-5-5": "no published per-plan inclusion statement found on 2026-12-05",
+}
+
+
+class HostError(Exception):
+    def __init__(self, code):
+        super().__init__(code)  # A fixed code only; never provider text or paths.
+        self.code = code
+
+
+def opaque(*parts):
+    return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode("utf-8")).hexdigest()[:24]
+
+
+def iso(value):
+    try:
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            number = value / 1000 if value > 1e12 else value
+            return datetime.fromtimestamp(number, timezone.utc).isoformat()
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return parsed.isoformat() if parsed.tzinfo else None
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
+def age_seconds(stamp, now):
+    return (datetime.fromisoformat(now) - datetime.fromisoformat(stamp)).total_seconds()
+
+
+def bridge_keys(config_dir, custom_dir):
+    """Keys aiuw-claude-bridge.cjs may have used for this profile, exact path first."""
+    keys = []
+    if isinstance(config_dir, str) and config_dir.strip():
+        full = ntpath.normpath(config_dir.strip()).replace("/", "\\")
+        full = full.rstrip("\\") if len(full) > 3 else full
+        keys.append(hashlib.sha256(full.lower().encode("utf-8")).hexdigest()[:16])
+    if not custom_dir:
+        keys.append(hashlib.sha256(BRIDGE_DEFAULT_MARKER.encode("utf-8")).hexdigest()[:16])
+    return keys
+
+
+def latest_turn(lines, session_id):
+    """Newest main-chain assistant record of this session, read from the end."""
+    for line in reversed(lines):
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(record, dict) or record.get("type") != "assistant" or record.get("isSidechain"):
+            continue
+        message = record.get("message")
+        if record.get("sessionId") != session_id or not isinstance(message, dict):
+            continue
+        if isinstance(message.get("model"), str) and message["model"].startswith("claude-"):
+            return record
+    return None
+
+
+def read_tail(path, limit=TAIL_BYTES):
+    with open(path, "rb") as handle:
+        size = handle.seek(0, os.SEEK_END)
+        handle.seek(max(0, size - limit))
+        data = handle.read()
+    lines = data.decode("utf-8", errors="replace").splitlines()
+    return lines[1:] if size > limit else lines
+
+
+def usage(records, keys, now):
+    """(used_pct, observed_at, evidence, expires_at) from the freshest matching bridge record; unknowns are None.
+
+    Both the exact-path key and the default marker can have a file; a leftover one must not hide a
+    newer reading, so every matching record is read and the latest capture wins.
+    """
+    if isinstance(records, dict) or records is None:
+        records = [records]
+    readings = [reading(record, keys, now) for record in records]
+    dated = [r for r in readings if r[1] is not None]
+    if not dated:
+        return readings[0] if readings else (None, None, "bridge record missing", None)
+    return max(dated, key=lambda r: (r[1], -1 if r[0] is None else r[0]))
+
+
+def reading(record, keys, now):
+    if not isinstance(record, dict) or record.get("v") != 1 or record.get("configDirHash") not in keys:
+        return None, None, "bridge record missing or bound to another profile", None
+    limits = record.get("rate_limits") if isinstance(record.get("rate_limits"), dict) else {}
+    used, seen, resets_at = [], [], []
+    for name in WINDOWS:
+        window = limits.get(name)
+        if not isinstance(window, dict):
+            return None, None, "bridge lacks " + name, None
+        pct, resets, captured = window.get("used_percentage"), window.get("resets_at"), iso(window.get("captured_at"))
+        if (isinstance(pct, bool) or not isinstance(pct, (int, float)) or not 0 <= pct <= 100 or captured is None
+                or not isinstance(resets, (int, float)) or resets <= datetime.fromisoformat(now).timestamp()):
+            return None, captured, name + " unobserved since its reset", None  # Reset passed: unknown, not zero.
+        used.append(float(pct))
+        seen.append(captured)
+        resets_at.append(iso(resets))
+    # The reading describes the current windows only: it expires at the earliest reset.
+    return (max(used), min(seen), "statusLine rate_limits five_hour/seven_day via AI Usage Widget bridge",
+            min(resets_at))
+
+
+def observe(env, auth, transcript_lines, bridge_records, settings, now):
+    """Pure evidence check. Returns an observation; raises HostError when this is no usable host."""
+    session_id = env.get("CLAUDE_CODE_SESSION_ID", "")
+    if env.get("CLAUDECODE") != "1" or not SESSION_RE.fullmatch(session_id):
+        raise HostError("host-session-unknown")
+    if env.get("CLAUDE_CODE_ENTRYPOINT") not in INTERACTIVE_ENTRYPOINTS:
+        raise HostError("host-not-interactive")  # -p bills Fable to usage credits without asking.
+    if any(env.get(name) for name in IDENTITY_ENV):
+        raise HostError("host-identity-override")  # auth status would describe the stored login instead.
+    if not isinstance(auth, dict) or auth.get("loggedIn") is not True:
+        raise HostError("host-logged-out")
+    if auth.get("authMethod") != "claude.ai" or auth.get("apiProvider") != "firstParty":
+        raise HostError("host-not-subscription")
+    if transcript_lines is None:
+        raise HostError("host-transcript-missing")
+    turn = latest_turn(transcript_lines, session_id)
+    if turn is None:
+        raise HostError("host-turn-missing")
+    turn_at = iso(turn.get("timestamp"))
+    if turn_at is None or not 0 <= age_seconds(turn_at, now) <= TURN_TTL_SECONDS:
+        raise HostError("host-turn-stale")
+    if turn.get("entrypoint") not in INTERACTIVE_ENTRYPOINTS:
+        raise HostError("host-not-interactive")
+    model, requested = turn["message"]["model"], turn.get("requestedModel")
+    if requested is not None and requested != model:
+        raise HostError("host-model-mismatch")  # A fallback answered; the session is not on its model.
+    effort = turn.get("effort")
+    if effort not in EFFORT_TIER:
+        raise HostError("host-effort-unknown")
+    if env.get("CLAUDE_EFFORT") and env["CLAUDE_EFFORT"] != effort:
+        raise HostError("host-effort-mismatch")
+    api_env = sorted(name for name in API_ENV if env.get(name))
+    layers = settings if isinstance(settings, list) else [settings]
+    helper = any(isinstance(layer, dict) and bool(layer.get("apiKeyHelper")) for layer in layers)
+    email = auth.get("email")
+    account_ref = opaque("claude", auth.get("configDirectory"), email.strip()) if isinstance(email, str) and email.strip() else None
+    keys = bridge_keys(auth.get("configDirectory"), bool(env.get("CLAUDE_CONFIG_DIR")))
+    used, used_at, used_note, used_until = usage(bridge_records, keys, now)
+    return {"surface": "claude", "source": "claude-host-session", "transport": "host", "state": "ok",
+            "observed_at": now, "host_ref": opaque("claude-host", session_id), "account_ref": account_ref,
+            "account_verified": account_ref is not None, "plan": auth.get("subscriptionType"),
+            "plan_tier": auth.get("planTier"), "model": model, "effort": effort, "turn_at": turn_at,
+            "api_env": api_env, "api_key_helper": helper,
+            "quota": {"used_pct": used, "observed_at": used_at, "expires_at": used_until, "note": used_note}}
+
+
+def inclusion(model, plan, plan_tier, now):
+    fact = INCLUDED_MODELS.get(model)
+    if not fact:
+        return False, NOT_INCLUDED.get(model, "no published inclusion fact for " + model)
+    if not 0 <= age_seconds(fact["checked_at"], now) <= FACT_TTL_DAYS * 86400:
+        return False, "inclusion fact for %s is older than %d days; re-read %s" % (model, FACT_TTL_DAYS, fact["source"])
+    if plan not in fact["plans"] and plan_tier not in fact["plans"]:
+        return False, "%s is not listed for plan %s" % (model, plan_tier or plan)
+    return True, fact["source"]
+
+
+def candidate(observation, registry):
+    """Planner candidate for this session, or None. Missing proof stays visible as a plan reason."""
+    if not isinstance(observation, dict) or observation.get("state") != "ok":
+        return None
+    facts = {m["id"]: m for m in registry["models"]}
+    model, effort = observation["model"], observation["effort"]
+    fact = facts.get(model)
+    if not fact or fact.get("surface") != "claude":
+        return None
+    included, why = inclusion(model, observation["plan"], observation["plan_tier"], observation["observed_at"])
+    no_fallback = not observation["api_env"] and not observation["api_key_helper"]
+    account = observation["account_ref"]
+    evidence = ["claude auth status --json: claude.ai firstParty, plan %s" % (observation["plan_tier"] or observation["plan"]),
+                "session transcript newest main-chain turn %s: model %s, effort %s, entrypoint interactive"
+                % (observation["turn_at"], model, effort),
+                "inclusion: " + why,
+                "api fallback: " + ("none (no API env, no apiKeyHelper)" if no_fallback
+                                    else "present: " + ", ".join(observation["api_env"] + (["apiKeyHelper"] if observation["api_key_helper"] else [])))]
+    tier = min(EFFORT_TIER[effort], MODEL_TIER_CAP.get(model, 3))
+    quota = observation["quota"]
+    return {"id": "claude:host:" + model, "surface": "claude", "transport": "host",
+            "host_ref": observation["host_ref"], "model": model, "resolved_model": model,
+            "requested_model": model, "lifecycle": fact["lifecycle"], "available": True,
+            "observed_at": observation["turn_at"], "evidence": "; ".join(evidence),
+            "capabilities": list(CAPABILITIES), "quality_tier": tier, "resource_rank": 1,
+            "provider_efforts": list(fact.get("api_efforts") or []), "transport_efforts": [effort],
+            # The helper cannot change a running host: every demand maps to the effort it runs at.
+            "effort_by_demand": dict.fromkeys(("routine", "reasoning", "critical"), effort),
+            "requested_effort": effort, "effective_effort": effort,
+            "billing": {"mode": "subscription", "verified": account is not None, "account_ref": account,
+                        "auth_method": "claude.ai", "model_included": included, "included_model": model if included else None,
+                        "api_fallback_disabled": no_fallback, "observed_at": observation["observed_at"],
+                        "evidence": evidence},
+            "quota": {"used_pct": quota["used_pct"], "observed_at": quota["observed_at"],
+                      "expires_at": quota["expires_at"],
+                      "bucket": "claude:five_hour,seven_day", "account_ref": account, "surface": "claude",
+                      "transport": "host", "state": "observed" if quota["used_pct"] is not None else "unobserved",
+                      "evidence": quota["note"]}}
+
+
+def local_inputs(env, auth):
+    """Read the transcript tail, bridge record and user settings for observe(). Paths come from auth."""
+    session_id = env.get("CLAUDE_CODE_SESSION_ID", "")
+    lines = None
+    projects = auth.get("projectsDirectory") if isinstance(auth, dict) else None
+    if SESSION_RE.fullmatch(session_id) and isinstance(projects, str) and projects:
+        matches = sorted(Path(projects).glob("*/" + session_id + ".jsonl"))
+        if len(matches) == 1:
+            lines = read_tail(matches[0])
+    records, settings = [], None
+    local = env.get("LOCALAPPDATA")
+    if local and isinstance(auth, dict):
+        for key in bridge_keys(auth.get("configDirectory"), bool(env.get("CLAUDE_CONFIG_DIR"))):
+            path = Path(local) / "AIUsageWidget" / "bridge" / "claude" / (key + ".json")
+            if path.is_file() and path.stat().st_size <= 256 * 1024:
+                records.append(json.loads(path.read_text(encoding="utf-8-sig")))
+    # User settings plus project and local settings from the host's working directory upward
+    # (the collector runs as the host's Bash tool process, so its cwd is the host's).
+    config = auth.get("configDirectory") if isinstance(auth, dict) else None
+    paths = [Path(config) / "settings.json"] if isinstance(config, str) else []
+    for folder in [Path.cwd(), *Path.cwd().parents]:
+        paths += [folder / ".claude" / "settings.json", folder / ".claude" / "settings.local.json"]
+    settings = [json.loads(path.read_text(encoding="utf-8-sig")) for path in dict.fromkeys(paths) if path.is_file()]
+    return lines, records, settings

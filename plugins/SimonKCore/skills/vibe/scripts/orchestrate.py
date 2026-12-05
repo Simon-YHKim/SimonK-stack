@@ -1434,6 +1434,13 @@ def assess_candidate(c, step, policy, now, producer_vendor=None, debate=None):
         errors.append("INCLUDED_USAGE_CEILING")
     if not fresh(quota.get("observed_at"), now):
         errors.append("QUOTA_STALE")
+    elif quota.get("expires_at") is not None:
+        try:  # D-138: a usage window reset after the capture, so the reading is history.
+            expired = instant(now) >= instant(quota["expires_at"])
+        except (TypeError, ValueError, AttributeError):
+            expired = True
+        if expired:
+            errors.append("QUOTA_STALE")
     reserved = upper * policy["max_attempts"] if upper is not None else None
     if reserved is not None and reserved > money(policy["approved_usd"]):
         errors.append("PAID_BUDGET_EXCEEDED")

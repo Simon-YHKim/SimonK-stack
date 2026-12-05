@@ -2,7 +2,7 @@
 name: vibe
 description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan from a per-task model ranking, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon within included usage, and reports blocked coding routes; executes only with verified $0 subscription coverage and checks CLI/API/MCP before vibe-bot (Grok Bot) handoff, with local Playwright/Chrome/Computer Use only when the Bot is blocked.'
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.30.5
+version: 2.31.0
 author: simon-stack
 ---
 
@@ -97,14 +97,14 @@ legacy process (for example coding).
 
 Supply a runtime snapshot from observed local catalogs and transport probes. Model IDs, provider-supported efforts,
 transport-supported efforts, billing mode, quota, lifecycle and observation evidence are data, not guesses. Use
-`scripts/runtime_collect.py --surface <name>` for explicit, one-shot CLI metadata collection; repeat `--surface` for
-other providers. Read the runtime snapshot section of the orchestration contract for its safety boundaries.
-If a surface fails (exit 2), name it and its `error_code` in the report's first line (recovery steps: same section).
-Metadata-only candidates stay unavailable until separate generation, billing, model-to-quota and task-policy evidence
-is verified. This collector does not dispatch tasks, change payment settings or prove zero-cost model access. Grok's
-no-auto-update model list is metadata only: listed models have no verified CLI effort, account binding or subscription
-inclusion. Do not turn a newly announced model into an active route without availability and transport evidence. Do
-not inherit an old model's effort mapping blindly.
+`scripts/runtime_collect.py --surface <name>` for one-shot CLI metadata; repeat `--surface` for other providers, and
+inside an interactive Claude Code session add `--host claude` to offer this session as a `transport=host` candidate
+from its own evidence (D-138; without it every Claude route is `NOT_OFFERED`). Read the runtime snapshot section of
+the orchestration contract for safety boundaries. If a surface fails (exit 2), name it and its `error_code` in the
+report's first line (recovery: same section). Metadata-only candidates stay unavailable until generation, billing,
+model-to-quota and task-policy evidence is verified; the collector never dispatches, changes payment settings or proves
+zero-cost access. Grok's model list is metadata only (no verified effort, account binding or inclusion). Never make a
+newly announced model an active route without availability and transport evidence, or reuse old effort maps blindly.
 
 Routine, reasoning and critical demand map to provider-specific effort values. Both the model and the transport must
 support that value. The current host cannot silently switch itself to the requested model or effort: reuse it only

@@ -829,7 +829,11 @@ class ModelRegistryTests(unittest.TestCase):
                       SCRIPT.with_name("routing.py").read_text(encoding="utf-8"))
 
         data = self.m.load_registry()
-        self.assertEqual(data["version"], "2026-12-05.1")
+        self.assertEqual(data["version"], "2026-12-05.2")
+        # D-138: docs.x.ai 301s to docs.grok.com; no xAI source keeps the old host.
+        xai = [url for key, url in data["sources"].items() if key.startswith("x_")]
+        self.assertEqual(len(xai), 6)
+        self.assertTrue(all(url.startswith("https://docs.grok.com/") for url in xai), xai)
         self.assertEqual((data["checked_at"], data["data_as_of"]), ("2026-11-16T00:08:40+09:00", "2026-12-05"))
         models = {m["id"]: m for m in data["models"]}
         self.assertEqual(models[gate]["lifecycle"], "deprecated")  # the move does not revive the alias.
