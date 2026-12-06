@@ -6,7 +6,9 @@
 
 - **원인**: `orchestrate.pick_route` 가 같은 순위를 (rank, scale 순서, 점수) 로 골라 small 단계 동점은 전부 현재 세션(Claude 호스트)으로 갔다. 12:03 읽기 전용 수집: Claude 35% · Codex 10% · Gemini 주간 13%/5시간 53% · Grok `rpc-error`.
 - **수리**: 같은 순위 안에서 사용량이 가장 적은 후보와 10%p(`BALANCE_TOLERANCE_PCT`) 안의 후보만 남긴 뒤 scale 순서·점수. situational 도 가장 싼 경로 안에서 같은 규칙. legacy 모델은 균형 기준이 아님(D-91). 넘긴 후보 = `selection.usage_balance`.
-- **순위표 2026-12-06-rank.1**: RESEARCH·AGENTIC·CODE_REVIEW_FINAL 의 Fable·Opus → 0, REASONING_ABSTRACT 의 Opus → 0, DESIGN_UI 에 Neon 0. 모든 LLM 행이 0순위 벤더 2개 이상(시험으로 고정). 창은 그대로(12-12 22:42:24).
+- **순위표 2026-12-06-rank.1**: AGENTIC·CODE_REVIEW_FINAL 의 Fable·Opus → 0, REASONING_ABSTRACT 의 Opus → 0. RESEARCH 를 뺀 모든 LLM 행이 0순위 벤더 2개 이상, Gemini 행은 그 작업을 받는 agy 레인 필수(둘 다 시험으로 고정). 창은 그대로(12-12 22:42:24).
+- **리뷰 반영**: Codex(PR #226)가 DESIGN_UI Neon 은 경로가 없다고 지적(agy 레인 없음·vision 없음) → 뺌. 실측 후보로 계획을 돌려 RESEARCH 의 Claude 도 호스트에 research 능력이 없어 못 간다는 것을 확인 → 되돌림.
+- **실측 계획 확인**: 오늘 후보(호스트 + agy 3개, 시각만 시험 시계로 이동)로 호스트 35%/Gemini 53% → 호스트, Gemini 는 usage_balance 에 기록. 호스트 70% → Gemini(PLAN·REASONING·CODE_REVIEW_FINAL).
 - **검증**: vibe CI 시험 전부 OK, selftest 286/0, validate_skill 0/0. 새 시험 2개 + 고정 시험 갱신, 변이 6개 모두 잡음.
 
 ### 다음 작업 큐

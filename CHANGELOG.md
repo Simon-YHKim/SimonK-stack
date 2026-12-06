@@ -2,7 +2,7 @@
 
 ## 2026-12-06 · D-141
 
-/vibe 2.33.0 balances usage across vendors. Within one rank of the task table, a route whose included usage is more than 10 points above the least-used route drops out before the session-or-worker preference applies, so ties no longer all go to the current Claude session. Research, agentic work, final code review and abstract reasoning now seat Claude next to GPT at rank 0, and UI design adds Gemini Neon. The 85 percent usage ceiling and every other gate are unchanged.
+/vibe 2.33.0 balances usage across vendors. Within one rank of the task table, a route whose included usage is more than 10 points above the least-used route drops out before the session-or-worker preference applies, so ties no longer all go to the current Claude session. Agentic work, final code review and abstract reasoning now seat Claude next to GPT at rank 0. The 85 percent usage ceiling and every other gate are unchanged.
 
 ## 2026-12-06 · D-140
 
