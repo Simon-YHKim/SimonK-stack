@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-06 · D-140
+
+/vibe 2.32.1 gives Gemini 4 Carbon at high effort a 30-minute agy print limit instead of 10 minutes, because its final code reviews think for about ten minutes on 20 to 32 KB briefs and all timed out. The Claude host collector also splits transcript lines at newlines only, so a raw U+2028 inside a message can no longer hide the newest turn.
+
 ## 2026-12-06 · D-139
 
 /vibe 2.32.0 lets a Claude Code session in an Orca chat tab (entrypoint `orca`) offer itself as a host route, as terminal and desktop sessions already could. An Orca chat runs through the Agent SDK on the same plan login, which still draws subscription limits. Fable stays blocked by the inclusion table, so Opus 5.5 remains the only host model that routes. Headless `-p` and SDK worker runs are still refused.

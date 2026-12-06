@@ -957,6 +957,9 @@ The collector reads the exact names from `agy models` and verifies zero turns an
 It checks applicable model and shared subscription windows before each send. Missing, stale, unknown or
 85%-used windows block the call. There is one attempt per handoff. A provider error after sending is recorded
 without retry. The requested model/effort and usage receipt do not attest provider-internal model identity.
+The print limit is 600 s, except Carbon high at 1800 s (D-140): a 29 KB review brief took 612 s of agy time
+and 45,847 thinking tokens, so every 20-32 KB final review timed out at 600 s. The process limit is the
+`--print-timeout` in the argv plus 60 s, and the receipt records `print_timeout_s`.
 
 ## Conditional host image adapter (D-32)
 

@@ -1,6 +1,19 @@
 # SimonK-stack 세션 인수인계
 
-## Latest — 2026-12-06 09:06 / Claude 호스트 경로가 Orca 채팅 탭(entrypoint orca)도 받는다 (D-139, vibe 2.32.0)
+## Latest — 2026-12-06 10:28 / agy Carbon-high 리뷰 print 상한 30분 + 호스트 transcript 줄 나누기 (D-140, vibe 2.32.1)
+
+갱신 시각: 2026-12-06 10:28 KST · 갱신자: Claude Code(Opus 5.5, coding-infra 세션). 계기: motion-anal-83 결함 보고(CODE_REVIEW_FINAL carbon-high 3회 AGY_PRINT_FAILED, 10분 print timeout).
+
+- **원인(실측)**: 멈춤이 아니라 긴 생각. 6줄 브리프 carbon-high 121초(생각 5,690) vs neon-high 23초(1,192). 29KB 공개 코드 브리프 carbon-high agy 612초·생각 45,847·출력 57,024토큰. 실패 대화의 마지막 모델 단계는 진행 중(status 6)·추론 약 20KB.
+- **수리**: `execute_agy_prose.PRINT_TIMEOUT_SECONDS = {"gemini-4-carbon-high": 1800}`(나머지 600). 벽시계 상한 = argv `--print-timeout` + 60초(`wall_timeout`). 영수증에 `print_timeout_s`. 1회 전송·재시도 없음 그대로.
+- **덤**: 같은 29KB 리뷰가 `claude_host.read_tail` 의 `splitlines()` 문제를 짚음 — U+2028·U+2029·NEL 에서 줄이 잘려 최신 턴을 건너뛸 수 있었다. `\n` 으로만 나눈다.
+- **검증**: 새 시험 3개, 변이 5개 모두 잡음(타임아웃 표 비우기·벽시계 고정값·음수 상한·splitlines 복원 등).
+
+### 다음 작업 큐
+- 머지 뒤: main dist run → `update-local.ps1 … -Apply` → motion-anal-83 에 설치 태그 전달(Carbon 최종 리뷰 다시 가능).
+- Carbon-high 가 30분 상한에서도 넘기면 CODE_REVIEW_FINAL 의 Carbon 자리 또는 brief 크기 상한을 Simon 과 정한다.
+
+## 2026-12-06 09:06 / Claude 호스트 경로가 Orca 채팅 탭(entrypoint orca)도 받는다 (D-139, vibe 2.32.0)
 
 갱신 시각: 2026-12-06 09:06 KST · 갱신자: Claude Code(Opus 5.5, coding-infra 세션). Simon: "권장안 으로 작업 진행해" (D-138 후속 보고의 선택지 2)
 

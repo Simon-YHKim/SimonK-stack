@@ -781,6 +781,24 @@ class ClaudeHostTests(unittest.TestCase):
                 self.assertEqual(self.code(env=orca_env, lines=[turn(entrypoint=ep)]), "host-not-interactive")
         self.assertIn("entrypoint cli", self.h.candidate(self.observe(), self.registry())["evidence"])
 
+    def test_transcript_lines_split_only_at_newlines(self):
+        # D-140: JSON.stringify leaves U+2028, U+2029 and NEL raw inside strings; splitlines() cut the
+        # newest record there, so an older turn's model and effort were reported.
+        import tempfile
+        older = turn(model="claude-sonnet-5-5", effort="high", at="2026-09-23T12:58:00Z")
+        newest = json.dumps({**json.loads(turn()), "message": {"role": "assistant", "model": "claude-opus-5-5",
+                                                               "content": "a b c\x85d"}},
+                            ensure_ascii=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "t.jsonl"
+            path.write_bytes((older + "\r\n" + newest + "\n").encode("utf-8"))
+            lines = self.h.read_tail(path)
+            self.assertEqual(len(lines), 2)
+            obs = self.observe(lines=lines, env=host_env(CLAUDE_EFFORT=""))
+            self.assertEqual((obs["model"], obs["effort"]), ("claude-opus-5-5", "xhigh"))
+            # A tail cut mid-file still drops its partial first line.
+            self.assertEqual(self.h.read_tail(path, limit=len(newest.encode("utf-8")) + 5), [newest])
+
     def test_newest_main_chain_turn_wins_over_subagents(self):
         lines = [turn(model="claude-sonnet-5-5", at="2026-09-23T12:50:00Z"), turn(),
                  turn(model="claude-haiku-5-5", isSidechain=True),
