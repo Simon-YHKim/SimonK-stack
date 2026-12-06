@@ -1126,3 +1126,10 @@ last-sync: 2026-07-05
   - **근거(기계적)**: support 15036540 — 06-15 Agent SDK·-p 별도 크레딧 전환 보류, 플랜 로그인이면 구독 한도 사용(12-05 23:41 재확인) · D-138 게이트 주석의 막는 이유는 '-p 의 Fable 무동의 usage credits 과금' 하나인데 Fable 5.2 는 INCLUDED_MODELS 밖(MODEL_INCLUSION_UNVERIFIED) · Motion-Anal transcript 5ce56556 실측: entrypoint orca 4057·cli 3006 기록, 최신 main-chain 턴 orca·claude-opus-5-5·effort xhigh·requestedModel 일치(나머지 검사 통과 가능).
   - **뒤집는 조건**: Orca 채팅이 구독 한도가 아닌 별도 크레딧·API 로 과금된다는 증거, 또는 orca entrypoint 가 사람 없는 자동 실행에도 쓰인다는 증거가 나오면 orca 를 뺀다. | claude
 - 2026-12-06 09:32:18 KST | AMEND | **D-139 Claude 호스트 경로 Orca 채팅 진입점** — 이행 완료: PR #224 머지 92abb4a(CI 전부 통과 · Codex 리뷰 13a7054·d1f59b4 모두 지적 0) · 배포 승인 source 13a7054 content b6e1235c… Codex 5d6e1628…(PR 빌드 run 47586200588, 병합 커밋 fafc7fc 트리 = 브랜치 머리) · main 게시 run 47587736999 성공 → dist 1.1038.0(c44950a6) · 이 PC 설치 20261206-vibe-2320-92abb4a(Claude·Codex vibe 2.32.0, selftest 286/0·104/0, problems 0) · 설치본 수집 claude-host-session ok(Opus 5.5·xhigh·entrypoint cli·5시간 32%) · vibe 테스트 562 OK(새 시험 1·변이 4 모두 잡음) · run_ci 145 PASS · Motion-Anal(motion-anal-83)·Lecture(lecture-a1) 세션에 설치 태그 전달. | claude
+- 2026-12-06 10:25:48 KST | DECIDE | **D-140 agy Carbon-high 리뷰의 print 시간 상한을 30분으로 · 호스트 transcript 줄 나누기를 
+ 으로만 (/vibe 2.32.1)** (오케스트레이터 단독 · 35.8 1단) | claude
+  - **계기**: motion-anal-83 결함 보고 — CODE_REVIEW_FINAL gemini-4-carbon-high 3회 모두 AGY_PRINT_FAILED(print timeout 10m, 브리프 20~32KB), 같은 경로 hydrogen-low 41초 성공.
+  - **근거(기계적, 실측)**: 6줄 브리프 carbon-high 121초(생각 5,690토큰) vs neon-high 23초(1,192) · 29KB 공개 코드 브리프 carbon-high 상한 30분으로 성공, agy 612초·생각 45,847·출력 57,024토큰(10분 상한이면 실패) · 실패 대화 748e9aa9 마지막 모델 단계 status 6 진행 중·추론 약 20KB(멈춤이 아니라 생각 중). 같은 29KB 리뷰가 claude_host.read_tail 의 splitlines() 가 JSON 문자열 안의 U+2028·U+2029·NEL 에서 줄을 잘라 최신 턴을 건너뛸 수 있음을 지적(코드로 확인).
+  - **결정**: execute_agy_prose 의 print 시간 상한을 모델별로 — carbon-high 1800초, 나머지 600초 그대로. 벽시계 상한은 argv 의 --print-timeout + 60초에서 계산(정의 시점에 고정되던 기본값 제거). 1회 전송·재시도 없음은 그대로. read_tail 은 
+ 으로만 나눈다.
+  - **뒤집는 조건**: Carbon-high 가 30분 상한에서도 반복해서 넘기거나 Gemini 사용량을 눈에 띄게 잡아먹으면, CODE_REVIEW_FINAL 의 Carbon 자리를 내리거나 brief 크기 상한을 낮춘다(Simon 판단). | claude
