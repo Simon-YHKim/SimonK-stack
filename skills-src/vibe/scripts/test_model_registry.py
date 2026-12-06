@@ -593,7 +593,8 @@ class ModelRegistryTests(unittest.TestCase):
         # D-133 (2026-11-28): Argon leaves Antigravity on 11-30; Carbon takes its rows, the window end stays.
         # D-134 (same day): the registry refresh at 12:22:07 renewed the window to 2026-12-05 12:22:07.
         # D-137 (2026-12-05): the registry refresh at 22:42:24 renewed it again to 2026-12-12 22:42:24.
-        self.assertEqual(policy["version"], "2026-12-05-rank.1")
+        # D-141 (2026-12-06): vendor balance widened rank 0; the window is unchanged.
+        self.assertEqual(policy["version"], "2026-12-06-rank.1")
         self.assertEqual((policy["checked_at"], policy["valid_until"]),
                          ("2026-12-05T22:42:24+09:00", "2026-12-12T22:42:24+09:00"))
         self.assertFalse([row for rows in profiles_of(policy) for row in rows if "argon" in str(row)])
@@ -607,6 +608,17 @@ class ModelRegistryTests(unittest.TestCase):
         for task, model in (("CODE_NEW", "gpt-6.2-sol"), ("RESEARCH", "gpt-6.2-astra"),
                             ("CODE_REVIEW_FINAL", "gpt-6.2-astra"), ("BULK_LIGHT", "gemini-4-hydrogen")):
             self.assertIn(model, [row["model"] for row in profiles[task] if row["rank"] == 0])
+        # D-141: balance only works inside one rank, so these rows seat a second vendor at rank 0.
+        for task, model in (("RESEARCH", "claude-opus-5-5"), ("AGENTIC", "claude-opus-5-5"),
+                            ("CODE_REVIEW_FINAL", "claude-opus-5-5"), ("REASONING_ABSTRACT", "claude-opus-5-5"),
+                            ("DESIGN_UI", "gemini-4-neon")):
+            self.assertIn(model, [row["model"] for row in profiles[task] if row["rank"] == 0])
+        # Every LLM row seats at least two vendors at rank 0 (Grok has no verified planner route).
+        vendor = lambda name: name.split("-", 1)[0]
+        for task, rows in profiles.items():
+            if all("model" in row for row in rows):
+                with self.subTest(task=task):
+                    self.assertGreaterEqual(len({vendor(r["model"]) for r in rows if r["rank"] == 0}), 2)
         self.assertEqual((policy["sources"]["anthropic_haiku"], policy["sources"]["anthropic_haiku_docs"]),
                          ("https://www.anthropic.com/claude-haiku-5-5",
                           "https://platform.claude.com/docs/en/models/haiku-5-5/overview"))
