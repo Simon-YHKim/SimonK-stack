@@ -128,7 +128,10 @@ def read_tail(path, limit=TAIL_BYTES):
         size = handle.seek(0, os.SEEK_END)
         handle.seek(max(0, size - limit))
         data = handle.read()
-    lines = data.decode("utf-8", errors="replace").splitlines()
+    # D-140: JSON Lines records end at "\n" only. str.splitlines() also breaks at U+2028, U+2029 and
+    # NEL, which JSON.stringify leaves raw inside strings, so the newest turn could be skipped.
+    lines = [line.rstrip("\r") for line in data.decode("utf-8", errors="replace").split("\n")]
+    lines = [line for line in lines if line]
     return lines[1:] if size > limit else lines
 
 

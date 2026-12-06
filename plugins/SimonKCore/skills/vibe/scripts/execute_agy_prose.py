@@ -24,6 +24,10 @@ from ledger import scan_secrets
 
 MODEL = orchestrate.AGY_PROSE_MODEL
 TIMEOUT_SECONDS = 600
+# D-140: Carbon at high effort thinks long. A 29 KB review brief took 612 s of agy time (45,847
+# thinking tokens, 2026-12-06), so 600 s failed every 20-32 KB review. Other lanes keep 600 s.
+PRINT_TIMEOUT_SECONDS = {agy_lanes.CARBON + "-high": 1800}
+WALL_MARGIN_SECONDS = 60
 MAX_BRIEF_BYTES = 65536
 MAX_OUTPUT_BYTES = 4 * 1024 * 1024
 BRIEF_NAME = "00_BRIEF.md"
@@ -54,11 +58,25 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def print_timeout(model):
+    return PRINT_TIMEOUT_SECONDS.get(model, TIMEOUT_SECONDS)
+
+
 def build_argv(command, model=MODEL, task_type="KOREAN_PROSE"):
     prompt = PROMPT if task_type == "KOREAN_PROSE" else ADVISORY_PROMPT
     return [*command, "--print", prompt, "--model", model, "--mode", "plan", "--sandbox",
             "--disable-slash-commands", "--output-format", "json",
-            "--print-timeout", str(TIMEOUT_SECONDS) + "s"]
+            "--print-timeout", str(print_timeout(model)) + "s"]
+
+
+def wall_timeout(argv):
+    """The process limit follows the --print-timeout this argv carries, plus a margin."""
+    try:
+        value = argv[argv.index("--print-timeout") + 1]
+        seconds = int(value[:-1]) if isinstance(value, str) and value.endswith("s") else None
+    except (ValueError, IndexError):
+        seconds = None
+    return (seconds if seconds and seconds > 0 else TIMEOUT_SECONDS) + WALL_MARGIN_SECONDS
 
 
 def parse_result(text):
@@ -90,9 +108,9 @@ def collect_observation():
     return runtime_collect.normalize("antigravity", raw, now, profile)
 
 
-def run_agy(argv, workdir, env, timeout=TIMEOUT_SECONDS + 60):
+def run_agy(argv, workdir, env, timeout=None):
     """Send once inside a job object that also ends agy's child processes."""
-    with runtime_collect.Probe(argv, timeout=timeout, max_bytes=MAX_OUTPUT_BYTES,
+    with runtime_collect.Probe(argv, timeout=timeout or wall_timeout(argv), max_bytes=MAX_OUTPUT_BYTES,
                                cwd=str(workdir), env=env) as probe:
         try:
             probe.process.stdin.close()
@@ -145,7 +163,8 @@ def draft(brief, out, not_confidential, *, collect=collect_observation, run=run_
         raise ProseError("AGY_TASK_MODEL_MISMATCH", exit_code=2)
     started = now or utc_now()
     receipt = {"schema": "vibe-agy-prose-v1", "decision": "D-131", "status": "failed",
-               "started_at": started, "model": model, "task_type": task_type, "fact_check_required": FACT_CHECK}
+               "started_at": started, "model": model, "task_type": task_type, "fact_check_required": FACT_CHECK,
+               "print_timeout_s": print_timeout(model)}
     if not_confidential is not True:
         raise ProseError("CONFIDENTIALITY_UNCONFIRMED", exit_code=2,
                          detail="pass --not-confidential after checking the brief; company-confidential material never goes to agy")

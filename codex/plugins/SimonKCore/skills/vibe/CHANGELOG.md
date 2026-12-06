@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.32.1 — 2026-12-06 (D-140)
+
+- `execute_agy_prose.py` gives Gemini 4 Carbon at high effort a 1800-second print limit; every other agy lane keeps 600 seconds. A Motion-Anal session's three `CODE_REVIEW_FINAL` sends on `gemini-4-carbon-high` (20 to 32 KB briefs) all ended in `AGY_PRINT_FAILED` at the 10-minute print timeout, while Hydrogen finished the same kind of review in 41 seconds. It was long thinking, not a hang: a 29 KB public code brief took 612 seconds of agy time with 45,847 thinking tokens, and the stuck conversation's model step was still in progress. The process limit now follows the argv's `--print-timeout` plus 60 seconds (the old default was fixed when the function was defined), and the receipt records `print_timeout_s`. There is still one send and no retry.
+- `claude_host.read_tail` splits transcript lines at `\n` only. `str.splitlines()` also broke at U+2028, U+2029 and NEL, which `JSON.stringify` leaves raw inside strings, so the newest assistant turn could be skipped and an older turn's model and effort reported. Carbon's 29 KB timing review found this.
+
 ## 2.32.0 — 2026-12-06 (D-139)
 
 - `runtime_collect.py --host claude` now also accepts a session running in an Orca chat tab (`CLAUDE_CODE_ENTRYPOINT=orca`, and the same entrypoint on the newest transcript turn). Until now only `cli` and `claude-desktop` passed, so a session in an Orca chat tab got `host-not-interactive` and its Claude routes stayed `NOT_OFFERED`. An Orca chat tab runs through the Agent SDK on the same plan login, and plan logins still draw subscription limits from `-p` and the SDK (support article 15036540: the separate SDK credit change is paused). The one silent charge on those paths, Fable on usage credits, stays blocked by the inclusion table, and every other gate is unchanged, so Opus 5.5 is still the only host model that routes. Headless `sdk-cli` (`-p`), `sdk-ts` and `sdk-py` runs are still refused. The candidate evidence now names the entrypoint it saw. The ai-debate `--host-session` allowlist is unchanged.

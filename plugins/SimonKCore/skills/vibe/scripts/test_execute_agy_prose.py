@@ -66,6 +66,45 @@ class ArgvTests(unittest.TestCase):
         self.assertEqual(argv[2], m.PROMPT)  # The request itself never rides on the command line.
         self.assertIn(m.BRIEF_NAME, m.PROMPT)
 
+    def test_carbon_high_gets_the_long_print_timeout_and_the_wall_limit_follows_it(self):
+        # D-140: Carbon high needed 612 s of agy time on a 29 KB review; the other lanes keep 600 s.
+        def limit(argv):
+            return argv[argv.index("--print-timeout") + 1]
+        carbon = m.build_argv(["agy"], "gemini-4-carbon-high", "CODE_REVIEW_FINAL")
+        self.assertEqual(limit(carbon), "1800s")
+        self.assertEqual(m.wall_timeout(carbon), 1860)
+        for model in ("gemini-4-neon-medium", "gemini-4-carbon-medium", "gemini-4-neon-high", "gemini-4-hydrogen-low"):
+            with self.subTest(model=model):
+                argv = m.build_argv(["agy"], model, "CODE_REVIEW")
+                self.assertEqual(limit(argv), "600s")
+                self.assertEqual(m.wall_timeout(argv), 660)
+        for bad in (["agy"], ["agy", "--print-timeout"], ["agy", "--print-timeout", "x"], ["agy", "--print-timeout", "0s"],
+                    ["agy", "--print-timeout", "-5s"]):
+            with self.subTest(argv=bad):
+                self.assertEqual(m.wall_timeout(bad), 660)
+
+    def test_run_agy_limits_the_process_by_the_argv_print_timeout(self):
+        seen = {}
+
+        class Stop(Exception):
+            pass
+
+        def probe(argv, **kwargs):
+            seen.update(kwargs)
+            raise Stop
+
+        original = m.runtime_collect.Probe
+        m.runtime_collect.Probe = probe
+        try:
+            with self.assertRaises(Stop):
+                m.run_agy(m.build_argv(["agy"], "gemini-4-carbon-high", "CODE_REVIEW_FINAL"), ".", {})
+            self.assertEqual(seen["timeout"], 1860)
+            with self.assertRaises(Stop):
+                m.run_agy(m.build_argv(["agy"]), ".", {})
+            self.assertEqual(seen["timeout"], 660)
+        finally:
+            m.runtime_collect.Probe = original
+
     def test_parse_result_reads_status_and_response(self):
         parsed = m.parse_result(print_result())
         self.assertEqual(parsed["status"], "SUCCESS")
