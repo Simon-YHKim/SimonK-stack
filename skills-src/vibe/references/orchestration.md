@@ -554,8 +554,10 @@ the planner has no Claude route and reports `NOT_OFFERED`. Nothing is generated 
 Default: balanced, USD 0 additional billing, two attempts, two concurrent jobs.
 Filter capability/quality/effort/availability first. Among the eligible candidates with the lowest
 full-attempt incremental bound, take the highest rank in the task table (`references/task-fit-policy.json`,
-D-127); within one rank `scale: small` prefers `host`, then `cli`, then `orca`, and `scale: large` the
-reverse, then the generic score breaks ties. The node records `selection`:
+D-127); within that rank only candidates whose included usage is within 10 points of the least-used one stay
+(D-141 vendor balance), then `scale: small` prefers `host`, then `cli`, then `orca`, and `scale: large` the
+reverse, then the generic score breaks ties. Without a usable rank the generic score applies the same balance
+among the cheapest routes first. The node records `selection`:
 
 | Field | Meaning |
 | --- | --- |
@@ -564,6 +566,7 @@ reverse, then the generic score breaks ties. The node records `selection`:
 | `rank` | the chosen table rank, or `null` |
 | `skipped` | each passed-over table entry (`model` or `tool`) with its gate reasons, `NOT_OFFERED`, `COSTS_MORE`, `EFFORT_NOT_RANKED` or `NOT_SELECTED` |
 | `fallback_task_type` | for a blocked tool type, the type to replan under (`KOREAN_PROSE` to `KOREAN_DOC`) |
+| `usage_balance` | same-rank (or equally cheap) candidates passed over because their usage was more than 10 points above the least-used one: `candidate_id`, `surface`, `used_pct`, `least_used_pct`, `tolerance_pct` (D-141) |
 | `policy_version`, `policy_sha256` | the table that was applied |
 
 In `situational` mode the generic score applies: minimize the incremental bound, avoid quota pressure
@@ -1138,7 +1141,8 @@ task/acceptance and Store as Claude, not a second budget.
 
 D-131 permits independent Sol and Astra nodes in the same run. Sol handles daily implementation, first review
 and documents. Astra at xhigh handles design, multistep debugging, research, agent tasks and final review.
-Both share the Codex allowance. Each output requires test evidence or an independent vendor's review.
+Both share the Codex allowance. Each output requires test evidence or an independent vendor's review
+(check stubs, invented facts and out-of-scope changes).
 The Codex CLI adapter remains read-only. Use a verified host for edits with the required independent reviewer.
 Native Orca coding rounds retain their two security gates and G1 writer/vendor separation.
 

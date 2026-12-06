@@ -151,9 +151,16 @@ CODEX_IMAGE_TOOL_REF = "image_gen"
 AGY_PROSE_TRANSPORT = "agy-prose"
 AGY_PROSE_MODEL = agy_lanes.PROSE_MODELS[0]
 # Hub D-127 (Simon 2026-11-16): the task ranking (references/task-fit-policy.json) is the
-# default order among gated candidates. Within one rank a small step prefers the current
-# session and a large one prefers a worker. Tool task types rank tool transports.
+# default order among gated candidates. Within one rank the least-used vendors stay in play
+# (D-141, below), then a small step prefers the current session and a large one a worker.
+# Tool task types rank tool transports.
 SCALES = {"small": ("host", "cli", "agy-brief", "orca"), "large": ("orca", "agy-brief", "cli", "host")}
+# Hub D-141 (Simon 2026-12-06: "벤더별로 사용량이 비슷하게 사용될수 있도록 밸런스 맞춰서"): inside the
+# chosen rank, and among the generic score's cheapest routes, only candidates whose observed included
+# usage is within this many points of the least-used one stay in play; the scale order and the score
+# decide among those. The scale order alone used to send every small tie to the current session, so
+# the host vendor drew the most usage. Rank still beats usage, and 85 percent stays a gate (D-74).
+BALANCE_TOLERANCE_PCT = 10
 # Hub D-129 (Simon 2026-11-16): screen work stays on Grok Bot (vibe-bot) first (D-93). Only when
 # every Bot candidate is blocked does the host use its own local GUI tools, in table order.
 GUI_LOCAL_TOOLS = ("playwright", "claude-in-chrome", "computer-use")
@@ -341,7 +348,7 @@ def skipped_ranks(entries, offered, rejected, below=None, tool=False, passed=Non
     return result
 
 
-def selection_record(fit_policy, mode, reason=None, rank=None, skipped=(), fallback=None):
+def selection_record(fit_policy, mode, reason=None, rank=None, skipped=(), fallback=None, balanced=()):
     """Why this route: ranked follows the table; situational means the host judges (D-127)."""
     result = {"mode": mode, "reason": reason, "rank": rank,
               "policy_version": fit_policy["version"], "policy_sha256": digest(fit_policy)}
@@ -349,7 +356,28 @@ def selection_record(fit_policy, mode, reason=None, rank=None, skipped=(), fallb
         result["skipped"] = list(skipped)
     if fallback:
         result["fallback_task_type"] = fallback
+    if balanced:
+        result["usage_balance"] = list(balanced)
     return result
+
+
+def usage_balanced(choices):
+    """D-141: the choices within BALANCE_TOLERANCE_PCT of the least-used one, and a record of the rest.
+
+    A registry-legacy model never anchors the balance while a current one is in play (D-91: use the
+    latest generation), so low usage cannot make an old model win.
+    """
+    current = [choice for choice in choices if choice[1].get("generation") != "legacy"] or choices
+    least = min(choice[1]["quota"]["used_pct"] for choice in current)
+    keep, passed = [], []
+    for choice in choices:
+        used = choice[1]["quota"]["used_pct"]
+        if used <= least + BALANCE_TOLERANCE_PCT:
+            keep.append(choice)
+        else:
+            passed.append({"candidate_id": choice[1]["id"], "surface": choice[1].get("surface"),
+                           "used_pct": used, "least_used_pct": least, "tolerance_pct": BALANCE_TOLERANCE_PCT})
+    return keep, passed
 
 
 def pick_route(step, choices, offered, rejected, fit_policy, now):
@@ -380,14 +408,19 @@ def pick_route(step, choices, offered, rejected, fit_policy, now):
             place = order.index(c["transport"]) if c["transport"] in order else len(order)
             ranked.append(((rank, place, score), c, effort, amount, rank))
         if ranked:
-            _, c, effort, amount, rank = min(ranked, key=lambda v: v[0])
+            best = min(item[4] for item in ranked)
+            group, balanced = usage_balanced([item for item in ranked if item[4] == best])
+            _, c, effort, amount, rank = min(group, key=lambda v: v[0])
             return c, effort, amount, selection_record(
                 fit_policy, "ranked", rank=rank,
-                skipped=skipped_ranks(entries, offered, rejected, below=rank, passed=passed))
+                skipped=skipped_ranks(entries, offered, rejected, below=rank, passed=passed), balanced=balanced)
         why = "RANKED_ROUTES_BLOCKED"
-    _, c, effort, amount = min(choices, key=lambda v: v[0])
+    cheapest = min(v[3] for v in choices)
+    pool, balanced = usage_balanced([v for v in choices if v[3] == cheapest])
+    _, c, effort, amount = min(pool, key=lambda v: v[0])
     return c, effort, amount, selection_record(
-        fit_policy, "situational", why, skipped=skipped_ranks(entries or [], offered, rejected, passed=passed))
+        fit_policy, "situational", why, skipped=skipped_ranks(entries or [], offered, rejected, passed=passed),
+        balanced=balanced)
 
 
 def pick_tool(step, eligible, offered, rejected, fit_policy, now):
@@ -1907,7 +1940,8 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                     continue
                 # Generic score, used directly only when the task ranking has nothing to say
                 # (D-127). Monetary bounds first; within a subscription, prefer low quota
-                # pressure and the declared resource rank, not fabricated prices.
+                # pressure and the declared resource rank, not fabricated prices. pick_route
+                # first keeps the least-used vendors among the cheapest routes (D-141).
                 # A registry "legacy" label loses to an equally ranked current model.
                 score = (amount, c["quota"]["used_pct"] > 80, c.get("resource_rank", 100),
                          c.get("generation") == "legacy", c["quota"]["used_pct"], c["id"])
