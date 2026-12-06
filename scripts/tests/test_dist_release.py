@@ -488,16 +488,17 @@ class PublishWorkflowTests(unittest.TestCase):
         # D-137 (2026-12-05): vibe 2.30.5 (registry and ranking window to 12-12; PR build run 47527741029).
         # D-138 (2026-12-06): vibe 2.31.0 (Claude host candidate, xAI sources on docs.grok.com; PR build run 47556037551).
         # D-139 (2026-12-06): vibe 2.32.0 (Claude host route accepts the Orca chat entrypoint; PR build run 47586200588).
+        # D-140 (2026-12-06): vibe 2.32.1 (Carbon high 30-minute agy print limit, transcript line split; PR build run 47593505664).
         # D-135 follow-up (2026-11-29): vibe 2.30.3 (failed runtime surface on the report's first line; PR build run 46206803157).
         allow = dist.validate_allow(json.loads((ROOT / dist.ALLOW).read_text(encoding="utf-8")))
         self.assertEqual(allow["schema_version"], 2)
         self.assertEqual(allow["scope"], "five-plugin-dist-v1")
-        self.assertEqual(allow["decision"], "D-139")
-        self.assertEqual(allow["source_commit"], "13a70540bb384e7977fe7a426210ac69c63dc2ff")
+        self.assertEqual(allow["decision"], "D-140")
+        self.assertEqual(allow["source_commit"], "1e5a1ebe31aa60399981cc201637d64bc409e8b8")
         self.assertEqual(allow["content_digest"],
-                         "b6e1235cf643939fa0ab6876e2aa642999643859ba1505c9e1cd9c56bfaa7ec9")
+                         "a1d99a4d9043b8af6f8f79f61889ee46eb2342ecc740986f4ec41abc9f21ec01")
         self.assertEqual(allow["codex_content_digest"],
-                         "5d6e16289e12a63ec8628e7c87db567d131c3691adca7afbf215d5271788b284")
+                         "1420f6729202f3766c105a1e817a3ec856474b0472861a2f3c8edc2511dccb8a")
 
 
 class StageTests(unittest.TestCase):
