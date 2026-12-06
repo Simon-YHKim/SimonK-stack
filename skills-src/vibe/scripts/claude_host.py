@@ -7,7 +7,8 @@ facts only. It never calls a model, logs in, changes a setting or opens a creden
 Facts and where they come from:
 - account and plan: `claude auth status --json` (claude.ai first-party login, subscriptionType)
 - which session: CLAUDE_CODE_SESSION_ID and CLAUDE_CODE_ENTRYPOINT, exported by Claude Code to
-  the tool processes it starts (the collector runs as one of them)
+  the tool processes it starts (the collector runs as one of them); the entrypoint must be a
+  terminal or desktop session, or (D-139) an Orca chat tab, never a -p or SDK worker run
 - model and effort: that session's own transcript, newest main-chain assistant record
   (`message.model`, `requestedModel`, `effort`, `entrypoint`, `timestamp`); CLAUDE_EFFORT must agree
 - included usage: the AI Usage Widget statusLine bridge record (Claude Code's documented
@@ -27,6 +28,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 INTERACTIVE_ENTRYPOINTS = frozenset({"cli", "claude-desktop"})  # Same allowlist as ai-debate --host-session.
+# D-139: an Orca chat tab runs the session through the Agent SDK on the same plan login, and plan
+# logins still draw subscription limits from -p and the SDK (support.claude.com 15036540, paused
+# split). The one silent charge there, Fable on usage credits, is held by INCLUDED_MODELS.
+# sdk-cli (-p), sdk-ts and sdk-py stay out: nobody is attending those runs.
+HOST_ENTRYPOINTS = INTERACTIVE_ENTRYPOINTS | {"orca"}
 # Any of these switches Claude Code off the subscription login (D-74 api_fallback_disabled).
 API_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "AWS_BEARER_TOKEN_BEDROCK",
            "ANTHROPIC_PROFILE", "ANTHROPIC_FEDERATION_RULE_ID",
@@ -167,7 +173,7 @@ def observe(env, auth, transcript_lines, bridge_records, settings, now):
     session_id = env.get("CLAUDE_CODE_SESSION_ID", "")
     if env.get("CLAUDECODE") != "1" or not SESSION_RE.fullmatch(session_id):
         raise HostError("host-session-unknown")
-    if env.get("CLAUDE_CODE_ENTRYPOINT") not in INTERACTIVE_ENTRYPOINTS:
+    if env.get("CLAUDE_CODE_ENTRYPOINT") not in HOST_ENTRYPOINTS:
         raise HostError("host-not-interactive")  # -p bills Fable to usage credits without asking.
     if any(env.get(name) for name in IDENTITY_ENV):
         raise HostError("host-identity-override")  # auth status would describe the stored login instead.
@@ -183,7 +189,7 @@ def observe(env, auth, transcript_lines, bridge_records, settings, now):
     turn_at = iso(turn.get("timestamp"))
     if turn_at is None or not 0 <= age_seconds(turn_at, now) <= TURN_TTL_SECONDS:
         raise HostError("host-turn-stale")
-    if turn.get("entrypoint") not in INTERACTIVE_ENTRYPOINTS:
+    if turn.get("entrypoint") not in HOST_ENTRYPOINTS:
         raise HostError("host-not-interactive")
     model, requested = turn["message"]["model"], turn.get("requestedModel")
     if requested is not None and requested != model:
@@ -204,6 +210,7 @@ def observe(env, auth, transcript_lines, bridge_records, settings, now):
             "observed_at": now, "host_ref": opaque("claude-host", session_id), "account_ref": account_ref,
             "account_verified": account_ref is not None, "plan": auth.get("subscriptionType"),
             "plan_tier": auth.get("planTier"), "model": model, "effort": effort, "turn_at": turn_at,
+            "entrypoint": turn["entrypoint"],
             "api_env": api_env, "api_key_helper": helper,
             "quota": {"used_pct": used, "observed_at": used_at, "expires_at": used_until, "note": used_note}}
 
@@ -232,8 +239,8 @@ def candidate(observation, registry):
     no_fallback = not observation["api_env"] and not observation["api_key_helper"]
     account = observation["account_ref"]
     evidence = ["claude auth status --json: claude.ai firstParty, plan %s" % (observation["plan_tier"] or observation["plan"]),
-                "session transcript newest main-chain turn %s: model %s, effort %s, entrypoint interactive"
-                % (observation["turn_at"], model, effort),
+                "session transcript newest main-chain turn %s: model %s, effort %s, entrypoint %s"
+                % (observation["turn_at"], model, effort, observation.get("entrypoint", "unknown")),
                 "inclusion: " + why,
                 "api fallback: " + ("none (no API env, no apiKeyHelper)" if no_fallback
                                     else "present: " + ", ".join(observation["api_env"] + (["apiKeyHelper"] if observation["api_key_helper"] else [])))]

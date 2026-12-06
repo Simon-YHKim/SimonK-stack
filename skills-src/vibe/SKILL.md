@@ -2,7 +2,7 @@
 name: vibe
 description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan from a per-task model ranking, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon within included usage, and reports blocked coding routes; executes only with verified $0 subscription coverage and checks CLI/API/MCP before vibe-bot (Grok Bot) handoff, with local Playwright/Chrome/Computer Use only when the Bot is blocked.'
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.31.0
+version: 2.32.0
 author: simon-stack
 ---
 
@@ -98,8 +98,8 @@ legacy process (for example coding).
 Supply a runtime snapshot from observed local catalogs and transport probes. Model IDs, provider-supported efforts,
 transport-supported efforts, billing mode, quota, lifecycle and observation evidence are data, not guesses. Use
 `scripts/runtime_collect.py --surface <name>` for one-shot CLI metadata; repeat `--surface` for other providers, and
-inside an interactive Claude Code session add `--host claude` to offer this session as a `transport=host` candidate
-from its own evidence (D-138; without it every Claude route is `NOT_OFFERED`). Read the runtime snapshot section of
+inside a Claude Code terminal, desktop or Orca chat session add `--host claude` to offer it as a `transport=host` candidate
+from its own evidence (D-138/D-139; without it every Claude route is `NOT_OFFERED`). Read the runtime snapshot section of
 the orchestration contract for safety boundaries. If a surface fails (exit 2), name it and its `error_code` in the
 report's first line (recovery: same section). Metadata-only candidates stay unavailable until generation, billing,
 model-to-quota and task-policy evidence is verified; the collector never dispatches, changes payment settings or proves
