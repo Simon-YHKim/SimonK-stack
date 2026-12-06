@@ -1,9 +1,9 @@
 {
-  "bundle_digest": "bac849d4159a688efad4909102d996384a680dbe4ccc6a239ad7d953ca960302",
-  "codex_content_digest": "3ccf3fedfa0e55b853536e7955b17dbc4b2c40eb4a4a9412b529c4efe78c7106",
-  "codex_overlay_digest": "039a37561584781f3335494a01f04189e125d6066923fe8f01e63f7382afae2f",
-  "codex_subset_digest": "5dad020fa9d4cdaebb1a58461e106b097baf6fe2ca4b7b5a8773cca5807dac5b",
-  "content_digest": "3ee2e4d0572d07e1f56e0c263a087b224e378c7ab0b15214fd2fc6305aeb4a1d",
+  "bundle_digest": "93eee3f0e3400fce0478ee8488caa67c849a00d0a752eecb4d96cb483067aa58",
+  "codex_content_digest": "5d6e16289e12a63ec8628e7c87db567d131c3691adca7afbf215d5271788b284",
+  "codex_overlay_digest": "73f94a49291ba385927b9f7a2b3603c390b516e69ba20cfe55b23646ed7bf0ff",
+  "codex_subset_digest": "bfa1c914ef51d65af78021087498455726aee442d6aebbff1aa902e7e2e3ef92",
+  "content_digest": "b6e1235cf643939fa0ab6876e2aa642999643859ba1505c9e1cd9c56bfaa7ec9",
   "pins": {
     "SimonKAIHub": "d523b3e1cfa800ef60c690d40b7256abf5bcba1e",
     "SimonKCore": "6f86006ba4975fa0bf503efd78a9137ae0f20aca",
@@ -11,10 +11,10 @@
     "SimonKMarket": "54f757f8f8f6cd73b2a470c4a13417c2e268b304",
     "SimonKStack": "7f866e71e3e37e147410cdc55a5a786cf19fd2b6"
   },
-  "run": "https://github.com/Simon-YHKim/SimonK-stack/actions/runs/47557263395",
+  "run": "https://github.com/Simon-YHKim/SimonK-stack/actions/runs/47587736999",
   "schema_version": 2,
   "scope": "five-plugin-dist-v1",
-  "source_commit": "aaaf4edb28bf06e91643b1315742427440a63151",
-  "source_digest": "e164d40f1658c53db9c3ef1badb4337e905a9fdfcf80e6110235cf53181d90b8",
-  "version": "1.1035.0"
+  "source_commit": "92abb4a10af2752671beb62842d65e9b87accc78",
+  "source_digest": "fb4064c15af7829da07d3661e68f0ec6571a6e14074e7030374426e5b4e8a764",
+  "version": "1.1038.0"
 }

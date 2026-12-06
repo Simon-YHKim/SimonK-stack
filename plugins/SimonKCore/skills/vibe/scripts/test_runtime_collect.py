@@ -759,6 +759,28 @@ class ClaudeHostTests(unittest.TestCase):
         self.assertEqual(self.code(lines=[turn(entrypoint="sdk-ts")]), "host-not-interactive")
         self.assertEqual(self.code(env=host_env(CLAUDE_CODE_OAUTH_TOKEN="set")), "host-identity-override")
 
+    def test_orca_chat_tab_is_a_host_but_unattended_runs_are_not(self):
+        # D-139: an Orca chat tab (entrypoint orca) runs on the plan login like a terminal session.
+        orca_env, orca_turn = host_env(CLAUDE_CODE_ENTRYPOINT="orca"), turn(entrypoint="orca")
+        obs = self.observe(env=orca_env, lines=[orca_turn])
+        self.assertEqual(obs["entrypoint"], "orca")
+        c = self.h.candidate(obs, self.registry())
+        self.assertIn("entrypoint orca", c["evidence"])
+        self.assertEqual(self.plan(c)["steps"][0]["route"]["candidate_id"], "claude:host:claude-opus-5-5")
+        # Fable bills usage credits silently outside a terminal; it stays out on inclusion, not on entrypoint.
+        registry = self.registry()
+        registry["models"].append(dict(registry["models"][0], id="claude-fable-5-2"))
+        fable = self.h.candidate(self.observe(env=orca_env, lines=[turn(model="claude-fable-5-2", entrypoint="orca")]),
+                                 registry)
+        self.assertFalse(fable["billing"]["model_included"])
+        # Headless -p and SDK worker runs stay refused, from either the process or the transcript.
+        for ep in ("sdk-cli", "sdk-ts", "sdk-py", "", "ORCA", "orca-worker"):
+            with self.subTest(entrypoint=ep):
+                self.assertEqual(self.code(env=host_env(CLAUDE_CODE_ENTRYPOINT=ep), lines=[orca_turn]),
+                                 "host-not-interactive")
+                self.assertEqual(self.code(env=orca_env, lines=[turn(entrypoint=ep)]), "host-not-interactive")
+        self.assertIn("entrypoint cli", self.h.candidate(self.observe(), self.registry())["evidence"])
+
     def test_newest_main_chain_turn_wins_over_subagents(self):
         lines = [turn(model="claude-sonnet-5-5", at="2026-09-23T12:50:00Z"), turn(),
                  turn(model="claude-haiku-5-5", isSidechain=True),

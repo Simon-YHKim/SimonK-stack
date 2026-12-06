@@ -511,14 +511,19 @@ When protected paths or startup side effects cannot be excluded, keep the
 probe blocked until a real isolation boundary is available. Do not retry a
 native host probe just to turn an unverified claim into PASS.
 
-### Claude host candidate (D-138)
+### Claude host candidate (D-138, D-139)
 
-Run the collector from inside an interactive Claude Code session with `--host claude`. It offers that
+Run the collector from inside a Claude Code session with `--host claude`. It offers that
 session as one `transport=host` candidate (`claude:host:<model>`, plus top-level `host_ref`); without it
 the planner has no Claude route and reports `NOT_OFFERED`. Nothing is generated and no setting changes.
 
-- Identity: `CLAUDECODE=1`, a UUID `CLAUDE_CODE_SESSION_ID` and `CLAUDE_CODE_ENTRYPOINT` `cli` or
-  `claude-desktop`, which Claude Code exports to Bash tool processes. `claude auth status` must report a
+- Identity: `CLAUDECODE=1`, a UUID `CLAUDE_CODE_SESSION_ID` and `CLAUDE_CODE_ENTRYPOINT` `cli`,
+  `claude-desktop` or `orca`, which Claude Code exports to Bash tool processes; the transcript turn below
+  must carry one of the same three. `orca` is an Orca chat tab (D-139): it runs through the Agent SDK on
+  the same plan login, and plan logins still draw subscription limits from `-p` and the SDK (support
+  article 15036540). The one silent charge there, Fable on usage credits, is held by the inclusion table.
+  `sdk-cli` (`-p`), `sdk-ts` and `sdk-py` stay `host-not-interactive`: nobody attends those runs. The
+  candidate evidence names the entrypoint. `claude auth status` must report a
   claude.ai first-party login; the email is only hashed into `account_ref`. A set `CLAUDE_CODE_OAUTH_TOKEN`,
   other `CLAUDE_CODE_OAUTH_*` input, `CLAUDE_CODE_CUSTOM_OAUTH_URL` or `ANTHROPIC_ORGANIZATION_ID` fails with
   `host-identity-override`, because auth status would then describe the stored login, not the host's.
