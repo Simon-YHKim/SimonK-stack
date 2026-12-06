@@ -1,6 +1,19 @@
 # SimonK-stack 세션 인수인계
 
-## Latest — 2026-12-05 23:45 / Claude 호스트 세션 증거 수집기 + 벤더별 모델 최신화 (D-138, vibe 2.31.0)
+## Latest — 2026-12-06 09:06 / Claude 호스트 경로가 Orca 채팅 탭(entrypoint orca)도 받는다 (D-139, vibe 2.32.0)
+
+갱신 시각: 2026-12-06 09:06 KST · 갱신자: Claude Code(Opus 5.5, coding-infra 세션). Simon: "권장안 으로 작업 진행해" (D-138 후속 보고의 선택지 2)
+
+- **원인**: D-138 설치 뒤 Motion-Anal 세션이 Orca 채팅 탭(`CLAUDE_CODE_ENTRYPOINT=orca`)에서 `--host claude` 를 돌려 `host-not-interactive`(종료 2). 수집기가 `cli`·`claude-desktop` 만 받았다.
+- **수리**: `claude_host.HOST_ENTRYPOINTS = INTERACTIVE_ENTRYPOINTS | {"orca"}` — 프로세스 env 와 transcript 최신 턴 둘 다 이 목록으로 본다. `sdk-cli`(-p)·`sdk-ts`·`sdk-py` 는 그대로 거부. 관측에 `entrypoint` 를 싣고 후보 증거에 실제 값을 적는다. ai-debate `--host-session` 허용 목록은 그대로.
+- **근거**: support 15036540(SDK·-p 별도 크레딧 전환 보류, 플랜 로그인이면 구독 한도). D-138 게이트가 막던 이유는 -p 의 Fable 무동의 과금인데 Fable 은 포함 표 밖이라 `MODEL_INCLUSION_UNVERIFIED`. Motion-Anal transcript 실측: 최신 main-chain 턴 entrypoint orca·Opus 5.5·xhigh·requestedModel 일치.
+- **검증**: 새 시험 1개(orca 통과·Fable 미포함·sdk-cli/sdk-ts/sdk-py/빈 값/대문자/유사 이름 거부·증거 문자열), 변이 4개 모두 잡음.
+
+### 다음 작업 큐
+- 머지 뒤: main dist run 확인 → `update-local.ps1 -PluginPins …plugin-pins-261116 -Apply` → Motion-Anal 세션(motion-anal-83)에 설치 태그 전달, 그 세션이 Orca 채팅 탭에서 `--host claude` 수집·재계획.
+- 2026-12-12 22:42 전: 레지스트리·순위표와 `claude_host.INCLUDED_MODELS`(checked_at 2026-12-05 23:41) 재확인.
+
+## 2026-12-05 23:45 / Claude 호스트 세션 증거 수집기 + 벤더별 모델 최신화 (D-138, vibe 2.31.0)
 
 갱신 시각: 2026-12-05 23:45 KST · 갱신자: Claude Code(Opus 5.5, coding-infra-d2 세션). Simon: "계획기 차단은 무슨말이야? 문제를 해결해줘. 권장안대로 1번 진행해.. 그리고 하는김에 벤더별 모델 최신화 해서 업데이트 하자." (D-137 보고의 선택지 1)
 

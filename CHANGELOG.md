@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-06 · D-139
+
+/vibe 2.32.0 lets a Claude Code session in an Orca chat tab (entrypoint `orca`) offer itself as a host route, as terminal and desktop sessions already could. An Orca chat runs through the Agent SDK on the same plan login, which still draws subscription limits. Fable stays blocked by the inclusion table, so Opus 5.5 remains the only host model that routes. Headless `-p` and SDK worker runs are still refused.
+
 ## 2026-12-05 · D-138
 
 /vibe 2.31.0 lets the interactive Claude Code session offer itself as a planner route (`runtime_collect.py --host claude`), so a writing step such as `CODE_FIX` can run on Opus 5.5 in the host instead of being blocked with every Claude route `NOT_OFFERED`. It reads only local evidence (login, transcript turn, effort, statusLine usage) and Opus 5.5 is the only model with a sourced inclusion fact. The registry (`2026-12-05.2`) moves the xAI sources to docs.grok.com after a per-vendor release check found no newer model. See [vibe changelog](skills-src/vibe/CHANGELOG.md).
