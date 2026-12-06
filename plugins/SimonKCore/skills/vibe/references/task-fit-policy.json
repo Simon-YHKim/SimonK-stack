@@ -1,16 +1,17 @@
 {
   "schema_version": 2,
-  "version": "2026-12-05-rank.1",
+  "version": "2026-12-06-rank.1",
   "status": "active",
   "checked_at": "2026-12-05T22:42:24+09:00",
   "valid_until": "2026-12-12T22:42:24+09:00",
   "notes": [
+    "2026-12-06 D-141(rank.1, Simon 지시 \"바이브 스킬의 모델 사용을 한번더 검토해줘. 벤더별로 사용량이 비슷하게 사용될수 있도록. 밸런쓰 맞춰서 쓸수 있게 조정해줘.\" · 35.8 1단): 같은 순위 안에서 계획기는 먼저 포함 사용량이 가장 적은 후보와 10%p 안에 있는 후보만 남기고(BALANCE_TOLERANCE_PCT), 그 안에서 scale 순서(small=현재 세션, large=워커)와 일반 점수로 고른다. 일반 점수 경로(situational)도 가장 싼 경로들 안에서 같은 규칙을 먼저 쓴다. 예전에는 scale 순서만 봐서 small 단계의 동점이 모두 현재 세션으로 갔다. 같은 날 12:03 KST 읽기 전용 수집에서 Claude 호스트 35%, Codex 10%, Gemini 주간 13%·5시간 53%였다(Grok 은 rpc-error). 균형은 같은 순위 안에서만 작동하므로 실제 경로가 있는 행만 0순위를 넓혔다: AGENTIC·CODE_REVIEW_FINAL 의 claude-fable-5-2(1→0)·claude-opus-5-5(2→0), REASONING_ABSTRACT 의 claude-opus-5-5(1→0). 오늘 수집한 후보(Claude 호스트 · agy 자문 3개)로 계획을 돌려 이 셋에서 호스트가 0순위로 잡히는 것을 확인했다. RESEARCH 는 그대로다: Claude 호스트가 research 능력을 주장하지 않아 CAPABILITY_MISMATCH 다. DESIGN_UI 에 넣으려던 gemini-4-neon 은 뺐다: agy 자문 레인이 DESIGN_UI 를 받지 않고 vision 능력도 없다(PR #226 Codex 리뷰). Gemini 행은 그 작업을 받는 agy 자문 레인이 있어야 한다(시험이 막는다). Gemini 는 agy-brief(읽기 전용, writes=false, 스킬 없음)라 RESEARCH·AGENTIC·VISION·DESIGN_UI 와 쓰기 단계에는 없다. CODE_SIMPLE 은 D-106(Sonnet 먼저) 지시라 그대로다. Grok 은 중앙 계획기에 검증된 후보가 없어(모델 목록은 메타데이터뿐) 표에 넣지 않았다. 85% 상한·리뷰 벤더·품질 하한 게이트는 그대로다. checked_at·valid_until 은 공개 사실 재확인이 아니라 그대로 둔다.",
     "2026-12-05 D-137(rank.1): 순위는 그대로다. rank.2 창이 12-05 12:22:07 에 끝나 모든 작업이 situational 이었다. 같은 날 레지스트리 2026-12-05.1 이 경로가 있는 모델 10개의 공개 사실을 다시 확인해(첫 요청 22:42:24 KST, 바뀐 사실은 Carbon 정가 전환·Neon·GPT-6.2 가격 채움·Opus 캐시 쓰기 note 뿐) checked_at 을 22:42:24 로 옮기고 창 끝을 7일 뒤인 2026-12-12 22:42:24 KST(레지스트리 사실 만료와 같다)로 늘렸다. 가격은 직접 API 단가라 구독 경로의 순위를 바꾸지 않는다. Argon 은 이미 표에 없다.",
     "2026-11-28 D-134(rank.2): 순위는 그대로다. 같은 날 레지스트리 2026-11-28.2 가 경로가 있는 모델 10개의 공개 사실을 다시 확인해(첫 요청 12:22:07 KST, 바뀐 사실은 grok-4.7 별칭과 Hydrogen 요금제 문구뿐) checked_at 을 그 첫 요청 12:22:07 로 옮기고 창 끝을 12-01 00:00 에서 7일 뒤인 2026-12-05 12:22:07 KST(레지스트리 사실 만료와 같다)로 늘렸다. Carbon 평가·커뮤니티 근거(08:49~09:4x)는 rank.1 그대로다.",
     "2026-11-28 D-133(Simon 지시 \"새 모델을 평가한 뒤에 스킬에 반영, 깃허브 반영, 이 컴퓨터 설치\" · 35.8 1단): Antigravity 모델 표(antigravity.google/docs/models, 2026-11-28 읽음)가 Gemini 4 Argon·3.8 Flash·GPT-OSS-120b·Claude 4.6 의 2026-11-30 제거를 알린다. 그래서 gemini-4-argon 자리 넷(PLAN_ARCHITECTURE rank 1, REASONING_ABSTRACT·CODE_REVIEW_FINAL rank 0, KOREAN_PROSE 도구 rank 1)을 gemini-4-carbon 으로 옮겼다. 근거: 이 계정 agy 1.5.18 목록에 gemini-4-carbon-low/medium/high 가 있고 /usage(0턴·0토큰)에서 Carbon 이 Neon·Argon·Hydrogen 과 같은 Gemini 공용 주간·5시간 창에 묶인다. 같은 과제 6개(정답 기계 채점: 라인 밸런싱·조합 세기·명세 모순 4·Python 결함 4·TypeScript 결함 3·한국어 공지 사실 13)를 Carbon high(한국어는 medium)·Argon high·Neon high(한국어 medium)로 같은 agy --print argv 로 보냈다: 셋 다 27/27. Carbon 은 총 1143초·출력 95,357 토큰으로 Argon(511초·40,720)·Neon(492초·52,885)보다 느리고 무겁다. 18회 전송에 Gemini 주간 사용량 17.8% → 24.3%. 공개 근거: AA 지수 Neon xhigh 62·Carbon high 60·Argon 51, Arena 텍스트 Carbon 1위(11-22), 커뮤니티는 Carbon 을 설계·코드 리뷰·연구 질문에 높게, 속도·과잉 검증·범위 이탈에 낮게 평가한다. Google 도 Orchestrator 의 기본 planner 를 Carbon high 로 둔다. 구현·UI·한국어 1순위는 바꾸지 않았다(Neon). 창 끝은 레지스트리 재확인 기한과 같은 12-01 00:00 그대로다.",
     "D-131 (2026-11-24): Sol과 Astra의 독립 단계를 병렬로 배정한다. Gemini는 해당 모델 사용량을 확인한 agy로 읽기 전용 의견과 초안을 작성한다. 다른 벤더 검토 또는 시험 근거를 남긴다. 가격 재검토 전까지 유효하다.",
     "D-127(2026-11-16, Simon 지시): 이 표가 /vibe 의 기본 배정이다. 계획기는 모든 게이트(D-74 사용량 85% · 과금 · 품질 하한 · 소유자 고정 · 리뷰 벤더) 를 통과한 후보 중 순위가 가장 높은 것을 고르고 selection.mode=ranked 를 남긴다. 표에 없는 작업 유형 · 표 만료 · 순위 후보가 전부 막힘이면 selection.mode=situational 이고 예전 점수(비용 → 쿼터 압박 → resource_rank)로 고른 뒤 호스트가 판단한다.",
-    "같은 순위 안에서는 단계의 scale 이 small(기본)이면 현재 세션, large 면 워커(orca → cli)를 먼저 본다. 순위가 쿼터 압박(80% 초과)보다 먼저다 — 85% 상한은 게이트가 막는다.",
+    "같은 순위 안에서는 사용량이 가장 적은 후보와 10%p 안의 후보만 남긴 뒤(D-141) 단계의 scale 이 small(기본)이면 현재 세션, large 면 워커(orca → cli)를 먼저 본다. 순위가 쿼터 압박(80% 초과)보다 먼저다 — 85% 상한은 게이트가 막는다.",
     "D-128(2026-11-16, Simon 지시 \"코딩하는 놈한테는 simple is the best\"): CODE_CLEANUP(동작 보존 정리 · 스파게티 코드 · 파일 구조)은 코딩이라 D-106 코딩 순서를 그대로 따른다. 코딩 단계의 원칙 문구는 계획기 TASK_PRINCIPLES 가 정본이다.",
     "D-129(2026-11-16, Simon 지시 \"grok bot 사용 여건이 안될경우 진행하려는 거야\"): COMPUTER_USE 는 Grok Bot(vibe-bot) 1순위(D-93 그대로). Bot 후보가 게이트에서 전부 막힐 때만 호스트의 로컬 도구를 Playwright headless → Claude in Chrome → Computer Use 순서로 본다. 로그인·결제 동작은 로컬로 하지 않는다.",
     "basis 는 결정 번호(D-n) 또는 sources 키다. 순위 근거: 결정 D-28·D-101·D-103·D-106·D-107·D-121·D-125·D-126, 새 배치(REASONING_ABSTRACT 의 fable 1위 · PLAN_ARCHITECTURE 의 fable 3위)는 2026-11-16 모델 강점 보고서(AA Intelligence Index v5.0.1 1위 · AA-Omniscience 1위)다.",
@@ -66,7 +67,7 @@
       {"model": "gpt-6.2-astra", "rank": 0, "basis": ["D-131"], "efforts": ["xhigh"]},
       {"model": "gemini-4-carbon", "rank": 0, "basis": ["D-133", "antigravity_models", "aa_carbon", "community_carbon"]},
       {"model": "claude-fable-5-2", "rank": 0, "basis": ["anthropic_fable", "aa_leaderboard", "aa_omniscience"]},
-      {"model": "claude-opus-5-5", "rank": 1, "basis": ["anthropic_opus", "aa_leaderboard"]}
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-141", "anthropic_opus", "aa_leaderboard"]}
     ],
     "CODE_COMPLEX": [
       {"model": "gpt-6.2-astra", "rank": 0, "basis": ["D-131"], "efforts": ["xhigh"]},
@@ -114,8 +115,8 @@
     ],
     "AGENTIC": [
       {"model": "gpt-6.2-astra", "rank": 0, "basis": ["D-131"], "efforts": ["xhigh"]},
-      {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-28", "D-125"]},
-      {"model": "claude-opus-5-5", "rank": 2, "basis": ["D-28"]}
+      {"model": "claude-fable-5-2", "rank": 0, "basis": ["D-28", "D-125", "D-141"]},
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-28", "D-141"]}
     ],
     "WRITING": [
       {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-131"]},
@@ -160,8 +161,8 @@
     "CODE_REVIEW_FINAL": [
       {"model": "gpt-6.2-astra", "rank": 0, "basis": ["D-131"], "efforts": ["xhigh"]},
       {"model": "gemini-4-carbon", "rank": 0, "basis": ["D-133", "antigravity_models", "aa_carbon", "community_carbon"]},
-      {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-28", "D-125"]},
-      {"model": "claude-opus-5-5", "rank": 2, "basis": ["D-28"]}
+      {"model": "claude-fable-5-2", "rank": 0, "basis": ["D-28", "D-125", "D-141"]},
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-28", "D-141"]}
     ]
   },
   "fallback_task_types": {

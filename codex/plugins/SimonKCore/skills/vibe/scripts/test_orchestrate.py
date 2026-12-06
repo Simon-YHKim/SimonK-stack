@@ -2876,6 +2876,46 @@ class OrchestrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "scale"):
             self.plan([self.typed("PLAN_ARCHITECTURE", scale="huge")], [host], task_fit_policy=policy)
 
+    def test_usage_balances_vendors_within_one_rank(self):
+        # D-141: a same-rank candidate more than 10 points above the least-used one is passed over,
+        # even when the scale order would prefer it; inside the tolerance the scale order decides.
+        policy = self.task_fit_fixture()
+        binding = {"skills": [], "cli": cli_binding("claude")}
+        for host_used, cli_used, expected in ((40, 10, "opus-cli"), (20, 10, "opus-host"), (21, 10, "opus-cli")):
+            with self.subTest(host=host_used, cli=cli_used):
+                host = self.ranked_seat("opus-host", "claude-opus-5-5", used=host_used)
+                cli = self.ranked_seat("opus-cli", "claude-opus-5-5", transport="cli", used=cli_used)
+                p = self.plan([self.typed("PLAN_ARCHITECTURE", **binding)], [cli, host], task_fit_policy=policy)
+                node = p["steps"][0]
+                self.assertEqual(node["route"]["candidate_id"], expected, node["rejected_candidates"])
+                self.assertEqual((node["selection"]["mode"], node["selection"]["rank"]), ("ranked", 0))
+                balance = node["selection"].get("usage_balance", [])
+                if expected == "opus-cli":
+                    self.assertEqual([(b["candidate_id"], b["used_pct"], b["least_used_pct"], b["tolerance_pct"])
+                                      for b in balance], [("opus-host", host_used, cli_used, 10)])
+                else:
+                    self.assertEqual(balance, [])
+        # Rank still beats usage: a rank-1 route never displaces a busier rank-0 route below the ceiling.
+        two = self.task_fit_fixture(models=("claude-opus-5-5", "claude-fable-5-2"))
+        busy = self.ranked_seat("opus", "claude-opus-5-5", used=80)
+        idle = self.ranked_seat("fable", "claude-fable-5-2", used=0)
+        p = self.plan([self.typed("PLAN_ARCHITECTURE")], [busy, idle], task_fit_policy=two)
+        self.assertEqual(p["steps"][0]["route"]["candidate_id"], "opus")
+        self.assertNotIn("usage_balance", p["steps"][0]["selection"])
+
+    def test_situational_score_balances_vendors_before_resource_rank(self):
+        # D-141: without a usable rank, the least-used vendors among the cheapest routes stay first.
+        generic = self.ranked_seat("generic", "fixture-generic", surface="codex", rank=0, used=50)
+        opus = self.ranked_seat("opus", "claude-opus-5-5", used=10)
+        p = self.plan([self.typed("CODE_FIX")], [generic, opus], task_fit_policy=self.task_fit_fixture())
+        node = p["steps"][0]
+        self.assertEqual(node["route"]["candidate_id"], "opus")
+        self.assertEqual((node["selection"]["mode"], node["selection"]["reason"]), ("situational", "TASK_NOT_RANKED"))
+        self.assertEqual([b["candidate_id"] for b in node["selection"]["usage_balance"]], ["generic"])
+        close = self.ranked_seat("generic", "fixture-generic", surface="codex", rank=0, used=15)
+        p = self.plan([self.typed("CODE_FIX")], [close, opus], task_fit_policy=self.task_fit_fixture())
+        self.assertEqual(p["steps"][0]["route"]["candidate_id"], "generic")  # resource_rank inside the tolerance
+
     def test_tool_ranking_orders_image_tools_and_a_blocked_prose_tool_names_the_fallback(self):
         image = self.typed("IMAGE_GENERATION", task="Draw an original blue circle")
         ranking = self.task_fit_fixture(task_type="IMAGE_GENERATION")
