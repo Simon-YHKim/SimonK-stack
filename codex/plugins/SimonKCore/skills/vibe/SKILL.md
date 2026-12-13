@@ -2,7 +2,7 @@
 name: vibe
 description: "Use when \"/vibe\" routes SimonKStack work to skills/models, \"바이브로 알아서\" or Play Console GUI work. Produces a verified routing plan, merges and verifies results; executes only with verified $0 subscription coverage, checking CLI/API/MCP before any screen step or vibe-bot handoff."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.41.0
+version: 2.42.0
 author: simon-stack
 ---
 
@@ -58,10 +58,10 @@ For GUI requests, enter through /vibe even without a slash invocation, check
 CLI/API/MCP first, and name the actual discovered vibe-bot adapter only when
 the step is GUI-only. Never invent a specialist skill name from a console name.
 
-Treat `simonk`, `app-dev-orchestrator` and `dev-orchestrator` as procedures
-owned by the current coordinator. Reuse their planning and verification; never
-spawn a second coordinator or recursively invoke /vibe. Carry ancestor skill
-IDs into child handoffs. Ordinary leaf skills can be composed freely.
+Treat the [skill registry](references/skill-registry.md)'s `role: recipe` skills (`simonk`, `app-dev-orchestrator`,
+`dev-orchestrator`, `autoplan`, `security-orchestrator`, `phase4-game-orchestrator`) as procedures owned by the current
+coordinator. Reuse their planning and verification; never spawn a second coordinator or recursively invoke /vibe.
+Carry ancestor skill IDs into child handoffs. Ordinary leaf skills can be composed freely.
 
 Check actual CLI/API/MCP availability and credentials without printing secrets.
 Deterministic scans, builds, tests, conversions and file operations use the

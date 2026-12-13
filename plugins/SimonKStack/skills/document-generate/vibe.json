@@ -1,0 +1,15 @@
+{
+  "role": "pipeline",
+  "task_types": [
+    "WRITING"
+  ],
+  "phase": "report",
+  "priority": 10,
+  "inputs": "A feature, module or project without docs",
+  "outputs": "The missing docs, written from the code",
+  "evidence": "The list of docs it wrote",
+  "portable": false,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "21ca19d575ecbf6568da6e63107f74637f2370222c7cbf78763bd2d2dbb820c5"
+}

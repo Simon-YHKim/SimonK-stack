@@ -1,0 +1,16 @@
+{
+  "role": "pipeline",
+  "task_types": [
+    "CODE_REVIEW",
+    "CODE_REVIEW_FINAL"
+  ],
+  "phase": "review",
+  "priority": 10,
+  "inputs": "A branch or PR diff against its base",
+  "outputs": "Findings with fixes for approval: SQL safety, LLM trust boundaries, side effects, missing tests",
+  "evidence": "The findings list",
+  "portable": false,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "dd03a9212f2791e1866d46f3777eeb00c2dd0ab0bbeb10fdb903194df20c0399"
+}

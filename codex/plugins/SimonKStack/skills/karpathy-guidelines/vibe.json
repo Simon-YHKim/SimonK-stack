@@ -1,0 +1,17 @@
+{
+  "role": "guard",
+  "task_types": [
+    "CODE_COMPLEX",
+    "CODE_SIMPLE",
+    "CODE_NEW"
+  ],
+  "phase": "build",
+  "priority": 10,
+  "inputs": "Any coding task",
+  "outputs": "Work held to four principles: think first, simplicity, surgical changes, goal-driven",
+  "evidence": "Every diff line traces to the request",
+  "portable": true,
+  "digest": "",
+  "visibility": "entry",
+  "source_sha256": "26634b33c1a1ea1699c29b3feb85370d4b1e5446104e375b5a5abf89cea0ab66"
+}

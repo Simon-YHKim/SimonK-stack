@@ -1,0 +1,15 @@
+{
+  "role": "pipeline",
+  "task_types": [
+    "PLAN_ARCHITECTURE"
+  ],
+  "phase": "plan",
+  "priority": 10,
+  "inputs": "A plan or design doc before coding",
+  "outputs": "A locked execution plan: architecture, data flow, diagrams, edge cases, tests, performance",
+  "evidence": "The issues raised with their recommendations",
+  "portable": false,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "25eeedf706ad6ae2395e536d52eb2fbc85cf9a4f733044f9d2e241f2b5c33d28"
+}

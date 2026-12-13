@@ -1,0 +1,15 @@
+{
+  "role": "guard",
+  "task_types": [
+    "DESIGN_UI"
+  ],
+  "phase": "plan",
+  "priority": 10,
+  "inputs": "A design, UI, landing page or website request",
+  "outputs": "A diagnostic (audience, purpose, tone), 3-5 reference URLs and font options",
+  "evidence": "The user's chosen direction before any code",
+  "portable": true,
+  "digest": "",
+  "visibility": "entry",
+  "source_sha256": "e6a3529f1922d3fee2ae0b1e230665445292c5c60573d7bc2689f78a15d9edd5"
+}

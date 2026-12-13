@@ -1,0 +1,15 @@
+{
+  "role": "leaf",
+  "task_types": [
+    "KOREAN_DOC"
+  ],
+  "phase": "report",
+  "priority": 10,
+  "inputs": "A spec, plan, report or PR explanation a person will read",
+  "outputs": "A self-contained HTML artifact, or a one-off editor candidate",
+  "evidence": "The HTML file at the global section 6 format floor",
+  "portable": true,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "4599820e4ef3722bf6f9aace6594e5f385819e691ab6667a34e46f2661a17338"
+}

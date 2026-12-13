@@ -1,25 +1,25 @@
 {
-  "content_digest": "e0d8387b8d1b8691b21cae9a8da291782d7903b607fd7d7586612cfd3f0acb3a",
+  "content_digest": "1b28f501ec1731e465e971e0e663e0415a023e5bcbe409e0306d4b2e9c252260",
   "decision_ref": "D-29",
   "excluded_members": [
     {
       "path": "plugins/SimonKAIHub/.claude-plugin/marketplace.json",
-      "sha256": "2306556f0a1fdf12fe5fad900d11b003b6dc0002a4695372d662a185f60e710a",
+      "sha256": "48695da9a84205dcc6e4f24bd3add1474512a807f15a97ff2cb3765540ef3990",
       "size": 633
     },
     {
       "path": "plugins/SimonKAIHub/.claude-plugin/plugin.json",
-      "sha256": "980c56000a7aba7af0abdac69ce07bf8069980f29608a92b97085738f77347eb",
+      "sha256": "90f34aa83282b3a803446799a102eb7f42a1562991e16a174ce33c5513236cc3",
       "size": 679
     },
     {
       "path": "plugins/SimonKCore/.claude-plugin/marketplace.json",
-      "sha256": "cb1b22afda9624f3c2a8bb0894b6ecd6368b8d271293b9896d01dd5459fd27c8",
+      "sha256": "ed3cfe441e05e9476ebdfe13d8538170eadec965bfb36b5b1039626bb65d0a9b",
       "size": 642
     },
     {
       "path": "plugins/SimonKCore/.claude-plugin/plugin.json",
-      "sha256": "1e6bf0575e1e3d6e29e528395df76b140e7948627697945c392c95c331e1791a",
+      "sha256": "d3cca352e37afd3824db41ef0ff7d596d438012fa218c090bdd909fb437836b7",
       "size": 2497
     },
     {
@@ -84,32 +84,32 @@
     },
     {
       "path": "plugins/SimonKDesign/.claude-plugin/marketplace.json",
-      "sha256": "62efcba8db0b9ad99ace7ed17d0718f2cda1b0b794728fec4e06b492d7af2603",
+      "sha256": "17e8d9631d909a023ceaf6ff02900bfc2dc98045a87cc7dee2cd577a8b0fbd36",
       "size": 586
     },
     {
       "path": "plugins/SimonKDesign/.claude-plugin/plugin.json",
-      "sha256": "5f8607788cdb77d3971a7e777741066001d13cc6ee6ccb353b6626e7dd31d1a4",
+      "sha256": "78ffa96af3bfb9908f49797f9feb29e3588e5b629d5e89e72dacc06d19007533",
       "size": 1222
     },
     {
       "path": "plugins/SimonKMarket/.claude-plugin/marketplace.json",
-      "sha256": "50e99dc4160acdc0c14cd6422907ddab00417c43d841af9d8a800ce92a6850a6",
+      "sha256": "186deb0ac8dd7d79741cb644e2d658636a166c41f6f9bf77b931f725906dc7f4",
       "size": 617
     },
     {
       "path": "plugins/SimonKMarket/.claude-plugin/plugin.json",
-      "sha256": "44a6d0e1c0cd12070078c67e457f64b5edca33b2af102c9d08a2bef7f63f7b27",
+      "sha256": "ff844ad5e9186a99deddc6aa5d345efba9c723d988d21fcdb7d803bf6ca6adce",
       "size": 1644
     },
     {
       "path": "plugins/SimonKStack/.claude-plugin/marketplace.json",
-      "sha256": "488f17ca759c1342104f5b1f28d157598a542271bfab9caf6fd0db37f9e41878",
+      "sha256": "ff859c4d2fd1ca08fd01e119400031f620bdea7fbfb2b463189bd2fa085fbdd0",
       "size": 588
     },
     {
       "path": "plugins/SimonKStack/.claude-plugin/plugin.json",
-      "sha256": "1155790ce90bfe95b26f45059c0b78346dcd3be0ce8845adce879ac6b3cda243",
+      "sha256": "1bb14c20f12d32a4102166ca6babc02e52db6cf996e6d4e65ac09b31257ca6ca",
       "size": 2903
     },
     {
@@ -191,6 +191,11 @@
       "path": "plugins/SimonKStack/skills/investigate/references/detail.md",
       "sha256": "ee164696ef99dfe283eb13442d2235e77f08f188abce35590584275e9328cf1a",
       "size": 17261
+    },
+    {
+      "path": "plugins/SimonKStack/skills/investigate/vibe.json",
+      "sha256": "3ca997d5fd5586b360b98d024886354e1079aecea11d78363a403214c5d2c894",
+      "size": 450
     }
   ],
   "excluded_skills": [
@@ -204,17 +209,17 @@
   "included_members": [
     {
       "path": "bundle.json",
-      "sha256": "2582b31bab50b371d41495fee06188a7f64dbdaa06f500cf1d84810aa4b73655",
-      "size": 1975831
+      "sha256": "932a30c05a6aaacea90940eb95e1fc99a5beee654472017f8973e80e27aad32b",
+      "size": 1998056
     },
     {
       "path": "overlay.json",
-      "sha256": "4e204572011a76ef4d1158e5c3d4c2a3309e174422b70fd8c64e1df6be6a688e",
+      "sha256": "cbcd40c456bb731b7fc8f8946215747ef0cf6c4a4c7a463aa643c4b0ef4a6b16",
       "size": 5465
     },
     {
       "path": "plugins/SimonKAIHub/.codex-plugin/plugin.json",
-      "sha256": "f349352982b51989f98b6e4f4a08ea637ae88eec25ce6ca281615c0534b5b3c6",
+      "sha256": "b82673e74ccf4ba22c767f887064e7f81f6eb938130161b92797abf0cca5e645",
       "size": 944
     },
     {
@@ -519,7 +524,7 @@
     },
     {
       "path": "plugins/SimonKCore/.codex-plugin/plugin.json",
-      "sha256": "cf6c4a492e59e6285beebb6e204a5cd6060bccee4c50a6055974ee234d44ab60",
+      "sha256": "d68c0bb3c877aaf86e9cc1eb4c505c08f804954858959c2f3ba2fa92f0f8a126",
       "size": 1229
     },
     {
@@ -768,6 +773,11 @@
       "size": 1172
     },
     {
+      "path": "plugins/SimonKCore/skills/defuddle/vibe.json",
+      "sha256": "c0d1585fd95283787010706ea2144a8fdf6d026c206f0632aa588aeb45b9c9cb",
+      "size": 421
+    },
+    {
       "path": "plugins/SimonKCore/skills/domain-glossary/SKILL.md",
       "sha256": "258a10381f53a0817a98b5095e0f3a6532d1793dce277b866b2c5d51179f0458",
       "size": 5710
@@ -851,6 +861,11 @@
       "path": "plugins/SimonKCore/skills/html-default-output/evals/cases.json",
       "sha256": "6c347b888f078f44ed4148ae13581522402a89e7eccd9c9b38b58171bb5b42bf",
       "size": 1643
+    },
+    {
+      "path": "plugins/SimonKCore/skills/html-default-output/vibe.json",
+      "sha256": "28ae602fbf0835495bfb231b3bdfbf6b8ec3ba2a65c0ae9c3018a3e942271787",
+      "size": 467
     },
     {
       "path": "plugins/SimonKCore/skills/human-voice-guard/SKILL.md",
@@ -1063,6 +1078,11 @@
       "size": 23794
     },
     {
+      "path": "plugins/SimonKCore/skills/humanize-korean/vibe.json",
+      "sha256": "08719d357d0d57dbf02551f7e7bcd1fc40b82e949bbfb3cc02e2a8017eb0b54f",
+      "size": 428
+    },
+    {
       "path": "plugins/SimonKCore/skills/json-canvas/SKILL.md",
       "sha256": "b22252e4b04df334cf28b08b995b8db83edc21559e4b54dcf7c7fdf70c4076f1",
       "size": 8178
@@ -1146,6 +1166,11 @@
       "path": "plugins/SimonKCore/skills/make-pdf/evals/cases.json",
       "sha256": "c77ce58e460264ed165735863ad15698a73a40d83c815eecd7fe07620e2d0b85",
       "size": 661
+    },
+    {
+      "path": "plugins/SimonKCore/skills/make-pdf/vibe.json",
+      "sha256": "762fbba4fee2a7afb6fa862c230717477bd44f7db5ef949b7fb7f45a81e78ab1",
+      "size": 353
     },
     {
       "path": "plugins/SimonKCore/skills/model-router/SKILL.md",
@@ -1518,6 +1543,11 @@
       "size": 710
     },
     {
+      "path": "plugins/SimonKCore/skills/simon-research/vibe.json",
+      "sha256": "4c5b849d94192cb3de7bf7d8763c7efbadc964fa4778b83f02b4f1389111458e",
+      "size": 492
+    },
+    {
       "path": "plugins/SimonKCore/skills/simon-worktree/SKILL.md",
       "sha256": "558fe9a177e738145e50d2ce7388add419d544c5c12c5f6605ac2641d56cc7d7",
       "size": 4944
@@ -1526,6 +1556,11 @@
       "path": "plugins/SimonKCore/skills/simon-worktree/evals/cases.json",
       "sha256": "a70ef22efa34a72c463af683cd2bd5acba2dacdde445e22c2516298a6a5b278b",
       "size": 667
+    },
+    {
+      "path": "plugins/SimonKCore/skills/simon-worktree/vibe.json",
+      "sha256": "528bb2d2a968ba8083b0da847f92b1ffcdccb8ce03ebab2e02a690f669646b0d",
+      "size": 442
     },
     {
       "path": "plugins/SimonKCore/skills/simonk-report/SKILL.md",
@@ -1561,6 +1596,11 @@
       "path": "plugins/SimonKCore/skills/simonk/scripts/simonk.ps1",
       "sha256": "217be99d6eb74dc754d1147d1332add7a367b1da38371ba4f033e36024106fcf",
       "size": 2705
+    },
+    {
+      "path": "plugins/SimonKCore/skills/simonk/vibe.json",
+      "sha256": "a30722e0298d152245f3954b4c90fb22d33e2333007bdcb16d66858ff4639a03",
+      "size": 425
     },
     {
       "path": "plugins/SimonKCore/skills/sprint-optimizer/SKILL.md",
@@ -1664,13 +1704,13 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/CHANGELOG.md",
-      "sha256": "472c94e36056acdae96713045b8d04f8a426c17c9e58d9ce86966a16e38da6bf",
-      "size": 107300
+      "sha256": "6a5b869737f0658c1c4efd999e56f358ec3da536810d1d180cdc8a4f6cd9f5d3",
+      "size": 109587
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/SKILL.md",
-      "sha256": "7f6ef43ea8406b7baa71f16b11d087b4902fd87fc4147ef990717bce6a4d53c1",
-      "size": 21003
+      "sha256": "e64f6cb20708abef02e2bc7b88b2ea1bcebed74a4249254d0e0ffd6960c4c25f",
+      "size": 21142
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/eval/probes.json",
@@ -1758,6 +1798,11 @@
       "size": 13441
     },
     {
+      "path": "plugins/SimonKCore/skills/vibe/references/external-skill-cards.json",
+      "sha256": "c5588dbb0d413160203dfba3a33175a3639de7e86cbf8a79cbfc9a3592569c76",
+      "size": 2239
+    },
+    {
       "path": "plugins/SimonKCore/skills/vibe/references/legacy-orca-routing.md",
       "sha256": "73326136fe155a6038c7df0656b5bddce5c61c711782f935eab0aa1a155a82cb",
       "size": 2403
@@ -1804,8 +1849,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/references/orchestration/coding-principles.md",
-      "sha256": "9e6800d71b8f1fd859509a0bbe92a0bf56fb03e949d4e4991319c4251584a82e",
-      "size": 5537
+      "sha256": "038d6ba6ebf77a1aee43646a8dab78b5c4676a97ad2e8c46528a10e5c70f43b2",
+      "size": 5655
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/references/orchestration/discovery.md",
@@ -1871,6 +1916,16 @@
       "path": "plugins/SimonKCore/skills/vibe/references/security-artifact-gate.md",
       "sha256": "a7a010e157854e051886639d03fa3aaa475409332d74f2849f35f8215ff33257",
       "size": 18195
+    },
+    {
+      "path": "plugins/SimonKCore/skills/vibe/references/skill-registry.json",
+      "sha256": "3b79767ca08b68379632c92ae6caf1a9f944bb428eeb4fbc94fbbe2fe66953e8",
+      "size": 21137
+    },
+    {
+      "path": "plugins/SimonKCore/skills/vibe/references/skill-registry.md",
+      "sha256": "7e69256e65fe731f2ee3e5ed9fff8b2f8d8f22dc18c44b14408e157db3e476ec",
+      "size": 3600
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/references/task-fit-policy.json",
@@ -2004,8 +2059,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/orchestrate.py",
-      "sha256": "20089d53126833073e4a5cad2d7a152a73785dac84a1a3ba8ee9e00622a97b78",
-      "size": 155909
+      "sha256": "a246dfdbd440060040e0fc7c38320d36e1bc7de207df0a0bc63f8d843577f248",
+      "size": 157549
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/prepare_orca.py",
@@ -2036,6 +2091,11 @@
       "path": "plugins/SimonKCore/skills/vibe/scripts/selftest.py",
       "sha256": "4591287cfedf7843e2f18d50b1cdd69feb55456ca52655fa76fb6a81dc9a03fd",
       "size": 86566
+    },
+    {
+      "path": "plugins/SimonKCore/skills/vibe/scripts/sync_skill_registry.py",
+      "sha256": "ec2ac9671ae0e1a35a6e40edcf80ab4de32c4ff846262591bfdc5287f88d0189",
+      "size": 16448
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/sync_skill_table.py",
@@ -2128,6 +2188,11 @@
       "size": 56944
     },
     {
+      "path": "plugins/SimonKCore/skills/vibe/scripts/test_sync_skill_registry.py",
+      "sha256": "cb7857055b2da9d962a8a203ec21397dad8d9f7ea17f50bdcf9c48e3a62f1438",
+      "size": 17631
+    },
+    {
       "path": "plugins/SimonKCore/skills/vibe/scripts/test_sync_skill_table.py",
       "sha256": "825a0cd3125e5874f6b9432bfc9aed63d3061ba9a6706af2fcb9b0505e4182f2",
       "size": 3257
@@ -2178,6 +2243,11 @@
       "size": 7701
     },
     {
+      "path": "plugins/SimonKCore/skills/vibe/vibe.json",
+      "sha256": "f12569b3e4491fd09789a9342818060b005a66ab4b445db0306fc449c90a10e3",
+      "size": 428
+    },
+    {
       "path": "plugins/SimonKCore/skills/web-publisher/SKILL.md",
       "sha256": "4129999f52b2b44e4467b24bff31c86df8c6e50020e143ac3fd5ec3792e20eb3",
       "size": 12610
@@ -2219,7 +2289,7 @@
     },
     {
       "path": "plugins/SimonKDesign/.codex-plugin/plugin.json",
-      "sha256": "585542f35c9164b3aa964a4550e3fa9535d9ac2bf5ceb1461aa7e8e3c18adaeb",
+      "sha256": "75c0f12761cca5aea549702ed48a95566478425f8a770add7b6ef498254c955e",
       "size": 817
     },
     {
@@ -2438,6 +2508,11 @@
       "size": 30602
     },
     {
+      "path": "plugins/SimonKDesign/skills/design-html/vibe.json",
+      "sha256": "6d8f9a23f6078b37e9fe9595de3d46b00103c127c292ce562ea5ac8399eb7eaa",
+      "size": 418
+    },
+    {
       "path": "plugins/SimonKDesign/skills/design-review/SKILL.md",
       "sha256": "7d97bbc0aa99243420d74241ff70d7c1827f6fae7b68642a93e766f2623a9c4a",
       "size": 130548
@@ -2451,6 +2526,11 @@
       "path": "plugins/SimonKDesign/skills/design-review/references/detail.md",
       "sha256": "b983e31ea732a40c491527fefe1ab49ede5665b3837f06c15ffcab33508c6452",
       "size": 64465
+    },
+    {
+      "path": "plugins/SimonKDesign/skills/design-review/vibe.json",
+      "sha256": "13761b3dab6cc4c4752fb8b32c9e2e38e9fd5ae5e993822448a7d13987016c32",
+      "size": 431
     },
     {
       "path": "plugins/SimonKDesign/skills/design-shotgun/SKILL.md",
@@ -2648,6 +2728,11 @@
       "size": 5896
     },
     {
+      "path": "plugins/SimonKDesign/skills/simon-design-first/vibe.json",
+      "sha256": "dfd23ee66b96db3c432a0d6610e6b1c06b607a0563a0395566352d6d55dea3a2",
+      "size": 460
+    },
+    {
       "path": "plugins/SimonKDesign/skills/simon-motion-reference/SKILL.md",
       "sha256": "af3bdc87eee71f7419cb363519574f22bbc5605c6bb672121986d849bbefa271",
       "size": 5848
@@ -2719,7 +2804,7 @@
     },
     {
       "path": "plugins/SimonKMarket/.codex-plugin/plugin.json",
-      "sha256": "8396d431759fae808edf8cc6848cde9cced5ed139816b489393fcffcfea5561a",
+      "sha256": "f4f7e0d03b98ac200fc48208bed642d0688a471416d0d3a611cf722f5b3022e4",
       "size": 862
     },
     {
@@ -3339,7 +3424,7 @@
     },
     {
       "path": "plugins/SimonKStack/.codex-plugin/plugin.json",
-      "sha256": "379a133d6708560731649356f5c071f9466e18d28859eb315b7fbdd0334b91ce",
+      "sha256": "94fd9ff471be39c412f79369794df4b4d9fa7c903593230c474ed83d97465f85",
       "size": 1080
     },
     {
@@ -3463,6 +3548,11 @@
       "size": 3124
     },
     {
+      "path": "plugins/SimonKStack/skills/app-dev-orchestrator/vibe.json",
+      "sha256": "f3a4c7b7154f29c41fe29e3ec3027c770ee159249c93e54a47d296ef93575b8f",
+      "size": 429
+    },
+    {
       "path": "plugins/SimonKStack/skills/app-platform-selector/SKILL.md",
       "sha256": "cfbdc905328d681319c481a3bf87679313941f852b7daa88476f27a21e85e1af",
       "size": 4109
@@ -3553,6 +3643,11 @@
       "size": 4620
     },
     {
+      "path": "plugins/SimonKStack/skills/autoplan/vibe.json",
+      "sha256": "a0f278bc987bb0512adc9264e930260869ae5f570abf7c6fe82017d0d9457c36",
+      "size": 467
+    },
+    {
       "path": "plugins/SimonKStack/skills/benchmark/SKILL.md",
       "sha256": "c8ab1c5dbdb30af210c494d799b3f69df34091d51d1747fd5272ff91cd3b560e",
       "size": 29233
@@ -3598,6 +3693,11 @@
       "size": 827
     },
     {
+      "path": "plugins/SimonKStack/skills/browse/vibe.json",
+      "sha256": "72ad3ce9decdd57458d1792e8e3cc41e788b991c69d789ae55ac09da791a1c09",
+      "size": 475
+    },
+    {
       "path": "plugins/SimonKStack/skills/building-native-ui/SKILL.md",
       "sha256": "ad8b31e5ae373709f79b3cafde0f7d1b2ca8aa75377e57c85b19f7ce367be455",
       "size": 16291
@@ -3641,6 +3741,11 @@
       "path": "plugins/SimonKStack/skills/code-health-guard/scripts/check-circular-deps.sh",
       "sha256": "1f5db7f9617db0bf21a85016b1dc2e6f5debfb1cb040aeb5d3062202345a71df",
       "size": 2041
+    },
+    {
+      "path": "plugins/SimonKStack/skills/code-health-guard/vibe.json",
+      "sha256": "000e55d0659d27bdee2ecc8fd1e3b4c86bf3b398f2450048c4d6990bc2d0712e",
+      "size": 491
     },
     {
       "path": "plugins/SimonKStack/skills/codex/SKILL.md",
@@ -3733,6 +3838,11 @@
       "size": 777
     },
     {
+      "path": "plugins/SimonKStack/skills/cso/vibe.json",
+      "sha256": "e54db49179d3258138fe1b17997693f772306610c43dce773ecc2be3c5caa40b",
+      "size": 480
+    },
+    {
       "path": "plugins/SimonKStack/skills/data-flow-mapper/SKILL.md",
       "sha256": "108bb874fb4a5e8722f09bcc630fab7b0d60d80cafa1ce039442cc5943bb53ff",
       "size": 8881
@@ -3818,6 +3928,11 @@
       "size": 1348
     },
     {
+      "path": "plugins/SimonKStack/skills/debug/vibe.json",
+      "sha256": "e79dada6c8843a4aa0060ae7b0d430d96c2961a1e8fd6b41a40fbbc9a2cb07b9",
+      "size": 411
+    },
+    {
       "path": "plugins/SimonKStack/skills/deeplink-integrator/SKILL.md",
       "sha256": "bc76c26f5f5441cb053ca22fbf647a57be6cb447d48f55d856e8d74e0ec1d544",
       "size": 8753
@@ -3883,6 +3998,11 @@
       "size": 682
     },
     {
+      "path": "plugins/SimonKStack/skills/deslop-shared-libs/vibe.json",
+      "sha256": "f512ba9c73598d042caac8092d4e1b393d5cd9ae6c7413cf72a39d9254051086",
+      "size": 391
+    },
+    {
       "path": "plugins/SimonKStack/skills/dev-orchestrator/SKILL.md",
       "sha256": "b919061011e341b1579663c793215385bd4420a28b5ac25aa5e59f5334af01e4",
       "size": 6626
@@ -3891,6 +4011,11 @@
       "path": "plugins/SimonKStack/skills/dev-orchestrator/evals/cases.json",
       "sha256": "778e26421f586d90836f53d0b2cd9066447860b7b787cd6e8b8257be45f012af",
       "size": 1909
+    },
+    {
+      "path": "plugins/SimonKStack/skills/dev-orchestrator/vibe.json",
+      "sha256": "f484cebbc9a1cc7622b9fec44d5cfe34e303267f643540c4bf43faa377cead89",
+      "size": 458
     },
     {
       "path": "plugins/SimonKStack/skills/devex-review/SKILL.md",
@@ -3916,6 +4041,11 @@
       "path": "plugins/SimonKStack/skills/document-generate/evals/cases.json",
       "sha256": "bb60ba398f7c3c945c81a19d38fa9471392a23b34b71a351a9775e2df381e4ea",
       "size": 705
+    },
+    {
+      "path": "plugins/SimonKStack/skills/document-generate/vibe.json",
+      "sha256": "1c395ddb547ea02c8a19272a32eff0c84d7cfc461decc49b43ebbbd93488809c",
+      "size": 406
     },
     {
       "path": "plugins/SimonKStack/skills/document-release/SKILL.md",
@@ -4058,6 +4188,11 @@
       "size": 2532
     },
     {
+      "path": "plugins/SimonKStack/skills/karpathy-guidelines/vibe.json",
+      "sha256": "bfdf04d85a94adab0f0c1380faaa545ba42862a65eb9d23057cc23fbe1643594",
+      "size": 472
+    },
+    {
       "path": "plugins/SimonKStack/skills/land-and-deploy/SKILL.md",
       "sha256": "c66146e95bd6f369e21993de7c1dd80fe8ef661c92443874d10b5c4384a6bec4",
       "size": 72575
@@ -4168,6 +4303,11 @@
       "size": 2418
     },
     {
+      "path": "plugins/SimonKStack/skills/phase4-game-orchestrator/vibe.json",
+      "sha256": "be2af3a907edce2cb398a52ed9e80e455db1d886fce5068ba3b0851738e590ba",
+      "size": 413
+    },
+    {
       "path": "plugins/SimonKStack/skills/plan-devex-review/SKILL.md",
       "sha256": "6788f60c0a0234f251028274dd63a87adca2c88b719913959884082a932fd8ee",
       "size": 67946
@@ -4221,6 +4361,11 @@
       "path": "plugins/SimonKStack/skills/plan-eng-review/sections/review-sections.md",
       "sha256": "8e5c19e9448450ae12024c19d2470c101bda527ac2851c9af723e8283bf88432",
       "size": 94048
+    },
+    {
+      "path": "plugins/SimonKStack/skills/plan-eng-review/vibe.json",
+      "sha256": "2fa98aae50d2af9a49ad091b491d40a7ecce34c1d4aaf7dd5a5089e9e4793b80",
+      "size": 477
     },
     {
       "path": "plugins/SimonKStack/skills/pr-review/SKILL.md",
@@ -4318,6 +4463,11 @@
       "size": 8196
     },
     {
+      "path": "plugins/SimonKStack/skills/pr-review/vibe.json",
+      "sha256": "35a38427c0f900cbe04601557820370c09727a1680ea5a6d21b8630ebddc7047",
+      "size": 478
+    },
+    {
       "path": "plugins/SimonKStack/skills/qa-only/SKILL.md",
       "sha256": "90cef6e681dbaf1861a71d80f85d1f635f3f2d04459729429fc718caad472432",
       "size": 44389
@@ -4346,6 +4496,11 @@
       "path": "plugins/SimonKStack/skills/qa-only/sections/reporting.md",
       "sha256": "74dde7559c27cfdd4f618ef3f10de8e961bb994a6fba0bc5b708cc7847530fa9",
       "size": 4881
+    },
+    {
+      "path": "plugins/SimonKStack/skills/qa-only/vibe.json",
+      "sha256": "dae4f50f4f804ed829b914de7a0a6acaadf290fe5f6afe1840e96acf114c451c",
+      "size": 422
     },
     {
       "path": "plugins/SimonKStack/skills/qa/SKILL.md",
@@ -4433,6 +4588,11 @@
       "size": 1207
     },
     {
+      "path": "plugins/SimonKStack/skills/refactor/vibe.json",
+      "sha256": "c32f8c2413e2c5a03a9f347a917c6500fedeb6bc6c5256966bd28a821583e301",
+      "size": 402
+    },
+    {
       "path": "plugins/SimonKStack/skills/release-health-guard/SKILL.md",
       "sha256": "e8cf3712450c6e4069040e36e5d900ec6f24cb305f885f807a8cd5945ec6224b",
       "size": 9314
@@ -4511,6 +4671,11 @@
       "path": "plugins/SimonKStack/skills/security-orchestrator/evals/cases.json",
       "sha256": "6b89a659250809ef101f91e315dac4312c2320ff1e4d5098b888a6cbe10150dd",
       "size": 915
+    },
+    {
+      "path": "plugins/SimonKStack/skills/security-orchestrator/vibe.json",
+      "sha256": "4183e9889c6338322f62c8623f422b8eca16d5131b71284e9819c25b9c722b72",
+      "size": 405
     },
     {
       "path": "plugins/SimonKStack/skills/setup-deploy/SKILL.md",
@@ -4616,6 +4781,11 @@
       "path": "plugins/SimonKStack/skills/simon-tdd/scripts/tdd-guard-check.sh",
       "sha256": "ddae699be76136908f7392b33d29aa09a278b944109e31206c087dbca9f22eec",
       "size": 2681
+    },
+    {
+      "path": "plugins/SimonKStack/skills/simon-tdd/vibe.json",
+      "sha256": "f5efe85784e256d0baa450eca1cf5eea9f28059edcfcc636c1c12a66514e68d3",
+      "size": 480
     },
     {
       "path": "plugins/SimonKStack/skills/simple-static-site/SKILL.md",
@@ -4789,23 +4959,23 @@
   ],
   "replaced_members": [
     {
-      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAiU2ltb25LIO2UjOufrOq3uOyduCDqs7XsnKAg7J247ZSE6528ICjsnITsnoTCt+uqqOuNuOudvOyasO2MhcK366mU66qo66aswrfsp4Dsi53rj4TqtazCt+2OmOultOyGjOuCmOqygOymncK37JmE66OM67O06rOgKS4gY2FyZWZ1bCDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBCYXNowrdQb3dlclNoZWxsIOuqheugueydhCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iLAogICJpbnRlcmZhY2UiOiB7CiAgICAiY2FwYWJpbGl0aWVzIjogW10sCiAgICAiY2F0ZWdvcnkiOiAiUHJvZHVjdGl2aXR5IiwKICAgICJkZWZhdWx0UHJvbXB0IjogIlVzZSBTaW1vbksgQ29yZSBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgQ29yZSIsCiAgICAibG9uZ0Rlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIgogIH0sCiAgImtleXdvcmRzIjogWwogICAgImNsYXVkZS1jb2RlIiwKICAgICJwbHVnaW4iLAogICAgInNoYXJlZCIsCiAgICAic2ltb25rIiwKICAgICJjb3JlIgogIF0sCiAgImxpY2Vuc2UiOiAiTUlUIiwKICAibmFtZSI6ICJzaW1vbmstY29yZSIsCiAgInJlcG9zaXRvcnkiOiAiaHR0cHM6Ly9naXRodWIuY29tL1NpbW9uLVlIS2ltL1NpbW9uS0NvcmUiLAogICJza2lsbHMiOiAiLi9za2lsbHMvIiwKICAidmVyc2lvbiI6ICIxLjExMTIuMCIKfQo=",
-      "original_sha256": "ecc2896753873aacb2f0b1cbd46d61d5dd23c8d1279a6bb126da1ab400955679",
+      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAiU2ltb25LIO2UjOufrOq3uOyduCDqs7XsnKAg7J247ZSE6528ICjsnITsnoTCt+uqqOuNuOudvOyasO2MhcK366mU66qo66aswrfsp4Dsi53rj4TqtazCt+2OmOultOyGjOuCmOqygOymncK37JmE66OM67O06rOgKS4gY2FyZWZ1bCDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBCYXNowrdQb3dlclNoZWxsIOuqheugueydhCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iLAogICJpbnRlcmZhY2UiOiB7CiAgICAiY2FwYWJpbGl0aWVzIjogW10sCiAgICAiY2F0ZWdvcnkiOiAiUHJvZHVjdGl2aXR5IiwKICAgICJkZWZhdWx0UHJvbXB0IjogIlVzZSBTaW1vbksgQ29yZSBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgQ29yZSIsCiAgICAibG9uZ0Rlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIgogIH0sCiAgImtleXdvcmRzIjogWwogICAgImNsYXVkZS1jb2RlIiwKICAgICJwbHVnaW4iLAogICAgInNoYXJlZCIsCiAgICAic2ltb25rIiwKICAgICJjb3JlIgogIF0sCiAgImxpY2Vuc2UiOiAiTUlUIiwKICAibmFtZSI6ICJzaW1vbmstY29yZSIsCiAgInJlcG9zaXRvcnkiOiAiaHR0cHM6Ly9naXRodWIuY29tL1NpbW9uLVlIS2ltL1NpbW9uS0NvcmUiLAogICJza2lsbHMiOiAiLi9za2lsbHMvIiwKICAidmVyc2lvbiI6ICIxLjExMTkuMCIKfQo=",
+      "original_sha256": "4b9b60c753ad3c6b78c3713441f46b45dd67c5965da3ae2a809bd4ef19cb2320",
       "original_size": 1340,
       "path": "plugins/SimonKCore/.codex-plugin/plugin.json",
-      "sha256": "cf6c4a492e59e6285beebb6e204a5cd6060bccee4c50a6055974ee234d44ab60",
+      "sha256": "d68c0bb3c877aaf86e9cc1eb4c505c08f804954858959c2f3ba2fa92f0f8a126",
       "size": 1229
     },
     {
-      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAi7KCc7ZKIL+yEnOu5hOyKpCDruYzrk5wg7Jik7LyA7Iqk7Yq466CI7J207IWYIO2UjOufrOq3uOyduC4g66CI6rGw7IucIHNpbW9uay1zdGFjayAwLjEuMOyXkOyEnCDsl4XrjbDsnbTtirjtlojri6TrqbQg64KY66i47KeAIOuEt+ydhCDrlLDroZwg7ISk7LmY7ZW07JW8IG1hcmtldMK3ZGVzaWdu7Jy866GcIOyYruq4tCDsiqTtgqwgMTDqsJzqsIAg64+M7JWE7Jio64ukOiBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWNvcmVAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstbWFya2V0QHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWRlc2lnbkBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1haWh1YkBzaW1vbmstc3RhY2suIGZyZWV6ZcK3Z3VhcmTCt2ludmVzdGlnYXRlIOyViOyghCDtm4XsnYAgV2luZG93cyDsoITsmqnsnbTrnbwg64uk66W4IE9T7JeQ7ISc64qUIEVkaXTCt1dyaXRlwrdCYXNo66W8IOydvOu2gOufrCDrqqjrkZAg66eJ64qU64ukLiIsCiAgImludGVyZmFjZSI6IHsKICAgICJjYXBhYmlsaXRpZXMiOiBbXSwKICAgICJjYXRlZ29yeSI6ICJQcm9kdWN0aXZpdHkiLAogICAgImRlZmF1bHRQcm9tcHQiOiAiVXNlIFNpbW9uSyBTdGFjayBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgU3RhY2siLAogICAgImxvbmdEZXNjcmlwdGlvbiI6ICLsoJztkogv7ISc67mE7IqkIOu5jOuTnCDsmKTsvIDsiqTtirjroIjsnbTshZgg7ZSM65+s6re47J24LiDroIjqsbDsi5wgc2ltb25rLXN0YWNrIDAuMS4w7JeQ7IScIOyXheuNsOydtO2KuO2WiOuLpOuptCDrgpjrqLjsp4Ag64S37J2EIOuUsOuhnCDshKTsuZjtlbTslbwgbWFya2V0wrdkZXNpZ27snLzroZwg7Jiu6ri0IOyKpO2CrCAxMOqwnOqwgCDrj4zslYTsmKjri6Q6IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstY29yZUBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1tYXJrZXRAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstZGVzaWduQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWFpaHViQHNpbW9uay1zdGFjay4gZnJlZXplwrdndWFyZMK3aW52ZXN0aWdhdGUg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgRWRpdMK3V3JpdGXCt0Jhc2jrpbwg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIuygnO2SiC/shJzruYTsiqQg67mM65OcIOyYpOy8gOyKpO2KuOugiOydtOyFmCDtlIzrn6zqt7jsnbguIOugiOqxsOyLnCBzaW1vbmstc3RhY2sgMC4xLjDsl5DshJwg7JeF642w7J207Yq47ZaI64uk66m0IOuCmOuouOyngCDrhLfsnYQg65Sw66GcIOyEpOy5mO2VtOyVvCBtYXJrZXTCt2Rlc2lnbuycvOuhnCDsmK7quLQg7Iqk7YKsIDEw6rCc6rCAIOuPjOyVhOyYqOuLpDogY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1jb3JlQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLW1hcmtldEBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1kZXNpZ25Ac2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstYWlodWJAc2ltb25rLXN0YWNrLiBmcmVlemXCt2d1YXJkwrdpbnZlc3RpZ2F0ZSDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBFZGl0wrdXcml0ZcK3QmFzaOulvCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iCiAgfSwKICAia2V5d29yZHMiOiBbCiAgICAiY2xhdWRlLWNvZGUiLAogICAgInBsdWdpbiIsCiAgICAib3JjaGVzdHJhdGlvbiIsCiAgICAic2ltb25rIiwKICAgICJidWlsZCIKICBdLAogICJsaWNlbnNlIjogIk1JVCIsCiAgIm5hbWUiOiAic2ltb25rLXN0YWNrIiwKICAicmVwb3NpdG9yeSI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0vU2ltb25LLXN0YWNrIiwKICAic2tpbGxzIjogIi4vc2tpbGxzLyIsCiAgInZlcnNpb24iOiAiMS4xMTEyLjAiCn0K",
-      "original_sha256": "288fc9d932e4829e98b557c00ec0232527a3bf961acdf04ae6296051ea2d82c8",
+      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAi7KCc7ZKIL+yEnOu5hOyKpCDruYzrk5wg7Jik7LyA7Iqk7Yq466CI7J207IWYIO2UjOufrOq3uOyduC4g66CI6rGw7IucIHNpbW9uay1zdGFjayAwLjEuMOyXkOyEnCDsl4XrjbDsnbTtirjtlojri6TrqbQg64KY66i47KeAIOuEt+ydhCDrlLDroZwg7ISk7LmY7ZW07JW8IG1hcmtldMK3ZGVzaWdu7Jy866GcIOyYruq4tCDsiqTtgqwgMTDqsJzqsIAg64+M7JWE7Jio64ukOiBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWNvcmVAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstbWFya2V0QHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWRlc2lnbkBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1haWh1YkBzaW1vbmstc3RhY2suIGZyZWV6ZcK3Z3VhcmTCt2ludmVzdGlnYXRlIOyViOyghCDtm4XsnYAgV2luZG93cyDsoITsmqnsnbTrnbwg64uk66W4IE9T7JeQ7ISc64qUIEVkaXTCt1dyaXRlwrdCYXNo66W8IOydvOu2gOufrCDrqqjrkZAg66eJ64qU64ukLiIsCiAgImludGVyZmFjZSI6IHsKICAgICJjYXBhYmlsaXRpZXMiOiBbXSwKICAgICJjYXRlZ29yeSI6ICJQcm9kdWN0aXZpdHkiLAogICAgImRlZmF1bHRQcm9tcHQiOiAiVXNlIFNpbW9uSyBTdGFjayBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgU3RhY2siLAogICAgImxvbmdEZXNjcmlwdGlvbiI6ICLsoJztkogv7ISc67mE7IqkIOu5jOuTnCDsmKTsvIDsiqTtirjroIjsnbTshZgg7ZSM65+s6re47J24LiDroIjqsbDsi5wgc2ltb25rLXN0YWNrIDAuMS4w7JeQ7IScIOyXheuNsOydtO2KuO2WiOuLpOuptCDrgpjrqLjsp4Ag64S37J2EIOuUsOuhnCDshKTsuZjtlbTslbwgbWFya2V0wrdkZXNpZ27snLzroZwg7Jiu6ri0IOyKpO2CrCAxMOqwnOqwgCDrj4zslYTsmKjri6Q6IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstY29yZUBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1tYXJrZXRAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstZGVzaWduQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWFpaHViQHNpbW9uay1zdGFjay4gZnJlZXplwrdndWFyZMK3aW52ZXN0aWdhdGUg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgRWRpdMK3V3JpdGXCt0Jhc2jrpbwg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIuygnO2SiC/shJzruYTsiqQg67mM65OcIOyYpOy8gOyKpO2KuOugiOydtOyFmCDtlIzrn6zqt7jsnbguIOugiOqxsOyLnCBzaW1vbmstc3RhY2sgMC4xLjDsl5DshJwg7JeF642w7J207Yq47ZaI64uk66m0IOuCmOuouOyngCDrhLfsnYQg65Sw66GcIOyEpOy5mO2VtOyVvCBtYXJrZXTCt2Rlc2lnbuycvOuhnCDsmK7quLQg7Iqk7YKsIDEw6rCc6rCAIOuPjOyVhOyYqOuLpDogY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1jb3JlQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLW1hcmtldEBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1kZXNpZ25Ac2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstYWlodWJAc2ltb25rLXN0YWNrLiBmcmVlemXCt2d1YXJkwrdpbnZlc3RpZ2F0ZSDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBFZGl0wrdXcml0ZcK3QmFzaOulvCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iCiAgfSwKICAia2V5d29yZHMiOiBbCiAgICAiY2xhdWRlLWNvZGUiLAogICAgInBsdWdpbiIsCiAgICAib3JjaGVzdHJhdGlvbiIsCiAgICAic2ltb25rIiwKICAgICJidWlsZCIKICBdLAogICJsaWNlbnNlIjogIk1JVCIsCiAgIm5hbWUiOiAic2ltb25rLXN0YWNrIiwKICAicmVwb3NpdG9yeSI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0vU2ltb25LLXN0YWNrIiwKICAic2tpbGxzIjogIi4vc2tpbGxzLyIsCiAgInZlcnNpb24iOiAiMS4xMTE5LjAiCn0K",
+      "original_sha256": "10d5f037418c351158b074b505fa5d4fa972cde8d168e454c93e7e0493cd6406",
       "original_size": 2268,
       "path": "plugins/SimonKStack/.codex-plugin/plugin.json",
-      "sha256": "379a133d6708560731649356f5c071f9466e18d28859eb315b7fbdd0334b91ce",
+      "sha256": "94fd9ff471be39c412f79369794df4b4d9fa7c903593230c474ed83d97465f85",
       "size": 1080
     }
   ],
   "schema_version": 2,
   "scope": "five-plugin-codex-general-skills-only-v2",
-  "source_overlay_digest": "4e204572011a76ef4d1158e5c3d4c2a3309e174422b70fd8c64e1df6be6a688e"
+  "source_overlay_digest": "cbcd40c456bb731b7fc8f8946215747ef0cf6c4a4c7a463aa643c4b0ef4a6b16"
 }

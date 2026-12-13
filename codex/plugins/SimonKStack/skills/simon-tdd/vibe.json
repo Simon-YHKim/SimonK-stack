@@ -1,0 +1,17 @@
+{
+  "role": "guard",
+  "task_types": [
+    "CODE_COMPLEX",
+    "CODE_NEW",
+    "CODE_FIX"
+  ],
+  "phase": "build",
+  "priority": 30,
+  "inputs": "A feature, bug fix or regression to cover",
+  "outputs": "A failing test, the minimal implementation, then a refactor",
+  "evidence": "The failing test run, then the passing test run",
+  "portable": true,
+  "digest": "",
+  "visibility": "entry",
+  "source_sha256": "6e24ab94f19e55e1d8088c5f0116f2028ae46ccfc4d38c01c9fa6d933847ff62"
+}

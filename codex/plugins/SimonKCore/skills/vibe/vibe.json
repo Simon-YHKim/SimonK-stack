@@ -1,0 +1,13 @@
+{
+  "role": "pipeline",
+  "task_types": [],
+  "phase": "intake",
+  "priority": 50,
+  "inputs": "An outcome to deliver",
+  "outputs": "A verified routing plan, the merged step results and a report",
+  "evidence": "Verified $0 subscription coverage and each step's verification",
+  "portable": false,
+  "digest": "",
+  "visibility": "entry",
+  "source_sha256": "6b6ed3db125a9df506f3c6f850c9bddebb9ec0d767db9820bb209f1df3cde37e"
+}

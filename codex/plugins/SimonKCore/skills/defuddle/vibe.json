@@ -1,0 +1,15 @@
+{
+  "role": "leaf",
+  "task_types": [
+    "RESEARCH"
+  ],
+  "phase": "plan",
+  "priority": 50,
+  "inputs": "A standard web page URL (not one ending in .md)",
+  "outputs": "Clean markdown of the page from defuddle parse <url> --md",
+  "evidence": "The extracted markdown",
+  "portable": true,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "ed66f24bd56d0bdf80fab373c930da578a35f6a77bb3e339da5e7ffe5d756496"
+}

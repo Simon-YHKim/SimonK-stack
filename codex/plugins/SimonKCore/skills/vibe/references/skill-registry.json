@@ -1,0 +1,578 @@
+{
+  "schema_version": 1,
+  "generated_by": "skills-src/vibe/scripts/sync_skill_registry.py",
+  "sources": {
+    "app-dev-orchestrator/vibe.json": "f3a4c7b7154f29c41fe29e3ec3027c770ee159249c93e54a47d296ef93575b8f",
+    "autoplan/vibe.json": "a0f278bc987bb0512adc9264e930260869ae5f570abf7c6fe82017d0d9457c36",
+    "browse/vibe.json": "72ad3ce9decdd57458d1792e8e3cc41e788b991c69d789ae55ac09da791a1c09",
+    "code-health-guard/vibe.json": "000e55d0659d27bdee2ecc8fd1e3b4c86bf3b398f2450048c4d6990bc2d0712e",
+    "cso/vibe.json": "e54db49179d3258138fe1b17997693f772306610c43dce773ecc2be3c5caa40b",
+    "debug/vibe.json": "e79dada6c8843a4aa0060ae7b0d430d96c2961a1e8fd6b41a40fbbc9a2cb07b9",
+    "defuddle/vibe.json": "c0d1585fd95283787010706ea2144a8fdf6d026c206f0632aa588aeb45b9c9cb",
+    "design-html/vibe.json": "6d8f9a23f6078b37e9fe9595de3d46b00103c127c292ce562ea5ac8399eb7eaa",
+    "design-review/vibe.json": "13761b3dab6cc4c4752fb8b32c9e2e38e9fd5ae5e993822448a7d13987016c32",
+    "deslop-shared-libs/vibe.json": "f512ba9c73598d042caac8092d4e1b393d5cd9ae6c7413cf72a39d9254051086",
+    "dev-orchestrator/vibe.json": "f484cebbc9a1cc7622b9fec44d5cfe34e303267f643540c4bf43faa377cead89",
+    "document-generate/vibe.json": "1c395ddb547ea02c8a19272a32eff0c84d7cfc461decc49b43ebbbd93488809c",
+    "html-default-output/vibe.json": "28ae602fbf0835495bfb231b3bdfbf6b8ec3ba2a65c0ae9c3018a3e942271787",
+    "humanize-korean/vibe.json": "08719d357d0d57dbf02551f7e7bcd1fc40b82e949bbfb3cc02e2a8017eb0b54f",
+    "investigate/vibe.json": "3ca997d5fd5586b360b98d024886354e1079aecea11d78363a403214c5d2c894",
+    "karpathy-guidelines/vibe.json": "bfdf04d85a94adab0f0c1380faaa545ba42862a65eb9d23057cc23fbe1643594",
+    "make-pdf/vibe.json": "762fbba4fee2a7afb6fa862c230717477bd44f7db5ef949b7fb7f45a81e78ab1",
+    "phase4-game-orchestrator/vibe.json": "be2af3a907edce2cb398a52ed9e80e455db1d886fce5068ba3b0851738e590ba",
+    "plan-eng-review/vibe.json": "2fa98aae50d2af9a49ad091b491d40a7ecce34c1d4aaf7dd5a5089e9e4793b80",
+    "pr-review/vibe.json": "35a38427c0f900cbe04601557820370c09727a1680ea5a6d21b8630ebddc7047",
+    "qa-only/vibe.json": "dae4f50f4f804ed829b914de7a0a6acaadf290fe5f6afe1840e96acf114c451c",
+    "refactor/vibe.json": "c32f8c2413e2c5a03a9f347a917c6500fedeb6bc6c5256966bd28a821583e301",
+    "security-orchestrator/vibe.json": "4183e9889c6338322f62c8623f422b8eca16d5131b71284e9819c25b9c722b72",
+    "simon-design-first/vibe.json": "dfd23ee66b96db3c432a0d6610e6b1c06b607a0563a0395566352d6d55dea3a2",
+    "simon-research/vibe.json": "4c5b849d94192cb3de7bf7d8763c7efbadc964fa4778b83f02b4f1389111458e",
+    "simon-tdd/vibe.json": "f5efe85784e256d0baa450eca1cf5eea9f28059edcfcc636c1c12a66514e68d3",
+    "simon-worktree/vibe.json": "528bb2d2a968ba8083b0da847f92b1ffcdccb8ce03ebab2e02a690f669646b0d",
+    "simonk/vibe.json": "a30722e0298d152245f3954b4c90fb22d33e2333007bdcb16d66858ff4639a03",
+    "vibe/vibe.json": "f12569b3e4491fd09789a9342818060b005a66ab4b445db0306fc449c90a10e3",
+    "vibe/references/external-skill-cards.json": "c5588dbb0d413160203dfba3a33175a3639de7e86cbf8a79cbfc9a3592569c76"
+  },
+  "skills": {
+    "app-dev-orchestrator": {
+      "role": "recipe",
+      "task_types": [],
+      "phase": "intake",
+      "priority": 50,
+      "inputs": "A new app to build from scratch",
+      "outputs": "A populated repo with CLAUDE.md, tests, a security audit and a gated deployment plan",
+      "evidence": "The tests and the security audit",
+      "portable": false,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "0f7e7b226dbc65faaec8614f30e0a3e981449d62f29ce4221653106d708a7bca",
+      "origin": "repo"
+    },
+    "autoplan": {
+      "role": "recipe",
+      "task_types": [
+        "PLAN_ARCHITECTURE"
+      ],
+      "phase": "plan",
+      "priority": 20,
+      "inputs": "A plan file to review",
+      "outputs": "The plan after the CEO, design, eng and DX review skills run in sequence",
+      "evidence": "The auto-decisions each review took under the 6 decision principles",
+      "portable": false,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "ee9dd957b2a098607b41a7f612c572383de3e5fce1a4963ca4ee4cebe42c2fdd",
+      "origin": "repo"
+    },
+    "browse": {
+      "role": "pipeline",
+      "task_types": [
+        "VISION",
+        "COMPUTER_USE"
+      ],
+      "phase": "qa",
+      "priority": 20,
+      "inputs": "A URL or local site and the flow to check",
+      "outputs": "Page and element states, before/after diffs and annotated screenshots",
+      "evidence": "Annotated screenshots and asserted element states",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "c823da07f850252a8e2f5296166efca074faf7238be55f3127068bf1e2723a18",
+      "origin": "repo"
+    },
+    "code-health-guard": {
+      "role": "leaf",
+      "task_types": [
+        "CODE_CLEANUP"
+      ],
+      "phase": "review",
+      "priority": 20,
+      "inputs": "The code base or the files a change touched",
+      "outputs": "A structure checklist plus scans for circular dependencies, dead exports and large files",
+      "evidence": "The scan output (madge, ts-unused-exports, large-file list)",
+      "portable": true,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "7a74e2d57cb7bbf41eb23cc662e79ade6a32f1b8276a6c976cb8a484f20abcff",
+      "origin": "repo"
+    },
+    "cso": {
+      "role": "pipeline",
+      "task_types": [
+        "CODE_REVIEW_FINAL"
+      ],
+      "phase": "review",
+      "priority": 20,
+      "inputs": "The repository with its infrastructure, CI/CD and dependencies",
+      "outputs": "A security audit report with findings sorted by confidence",
+      "evidence": "Each finding with its confidence and verification",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "91a2fb35772982af0835589865077667edec91a4841558a4d1a823ead9465717",
+      "origin": "repo"
+    },
+    "debug": {
+      "role": "leaf",
+      "task_types": [
+        "CODE_FIX"
+      ],
+      "phase": "build",
+      "priority": 20,
+      "inputs": "An error, failing test or unexpected behavior",
+      "outputs": "A root-cause diagnosis and the fix applied",
+      "evidence": "The bug no longer reproduces",
+      "portable": true,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "2f2da640b90c3d84b909deb8c6ca79dfb4883b3ae877e1b7363d13757ef2badb",
+      "origin": "repo"
+    },
+    "deep-research": {
+      "role": "leaf",
+      "task_types": [
+        "RESEARCH"
+      ],
+      "phase": "plan",
+      "priority": 20,
+      "inputs": "A question that needs research across many sources",
+      "outputs": "A cited narrative report",
+      "evidence": "The fetched sources behind each claim",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": null,
+      "origin": "external"
+    },
+    "defuddle": {
+      "role": "leaf",
+      "task_types": [
+        "RESEARCH"
+      ],
+      "phase": "plan",
+      "priority": 50,
+      "inputs": "A standard web page URL (not one ending in .md)",
+      "outputs": "Clean markdown of the page from defuddle parse <url> --md",
+      "evidence": "The extracted markdown",
+      "portable": true,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "ed66f24bd56d0bdf80fab373c930da578a35f6a77bb3e339da5e7ffe5d756496",
+      "origin": "repo"
+    },
+    "design-html": {
+      "role": "pipeline",
+      "task_types": [
+        "DESIGN_UI"
+      ],
+      "phase": "build",
+      "priority": 30,
+      "inputs": "An approved mockup, plan or design description",
+      "outputs": "Production-quality Pretext-native HTML/CSS",
+      "evidence": "The generated HTML/CSS files",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "3a9fd5d97611f102baa47c6bd8a7b95f5425a8796e5abc067de34a15aab61101",
+      "origin": "repo"
+    },
+    "design-review": {
+      "role": "pipeline",
+      "task_types": [
+        "DESIGN_UI"
+      ],
+      "phase": "review",
+      "priority": 20,
+      "inputs": "A live site or running UI",
+      "outputs": "Visual issues found and fixed in source, one atomic commit per fix",
+      "evidence": "Before/after screenshots for each fix",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "771fff0f2c89d72033c26eaf12b207efc015df28124597dce23d7d1853175a8b",
+      "origin": "repo"
+    },
+    "deslop-shared-libs": {
+      "role": "leaf",
+      "task_types": [
+        "CODE_CLEANUP"
+      ],
+      "phase": "review",
+      "priority": 30,
+      "inputs": "Recent changes",
+      "outputs": "A ranked list of proposed shared-library extractions",
+      "evidence": "The ranked proposal list",
+      "portable": true,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "eb32950a78223b85a82e323d1f0df44176533c87621b313d38705f79b60711a0",
+      "origin": "repo"
+    },
+    "dev-orchestrator": {
+      "role": "recipe",
+      "task_types": [],
+      "phase": "build",
+      "priority": 50,
+      "inputs": "A feature, bug fix or refactor in existing code",
+      "outputs": "The 7-step pipeline from diagnosis through TDD and cleanup to a conventional commit",
+      "evidence": "The test-first runs and the conventional commit",
+      "portable": false,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "4fe649216ea2e2776866f888de5918e54b2ab1941daf9f98050cf5ddcfcd1eba",
+      "origin": "repo"
+    },
+    "document-generate": {
+      "role": "pipeline",
+      "task_types": [
+        "WRITING"
+      ],
+      "phase": "report",
+      "priority": 10,
+      "inputs": "A feature, module or project without docs",
+      "outputs": "The missing docs, written from the code",
+      "evidence": "The list of docs it wrote",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "21ca19d575ecbf6568da6e63107f74637f2370222c7cbf78763bd2d2dbb820c5",
+      "origin": "repo"
+    },
+    "html-default-output": {
+      "role": "leaf",
+      "task_types": [
+        "KOREAN_DOC"
+      ],
+      "phase": "report",
+      "priority": 10,
+      "inputs": "A spec, plan, report or PR explanation a person will read",
+      "outputs": "A self-contained HTML artifact, or a one-off editor candidate",
+      "evidence": "The HTML file at the global section 6 format floor",
+      "portable": true,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "4599820e4ef3722bf6f9aace6594e5f385819e691ab6667a34e46f2661a17338",
+      "origin": "repo"
+    },
+    "humanize-korean": {
+      "role": "leaf",
+      "task_types": [
+        "KOREAN_DOC",
+        "KOREAN_PROSE"
+      ],
+      "phase": "report",
+      "priority": 20,
+      "inputs": "AI-written Korean text",
+      "outputs": "A rewritten final.md with the content unchanged",
+      "evidence": "The change-rate and meaning gate results",
+      "portable": true,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "e8201c8210af35bcf67de5c9255b1262893d599fcebf86ec468fc5a6f914c40d",
+      "origin": "repo"
+    },
+    "insane-search": {
+      "role": "leaf",
+      "task_types": [
+        "RESEARCH",
+        "DESIGN_UI"
+      ],
+      "phase": "plan",
+      "priority": 40,
+      "inputs": "A public page WebFetch or curl could not open (403, WAF, empty SPA)",
+      "outputs": "The page text through a fallback route",
+      "evidence": "The route that opened the page; it stops at a login or paywall",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": null,
+      "origin": "external"
+    },
+    "investigate": {
+      "role": "pipeline",
+      "task_types": [
+        "CODE_FIX"
+      ],
+      "phase": "build",
+      "priority": 10,
+      "inputs": "An error, stack trace or regression report",
+      "outputs": "A root cause, then a fix (investigate, analyze, hypothesize, implement)",
+      "evidence": "The root cause stated before any fix",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "95cd8b26f09c2fb49c0d467da49e4764bc0b855c4782a9fac254dc3967f3fd3c",
+      "origin": "repo"
+    },
+    "karpathy-guidelines": {
+      "role": "guard",
+      "task_types": [
+        "CODE_COMPLEX",
+        "CODE_SIMPLE",
+        "CODE_NEW"
+      ],
+      "phase": "build",
+      "priority": 10,
+      "inputs": "Any coding task",
+      "outputs": "Work held to four principles: think first, simplicity, surgical changes, goal-driven",
+      "evidence": "Every diff line traces to the request",
+      "portable": true,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "26634b33c1a1ea1699c29b3feb85370d4b1e5446104e375b5a5abf89cea0ab66",
+      "origin": "repo"
+    },
+    "make-pdf": {
+      "role": "pipeline",
+      "task_types": [
+        "WRITING"
+      ],
+      "phase": "report",
+      "priority": 20,
+      "inputs": "A markdown file",
+      "outputs": "A publication-quality PDF",
+      "evidence": "The PDF path",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "f9ac45247534cb17ad31a658e48b29b4dba884fd62c32785930bc4878b1e16e5",
+      "origin": "repo"
+    },
+    "orca-cli": {
+      "role": "leaf",
+      "task_types": [
+        "AGENTIC"
+      ],
+      "phase": "build",
+      "priority": 20,
+      "inputs": "Orca worktrees, terminals, repos or a handoff",
+      "outputs": "Orca state driven through the orca CLI",
+      "evidence": "The orca command output",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": null,
+      "origin": "external"
+    },
+    "orca-computer-use": {
+      "role": "leaf",
+      "task_types": [
+        "COMPUTER_USE"
+      ],
+      "phase": "build",
+      "priority": 30,
+      "inputs": "A local app window to drive",
+      "outputs": "Background GUI actions through orca computer",
+      "evidence": "Screenshots and the accessibility tree",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": null,
+      "origin": "external"
+    },
+    "orchestration": {
+      "role": "leaf",
+      "task_types": [
+        "AGENTIC"
+      ],
+      "phase": "build",
+      "priority": 10,
+      "inputs": "Work to run in separate Orca worker agents",
+      "outputs": "The workers' results back in the coordinator",
+      "evidence": "Each worker's worker_done result",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": null,
+      "origin": "external"
+    },
+    "phase4-game-orchestrator": {
+      "role": "recipe",
+      "task_types": [],
+      "phase": "intake",
+      "priority": 50,
+      "inputs": "A game idea",
+      "outputs": "A feasibility check, playable-prototype scope and asset plan",
+      "evidence": "Tools, credits and publishing authority checked, not assumed",
+      "portable": false,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "2909297d8ebe2005ba8551e9e7c7814e0985fc77a4eecc904256747565d84986",
+      "origin": "repo"
+    },
+    "plan-eng-review": {
+      "role": "pipeline",
+      "task_types": [
+        "PLAN_ARCHITECTURE"
+      ],
+      "phase": "plan",
+      "priority": 10,
+      "inputs": "A plan or design doc before coding",
+      "outputs": "A locked execution plan: architecture, data flow, diagrams, edge cases, tests, performance",
+      "evidence": "The issues raised with their recommendations",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "25eeedf706ad6ae2395e536d52eb2fbc85cf9a4f733044f9d2e241f2b5c33d28",
+      "origin": "repo"
+    },
+    "pr-review": {
+      "role": "pipeline",
+      "task_types": [
+        "CODE_REVIEW",
+        "CODE_REVIEW_FINAL"
+      ],
+      "phase": "review",
+      "priority": 10,
+      "inputs": "A branch or PR diff against its base",
+      "outputs": "Findings with fixes for approval: SQL safety, LLM trust boundaries, side effects, missing tests",
+      "evidence": "The findings list",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "dd03a9212f2791e1866d46f3777eeb00c2dd0ab0bbeb10fdb903194df20c0399",
+      "origin": "repo"
+    },
+    "qa-only": {
+      "role": "pipeline",
+      "task_types": [
+        "VISION"
+      ],
+      "phase": "qa",
+      "priority": 10,
+      "inputs": "A web application to test",
+      "outputs": "A structured bug report with a health score; nothing is fixed",
+      "evidence": "Screenshots and repro steps for each bug",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "ca276a04a8661ae27b66b41945de80453aeadcbf8fd6f05773920e3248770988",
+      "origin": "repo"
+    },
+    "refactor": {
+      "role": "leaf",
+      "task_types": [
+        "CODE_CLEANUP"
+      ],
+      "phase": "build",
+      "priority": 10,
+      "inputs": "Code to clean up or restructure",
+      "outputs": "Structural changes that preserve behavior",
+      "evidence": "The existing test suite passes",
+      "portable": true,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "6f66ae753fc50c0aad3ee6ed7fbdc8eeefc882df8314397a7aea1a481848bac3",
+      "origin": "repo"
+    },
+    "security-orchestrator": {
+      "role": "recipe",
+      "task_types": [],
+      "phase": "review",
+      "priority": 50,
+      "inputs": "A whole stack to audit",
+      "outputs": "A consolidated SUMMARY report with issues sorted by severity",
+      "evidence": "The five stage results behind the summary",
+      "portable": false,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "7a0650aa7c06ff54d8ae7ebf9960a579c20c75811116c6ed8b75f03262b2390d",
+      "origin": "repo"
+    },
+    "simon-design-first": {
+      "role": "guard",
+      "task_types": [
+        "DESIGN_UI"
+      ],
+      "phase": "plan",
+      "priority": 10,
+      "inputs": "A design, UI, landing page or website request",
+      "outputs": "A diagnostic (audience, purpose, tone), 3-5 reference URLs and font options",
+      "evidence": "The user's chosen direction before any code",
+      "portable": true,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "e6a3529f1922d3fee2ae0b1e230665445292c5c60573d7bc2689f78a15d9edd5",
+      "origin": "repo"
+    },
+    "simon-research": {
+      "role": "leaf",
+      "task_types": [
+        "RESEARCH"
+      ],
+      "phase": "plan",
+      "priority": 10,
+      "inputs": "A topic or decision that needs external sources",
+      "outputs": "A dated research doc with citations, a 3+ product comparison table and recommendations",
+      "evidence": "A source for every claim; no stale or AI-summary primary sources",
+      "portable": true,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "5f03e7127d2938b2e938eb042fd24a3ea139274f00c3e6549f746de99410c224",
+      "origin": "repo"
+    },
+    "simon-tdd": {
+      "role": "guard",
+      "task_types": [
+        "CODE_COMPLEX",
+        "CODE_NEW",
+        "CODE_FIX"
+      ],
+      "phase": "build",
+      "priority": 30,
+      "inputs": "A feature, bug fix or regression to cover",
+      "outputs": "A failing test, the minimal implementation, then a refactor",
+      "evidence": "The failing test run, then the passing test run",
+      "portable": true,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "6e24ab94f19e55e1d8088c5f0116f2028ae46ccfc4d38c01c9fa6d933847ff62",
+      "origin": "repo"
+    },
+    "simon-worktree": {
+      "role": "leaf",
+      "task_types": [
+        "AGENTIC"
+      ],
+      "phase": "build",
+      "priority": 30,
+      "inputs": "A repo that several sessions will change in parallel",
+      "outputs": "Isolated git worktrees with naming, .env handling and cleanup",
+      "evidence": "The created worktrees and branches",
+      "portable": true,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": "b5e0f8ed25313d107c6a3f4a439c7ef22e03aef21caf0e7035b5bf0c87a0d502",
+      "origin": "repo"
+    },
+    "simonk": {
+      "role": "recipe",
+      "task_types": [],
+      "phase": "intake",
+      "priority": 50,
+      "inputs": "A bounded sprint request",
+      "outputs": "A six-phase /vibe plan, verified results and scoped Git status",
+      "evidence": "Results verified under the same budget and approval gates",
+      "portable": false,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "30d2f2167d27921293eee92cfc8410e03f0ded1a5d5fe6ecd60778a113ef3bd6",
+      "origin": "repo"
+    },
+    "vibe": {
+      "role": "pipeline",
+      "task_types": [],
+      "phase": "intake",
+      "priority": 50,
+      "inputs": "An outcome to deliver",
+      "outputs": "A verified routing plan, the merged step results and a report",
+      "evidence": "Verified $0 subscription coverage and each step's verification",
+      "portable": false,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "6b6ed3db125a9df506f3c6f850c9bddebb9ec0d767db9820bb209f1df3cde37e",
+      "origin": "repo"
+    }
+  }
+}

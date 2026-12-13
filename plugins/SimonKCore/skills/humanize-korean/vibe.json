@@ -1,0 +1,16 @@
+{
+  "role": "leaf",
+  "task_types": [
+    "KOREAN_DOC",
+    "KOREAN_PROSE"
+  ],
+  "phase": "report",
+  "priority": 20,
+  "inputs": "AI-written Korean text",
+  "outputs": "A rewritten final.md with the content unchanged",
+  "evidence": "The change-rate and meaning gate results",
+  "portable": true,
+  "digest": "",
+  "visibility": "entry",
+  "source_sha256": "e8201c8210af35bcf67de5c9255b1262893d599fcebf86ec468fc5a6f914c40d"
+}

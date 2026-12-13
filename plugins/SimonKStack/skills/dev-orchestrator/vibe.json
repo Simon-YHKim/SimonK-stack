@@ -1,0 +1,13 @@
+{
+  "role": "recipe",
+  "task_types": [],
+  "phase": "build",
+  "priority": 50,
+  "inputs": "A feature, bug fix or refactor in existing code",
+  "outputs": "The 7-step pipeline from diagnosis through TDD and cleanup to a conventional commit",
+  "evidence": "The test-first runs and the conventional commit",
+  "portable": false,
+  "digest": "",
+  "visibility": "entry",
+  "source_sha256": "4fe649216ea2e2776866f888de5918e54b2ab1941daf9f98050cf5ddcfcd1eba"
+}

@@ -1,0 +1,13 @@
+{
+  "role": "recipe",
+  "task_types": [],
+  "phase": "intake",
+  "priority": 50,
+  "inputs": "A new app to build from scratch",
+  "outputs": "A populated repo with CLAUDE.md, tests, a security audit and a gated deployment plan",
+  "evidence": "The tests and the security audit",
+  "portable": false,
+  "digest": "",
+  "visibility": "entry",
+  "source_sha256": "0f7e7b226dbc65faaec8614f30e0a3e981449d62f29ce4221653106d708a7bca"
+}

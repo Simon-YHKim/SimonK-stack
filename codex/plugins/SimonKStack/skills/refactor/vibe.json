@@ -1,0 +1,15 @@
+{
+  "role": "leaf",
+  "task_types": [
+    "CODE_CLEANUP"
+  ],
+  "phase": "build",
+  "priority": 10,
+  "inputs": "Code to clean up or restructure",
+  "outputs": "Structural changes that preserve behavior",
+  "evidence": "The existing test suite passes",
+  "portable": true,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "6f66ae753fc50c0aad3ee6ed7fbdc8eeefc882df8314397a7aea1a481848bac3"
+}

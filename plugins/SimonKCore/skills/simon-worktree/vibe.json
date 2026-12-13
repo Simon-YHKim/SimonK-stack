@@ -1,0 +1,15 @@
+{
+  "role": "leaf",
+  "task_types": [
+    "AGENTIC"
+  ],
+  "phase": "build",
+  "priority": 30,
+  "inputs": "A repo that several sessions will change in parallel",
+  "outputs": "Isolated git worktrees with naming, .env handling and cleanup",
+  "evidence": "The created worktrees and branches",
+  "portable": true,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "b5e0f8ed25313d107c6a3f4a439c7ef22e03aef21caf0e7035b5bf0c87a0d502"
+}
