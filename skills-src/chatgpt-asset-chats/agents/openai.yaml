@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChatGPT 에셋 채팅"
+  short_description: "일반 ChatGPT 탭 최대 다섯 개에서 시안 승인부터 최종 에셋까지 생성"
+  default_prompt: "$chatgpt-asset-chats 로 이 에셋들의 영역별 시안을 준비하고 일반 ChatGPT에서 생성해 줘."

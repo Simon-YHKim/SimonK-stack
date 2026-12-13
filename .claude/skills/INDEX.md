@@ -3,7 +3,7 @@
 **curated simon-stack** skill 세트의 카테고리별 맵. 세션 시작 시 참고용.
 이 표는 SimonK-stack 큐레이션 셋(skills-src + 개발용 dev skill)을 매핑한다. garrytan/gstack 출신 스킬은 2026-10-21(허브 D-117)부터 SimonK-stack이 소유한다 — 본문은 upstream 1.91.9.0, 설명·버전은 SimonK, 이들이 부르는 런타임은 `~/.simonk/runtime`(`scripts/install_runtime.py`), 상태는 `~/.simonk/state`. 출처는 `skills-src/VENDORED.md`.
 
-**`skills-src/` 배포 소스 143개** + `.claude/skills/` 개발용 4개 = **총 147개** (2026-12-13 브랜치의 `SKILL.md` 실측). 이 인덱스는 소스·개발 스킬의 맵이며, 별도로 조립한 5플러그인 빌드의 188개 스킬은 이 카운트에 포함하지 않는다. 아래 카테고리 표는 2026-06-13 cycle-2 분류를 기반으로 하므로 최신 파일 목록 확인은 실제 두 소스 디렉터리 또는 후보 영수증을 기준으로 한다.
+**`skills-src/` 배포 소스 144개** + `.claude/skills/` 개발용 4개 = **총 148개** (2026-12-13 브랜치의 `SKILL.md` 실측). 이 인덱스는 소스·개발 스킬의 맵이며, 별도로 조립한 5플러그인 빌드의 188개 스킬은 이 카운트에 포함하지 않는다. 아래 카테고리 표는 2026-06-13 cycle-2 분류를 기반으로 하므로 최신 파일 목록 확인은 실제 두 소스 디렉터리 또는 후보 영수증을 기준으로 한다.
 
 > **검증**: `python3 .claude/skills/skill-gen-agent/scripts/validate_skill.py <path>` (Windows는 `PYTHONIOENCODING=utf-8` 또는 검증기 UTF-8 패치 필요). **2026-06-13 재검증**: simon-stack 스킬 전부 통과(`wiki-query` E013 수정). 검증기 cp949 크래시·E008 "Todo-list" 오탐 수정(SimonK-stack `4aacecd`). Gstack 스킬은 긴 커맨드-doc 포맷이라 E007/E008 평가 제외.
 > **신규 (PR #8)**: `session-context-tracker` · `html-default-output` (+ `context-guardian` 1.1.0 / `agent-delegate` 1.1.0 보강)
@@ -80,6 +80,7 @@
 | `slides` | zero-dep HTML 슬라이드 (16:9, 3 preview → 선택) — frontend-slides 패턴 |
 | `simon-design-first` | UI 코드 전 강제 진단 (audience/purpose/tone) + 레퍼런스 3-5 + 폰트 선택지 — AI slop 방지 게이트 |
 | `simon-motion-reference` | 모션그래픽·코드 렌더 영상 전 prompt-motion.com 레퍼런스 2-3개(링크·출처) → 도구·비트맵 확정 → AI 티 줄이기 규칙. 원문 복사·외부 스킬 자동 설치 금지 |
+| `chatgpt-asset-chats` | 이미지 에셋(배경·캐릭터·아이콘)을 사용자가 보는 일반 ChatGPT 웹 탭(최대 5개, 전송 전마다 GPT-6 Pro 확인)에서 영역별 대표 시안 → 승인 → 같은 채팅의 최종 변형으로 만든다. 다운로드는 사용자가, API·Codex 자동 전환 없음. /vibe IMAGE_GENERATION 기본 경로(D-149) |
 | `inclusive-ux` | 고령·저문해·저시력 포용 UX — dynamic-type/폰트스케일 + 읽기수준 ≤6학년 + 큰 타깃(≥48px)·점진공개 + 보호자 온보딩 |
 
 ## 🛠️ Implementation
