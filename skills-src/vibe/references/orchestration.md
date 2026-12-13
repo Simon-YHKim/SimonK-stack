@@ -44,7 +44,7 @@ Read before constructing any run: who owns the run and its budget, and what the 
 
 ## Skill discovery and scoped coverage
 
-Read before `inventory`, `coverage`, split-home discovery, a five-plugin candidate or protected roots. File: `references/orchestration/discovery.md`.
+Read before a `catalog`, `inventory`, `coverage` or `plan` scan, split-home discovery, a five-plugin candidate or protected roots (`--exclude-root`). File: `references/orchestration/discovery.md`.
 
 ### Host-native instructions
 
@@ -100,7 +100,7 @@ Read before `Store.complete` on a run with writes, coding or `qa` nodes. File: `
 
 ## Guarded Bot adapter
 
-Read before drafting, publishing or checking a Grok Bot task. File: `references/orchestration/screen-work.md`.
+Read before drafting a Grok Bot task or running `execute_bot.py` `dispatch`, `reconcile` or `check-result`. File: `references/orchestration/screen-work.md`.
 
 ## Screen work order (D-129, D-143)
 

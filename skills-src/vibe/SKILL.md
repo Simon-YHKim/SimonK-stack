@@ -46,7 +46,7 @@ Before the first `catalog`, `inventory`, `coverage` or `plan` scan, read [discov
 for root order, split homes and five-plugin candidates. Before scanning,
 pass `--exclude-root` for protected repositories/backups: exclusion also applies
 to symlink targets before content reads.
-Run `python -B "<skill>/scripts/orchestrate.py" catalog` to inspect skill metadata.
+Run `python -B "<skill>/scripts/orchestrate.py" catalog --exclude-root <protected-root>` (one flag per protected root) to inspect skill metadata.
 For skills outside the bundle (personal skills, separately installed plugins), run `python -B "<skill>/scripts/host_roots.py" --host <claude|codex>` and pass its `root_args` to `inventory`, then the same roots to `plan`; it only reads host settings, writes nothing, and must be re-run before each plan.
 Own this step; do not ask Simon to maintain paths already supplied by the host. Follow the split-home procedure in [discovery](references/orchestration/discovery.md).
 
