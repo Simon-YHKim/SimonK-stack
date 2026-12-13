@@ -153,11 +153,19 @@ def _resolve(argv):
     return ([exe] + list(argv[1:])) if exe else list(argv)
 
 
+def _child_env():
+    """Every probe runs with agy's self-update off: an update can break the /vibe
+    usage contract and trigger UAC (the same switch runtime_collect.py sets)."""
+    env = dict(os.environ)
+    env["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true"
+    return env
+
+
 def _run(argv, timeout=60):
     """(rc, stdout, stderr). 실행 자체가 불가능하면 rc=None."""
     try:
         p = subprocess.run(_resolve(argv), capture_output=True, text=True,
-                           timeout=timeout, shell=False,
+                           timeout=timeout, shell=False, env=_child_env(),
                            encoding="utf-8", errors="replace")
         return p.returncode, (p.stdout or "").strip(), (p.stderr or "").strip()
     except FileNotFoundError:
@@ -481,7 +489,7 @@ def check_clis():
 
     for name, argv, pkg in (("claude", ["claude", "--version"], None),
                             ("agy", ["agy", "--version"], None),
-                            ("grok", ["grok", "--version"], None)):
+                            ("grok", ["grok", "--no-auto-update", "--version"], None)):
         cur, _ = _version(argv)
         rows.append(_row(name, cur, _npm_latest(pkg) if pkg else None, "", None))
     return rows

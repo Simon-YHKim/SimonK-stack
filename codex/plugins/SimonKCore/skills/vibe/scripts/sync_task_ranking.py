@@ -5,6 +5,7 @@
 # 사용:
 #   python sync_task_ranking.py --check   표가 어긋났는지만 본다 (어긋나면 exit 1)
 #   python sync_task_ranking.py           SKILL.md 의 마커 사이를 다시 쓴다
+#   python sync_task_ranking.py --help    사용법만 출력한다 (아무것도 읽거나 쓰지 않는다)
 import hashlib
 import itertools
 import os
@@ -24,6 +25,10 @@ SKILL = os.path.join(os.path.dirname(_HERE), "SKILL.md")
 POLICY = orchestrate.TASK_FIT_PATH
 BEGIN = "<!-- TASK-RANKING:BEGIN"
 END = "<!-- TASK-RANKING:END -->"
+USAGE = ("usage: sync_task_ranking.py [--check | --help]\n"
+         "  (no option)  rewrite the TASK-RANKING table in SKILL.md from references/task-fit-policy.json\n"
+         "  --check      only compare; exit 1 when the table differs, 2 when the markers are missing\n"
+         "  --help, -h   print this and exit; nothing is read or written")
 TOOL_LABELS = {"agy-prose": "agy prose", "gemini-4-neon-xhigh": "Neon @xhigh via agy",
                "gemini-4-neon-medium": "Neon @medium via agy",
                "gemini-4-carbon-medium": "Carbon @medium via agy", "codex-image": "Codex `image_gen`",
@@ -79,6 +84,14 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:
         pass
+    if "-h" in argv or "--help" in argv:
+        print(USAGE)
+        return 0
+    unknown = [arg for arg in argv if arg != "--check"]
+    if unknown:
+        # A mistyped flag must not fall through to the rewrite path.
+        print("unknown option: " + " ".join(unknown) + "\n" + USAGE, file=sys.stderr)
+        return 2
     raw = open(POLICY, "rb").read()
     fresh = render(orchestrate.load_task_fit_policy(POLICY), raw)
     with open(SKILL, "r", encoding="utf-8") as stream:
