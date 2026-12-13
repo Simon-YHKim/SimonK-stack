@@ -393,7 +393,7 @@ class RuntimeCollectionTests(unittest.TestCase):
 
     def agy_prose_raw(self, family=0.95, gemini=0.8, family_bucket=True):
         raw = agy_raw()
-        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-carbon-medium"]
+        raw["_agy_models"] = ["gemini-4-neon-xhigh", "gemini-4-carbon-high"]
         groups = raw["command"]["data"]["groups"]
         groups[0]["buckets"] = [{"id": "gemini-weekly", "window": "weekly", "remaining_fraction": gemini,
                                  "reset_time": "2026-09-26T00:48:24Z"},
@@ -409,26 +409,26 @@ class RuntimeCollectionTests(unittest.TestCase):
         # An agy install that still reports the separate Argon window (D-126 shape) must not make
         # Neon unknown: the window is a known, inapplicable family (Codex review, PR #217).
         raw = self.agy_prose_raw(family_bucket=False)
-        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-hydrogen-low"]
+        raw["_agy_models"] = ["gemini-4-neon-xhigh", "gemini-4-hydrogen-xhigh"]
         raw["command"]["data"]["groups"].append({"name": "Gemini 4 Argon", "buckets": [
             {"id": "gemini-argon-wtu-weekly", "window": "weekly", "remaining_fraction": 0.1,
              "reset_time": "2026-09-26T00:48:24Z"}]})
         obs = self.parse("antigravity", raw)
         self.assertIn("gemini-argon-wtu-weekly", [w["bucket"] for w in obs["quota_windows"]])
-        tool = self.m.agy_prose_tool(obs, "gemini-4-neon-medium")
+        tool = self.m.agy_prose_tool(obs, "gemini-4-neon-xhigh")
         self.assertAlmostEqual(tool["quota"]["used_pct"], 20, places=3)
         self.assertEqual(tool["quota"]["bucket"], "gemini-5h,gemini-weekly")
         import agy_lanes
         self.assertFalse(agy_lanes.unknown_bucket("gemini-argon-wtu-weekly"))
-        self.assertFalse(agy_lanes.applicable_bucket("gemini-argon-wtu-weekly", "gemini-4-neon-medium"))
+        self.assertFalse(agy_lanes.applicable_bucket("gemini-argon-wtu-weekly", "gemini-4-neon-xhigh"))
         self.assertTrue(agy_lanes.unknown_bucket("gemini-new-pool"))
 
     def test_d131_other_family_and_unknown_window_cannot_open_a_lane(self):
         raw = self.agy_prose_raw()
         obs = self.parse("antigravity", raw)
         obs["quota_windows"] = [w for w in obs["quota_windows"] if "carbon" in w["bucket"]]
-        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-neon-medium"))
-        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-hydrogen-low"))
+        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-neon-xhigh"))
+        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-hydrogen-xhigh"))
         obs = self.parse("antigravity", raw)
         self.assertIsNone(self.m.agy_prose_tool(dict(obs, agy_model_slugs=[])))
         obs["quota_windows"].append({"bucket": "gemini-new-pool", "used_pct": None})
@@ -436,10 +436,10 @@ class RuntimeCollectionTests(unittest.TestCase):
 
     def test_agy_prose_tool_uses_the_family_bucket_and_the_usage_gate_fields(self):
         # D-126: Pro plans reported a separate family bucket (Argon then, Carbon since D-133); it is the usage.
-        tool = self.m.agy_prose_tool(self.parse("antigravity", self.agy_prose_raw(family=0.95, gemini=0.2)), "gemini-4-carbon-medium")
-        self.assertEqual(tool["id"], "agy:gemini-4-carbon-medium")
+        tool = self.m.agy_prose_tool(self.parse("antigravity", self.agy_prose_raw(family=0.95, gemini=0.2)), "gemini-4-carbon-high")
+        self.assertEqual(tool["id"], "agy:gemini-4-carbon-high")
         self.assertEqual((tool["surface"], tool["transport"], tool["tool_ref"]),
-                         ("antigravity", "agy-prose", "gemini-4-carbon-medium"))
+                         ("antigravity", "agy-prose", "gemini-4-carbon-high"))
         self.assertAlmostEqual(tool["quota"]["used_pct"], 80, places=3)
         self.assertEqual(tool["quota"]["bucket"], "gemini-5h,gemini-carbon-wtu-weekly,gemini-weekly")
         self.assertEqual(tool["billing"]["auth_method"], "google-account")
@@ -452,12 +452,12 @@ class RuntimeCollectionTests(unittest.TestCase):
         # The snapshot carries it for the planner.
         snap = self.m.snapshot([self.parse("antigravity", self.agy_prose_raw())], NOW,
                                {"models": [], "sources": {}})
-        self.assertEqual([t["id"] for t in snap["prose_tools"]], ["agy:gemini-4-carbon-medium", "agy:gemini-4-neon-medium"])
+        self.assertEqual([t["id"] for t in snap["prose_tools"]], ["agy:gemini-4-neon-xhigh"])
 
     def test_agy_prose_tool_needs_zero_token_usage_and_measured_windows(self):
         raw = self.agy_prose_raw()
         raw["command"]["data"]["groups"][-1]["buckets"][0]["remaining_fraction"] = None
-        unknown = self.m.agy_prose_tool(self.parse("antigravity", raw), "gemini-4-carbon-medium")
+        unknown = self.m.agy_prose_tool(self.parse("antigravity", raw), "gemini-4-carbon-high")
         self.assertIsNone(unknown["quota"]["used_pct"])  # The planner and the runner refuse None.
         for broken in ({"surface": "codex"}, {"state": "error"}, {"collection": {"zero_token_verified": None}},
                        {"profile_ref": None}, {"quota_windows": []}):
@@ -862,7 +862,7 @@ class ClaudeHostTests(unittest.TestCase):
         self.assertEqual(haiku["quality_tier"], 2)
 
 
-    def test_inclusion_facts_expire_and_fable_stays_out(self):
+    def test_inclusion_facts_expire_and_fable_is_gated_by_its_weekly_share(self):
         h = self.h
         self.included.stop()
         self.addCleanup(self.included.start)
@@ -873,9 +873,90 @@ class ClaudeHostTests(unittest.TestCase):
         stale = (datetime.fromisoformat(fact["checked_at"]) + timedelta(days=8)).isoformat()
         self.assertEqual(h.inclusion("claude-opus-5-5", "max", "max_20x", fresh)[0], True)
         self.assertIn("older than 7 days", h.inclusion("claude-opus-5-5", "max", "max_20x", stale)[1])
-        included, why = h.inclusion("claude-fable-5-2", "max", "max_20x", fresh)
-        self.assertFalse(included)
-        self.assertIn("weekly limit", why)
+        # D-143 facts (support.claude.com 15424964): Max and Ultra include Fable up to 50% of the weekly
+        # limit, in an attended session only; Sonnet draws the shared plan limits on every plan.
+        fable = h.INCLUDED_MODELS["claude-fable-5-2"]
+        fresh = (datetime.fromisoformat(fable["checked_at"]) + timedelta(days=1)).isoformat()
+        self.assertEqual(h.inclusion("claude-fable-5-2", "max", "max_20x", fresh, "cli", 20.0), (True, fable["source"]))
+        self.assertIn("weekly limit", h.inclusion("claude-fable-5-2", "max", "max_20x", fresh, "cli", 50.0)[1])
+        self.assertIn("unobserved", h.inclusion("claude-fable-5-2", "max", "max_20x", fresh, "cli", None)[1])
+        self.assertIn("attended", h.inclusion("claude-fable-5-2", "max", "max_20x", fresh, "orca", 20.0)[1])
+        self.assertIn("not listed", h.inclusion("claude-fable-5-2", "pro", "pro", fresh, "cli", 20.0)[1])
+        self.assertTrue(h.inclusion("claude-sonnet-5-5", "pro", "pro", fresh, "cli", 99.0)[0])
+        self.assertNotIn("claude-fable-5-2", h.NOT_INCLUDED)
+
+    def subagent_facts(self):
+        return mock.patch.dict(self.h.INCLUDED_MODELS, {
+            "claude-sonnet-5-5": {"plans": ["max"], "checked_at": "2026-09-23T10:00:00+00:00",
+                                  "source": "https://fixture.invalid/errors"},
+            "claude-fable-5-2": {"plans": ["max"], "checked_at": "2026-09-23T10:00:00+00:00",
+                                 "source": "https://fixture.invalid/fable", "weekly_share_pct": 50,
+                                 "entrypoints": ["cli", "claude-desktop"]}})
+
+    def subagent_registry(self):
+        registry = self.registry()
+        registry["models"].append(dict(registry["models"][0], id="claude-fable-5-2"))
+        return registry
+
+    def ranked_plan(self, candidates, task_type="CODE_SIMPLE", order=("claude-sonnet-5-5", "claude-opus-5-5")):
+        import orchestrate
+        policy = {"schema_version": 2, "version": "offline-subagent", "status": "active",
+                  "checked_at": NOW, "valid_until": "2026-09-30T00:00:00+00:00",
+                  "sources": {"owner": "https://fixture.invalid/ranking"},
+                  "profiles": {task_type: [{"model": m, "rank": r, "efforts": ["xhigh"], "basis": ["owner"]}
+                                           for r, m in enumerate(order)]}}
+        request = {"run_id": "subagent-fixture", "steps": [
+            {"id": "read", "kind": "llm", "task_type": task_type, "skills": [], "writes": False}]}
+        runtime = {"observed_at": NOW, "candidates": candidates, "host_ref": candidates[0]["host_ref"]}
+        return orchestrate.make_plan(request, {}, runtime, NOW, self.subagent_registry(), policy)
+
+    def test_d143_host_offers_other_claude_models_as_subagents(self):
+        with self.subagent_facts():
+            obs = self.observe(record=bridge(self.key, five=40, seven=20))
+            subs = {c["model"]: c for c in self.h.subagent_candidates(obs, self.subagent_registry())}
+            self.assertEqual(set(subs), {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"})
+            sonnet = subs["claude-sonnet-5-5"]
+            self.assertEqual((sonnet["id"], sonnet["transport"], sonnet["agent_model"], sonnet["requested_effort"],
+                              sonnet["effective_effort"]),
+                             ("claude:subagent:claude-sonnet-5-5", "host-subagent", "sonnet", "xhigh", None))
+            self.assertEqual(sonnet["host_ref"], obs["host_ref"])
+            self.assertEqual(sonnet["billing"]["account_ref"], self.h.candidate(obs, self.subagent_registry())["billing"]["account_ref"])
+            self.assertTrue(sonnet["billing"]["model_included"])
+            self.assertTrue(subs["claude-fable-5-2"]["billing"]["model_included"])
+            self.assertIn("sub-agents", sonnet["evidence"])
+            # The ranked subagent wins over the host's own model, with the Agent tool call in the handoff.
+            host = self.h.candidate(obs, self.subagent_registry())
+            plan = self.ranked_plan([host, *subs.values()])
+            node = plan["steps"][0]
+            self.assertEqual(plan["status"], "ready", node["errors"])
+            self.assertEqual((node["route"]["candidate_id"], node["route"]["transport"]),
+                             ("claude:subagent:claude-sonnet-5-5", "host-subagent"))
+            self.assertEqual(node["handoff"]["agent"], {"model": "sonnet", "effort": "xhigh"})
+            self.assertEqual(node["selection"]["rank"], 0)
+
+    def test_d143_fable_subagent_stops_at_half_the_weekly_limit(self):
+        with self.subagent_facts():
+            for seven, included in ((49.0, True), (50.0, False), (80.0, False)):
+                with self.subTest(seven_day=seven):
+                    obs = self.observe(record=bridge(self.key, five=10, seven=seven))
+                    fable = [c for c in self.h.subagent_candidates(obs, self.subagent_registry())
+                             if c["model"] == "claude-fable-5-2"][0]
+                    self.assertIs(fable["billing"]["model_included"], included)
+            obs = self.observe(record=bridge(self.key, five=10, seven=60))
+            plan = self.ranked_plan([self.h.candidate(obs, self.subagent_registry()),
+                                     *self.h.subagent_candidates(obs, self.subagent_registry())],
+                                    task_type="REASONING_ABSTRACT", order=("claude-fable-5-2", "claude-opus-5-5"))
+            node = plan["steps"][0]
+            self.assertEqual(plan["status"], "ready", node["errors"])
+            self.assertEqual(node["route"]["model"], "claude-opus-5-5")
+            self.assertEqual(node["selection"]["rank"], 1)
+            self.assertIn("MODEL_INCLUSION_UNVERIFIED", str(node["rejected_candidates"]))
+            # An Orca chat tab (SDK) never runs Fable, even under the share.
+            orca = self.observe(env=host_env(CLAUDE_CODE_ENTRYPOINT="orca"), lines=[turn(entrypoint="orca")],
+                                record=bridge(self.key, five=10, seven=10))
+            fable = [c for c in self.h.subagent_candidates(orca, self.subagent_registry())
+                     if c["model"] == "claude-fable-5-2"][0]
+            self.assertFalse(fable["billing"]["model_included"])
 
 
 if __name__ == "__main__":

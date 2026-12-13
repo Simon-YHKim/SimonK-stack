@@ -26,7 +26,9 @@ MODEL = orchestrate.AGY_PROSE_MODEL
 TIMEOUT_SECONDS = 600
 # D-140: Carbon at high effort thinks long. A 29 KB review brief took 612 s of agy time (45,847
 # thinking tokens, 2026-12-06), so 600 s failed every 20-32 KB review. Other lanes keep 600 s.
-PRINT_TIMEOUT_SECONDS = {agy_lanes.CARBON + "-high": 1800}
+# D-140: Carbon high needed 612 s on a 29 KB review. D-143 adds the xhigh lanes on the same long limit.
+PRINT_TIMEOUT_SECONDS = dict.fromkeys((agy_lanes.CARBON + "-high", agy_lanes.NEON + "-xhigh",
+                                       agy_lanes.HYDROGEN + "-xhigh"), 1800)
 WALL_MARGIN_SECONDS = 60
 MAX_BRIEF_BYTES = 65536
 MAX_OUTPUT_BYTES = 4 * 1024 * 1024

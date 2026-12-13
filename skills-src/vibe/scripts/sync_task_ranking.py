@@ -24,7 +24,8 @@ SKILL = os.path.join(os.path.dirname(_HERE), "SKILL.md")
 POLICY = orchestrate.TASK_FIT_PATH
 BEGIN = "<!-- TASK-RANKING:BEGIN"
 END = "<!-- TASK-RANKING:END -->"
-TOOL_LABELS = {"agy-prose": "agy prose", "gemini-4-neon-medium": "Neon @medium via agy",
+TOOL_LABELS = {"agy-prose": "agy prose", "gemini-4-neon-xhigh": "Neon @xhigh via agy",
+               "gemini-4-neon-medium": "Neon @medium via agy",
                "gemini-4-carbon-medium": "Carbon @medium via agy", "codex-image": "Codex `image_gen`",
                "host-image": "host image adapter", "bot": "Grok Bot (vibe-bot)",
                "playwright": "local Playwright headless", "claude-in-chrome": "local Claude in Chrome",
@@ -43,8 +44,8 @@ def render(policy, policy_bytes):
     sha = hashlib.sha256(policy_bytes).hexdigest()[:12]
     lines = [BEGIN + " generated from references/task-fit-policy.json sha256 " + sha
              + " by scripts/sync_task_ranking.py; edit the JSON, not this table -->",
-             "| Task type | Default order (first = rank 1) | Every ranked route blocked |",
-             "| --- | --- | --- |"]
+             "| Task type | Default order (first = rank 1) | Every ranked route blocked | Read first |",
+             "| --- | --- | --- | --- |"]
     fallbacks = policy.get("fallback_task_types", {})
     for name, contract in orchestrate.TASK_TYPE_MAP.items():
         entries = sorted(policy["profiles"].get(name, []), key=lambda entry: entry["rank"])
@@ -52,12 +53,13 @@ def render(policy, policy_bytes):
             groups = itertools.groupby(entries, key=lambda entry: entry["rank"])
             order = " → ".join(" = ".join(label(entry) for entry in group) for _, group in groups)
             blocked = ("replan as `" + fallbacks[name] + "`" if name in fallbacks
-                       else "wait for the Bot or Simon" if contract["kind"] == "gui" else "situational")
+                       else "ask Simon" if contract["kind"] == "gui" else "situational")
         elif contract["kind"] == "gui":
             order, blocked = "vibe-bot (Grok Bot) only", "fixed route"
         else:
             order, blocked = "not ranked", "situational"
-        lines.append("| `" + name + "` | " + order + " | " + blocked + " |")
+        hints = ", ".join("`" + n + "`" for n in policy.get("skill_hints", {}).get(name, [])) or "—"
+        lines.append("| `" + name + "` | " + order + " | " + blocked + " | " + hints + " |")
     lines.append("Valid " + policy["checked_at"] + " to " + policy["valid_until"] + " (`" + policy["version"]
                  + "`); outside that window every type is situational.")
     lines.append(END)

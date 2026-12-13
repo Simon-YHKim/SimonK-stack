@@ -1,32 +1,13 @@
 {
   "schema_version": 2,
-  "version": "2026-12-13-rank.1",
+  "version": "2026-12-13-rank.2",
   "status": "active",
-  "checked_at": "2026-12-13T11:14:40+09:00",
-  "valid_until": "2026-12-20T11:14:40+09:00",
+  "checked_at": "2026-12-13T14:03:49+09:00",
+  "valid_until": "2026-12-20T14:03:49+09:00",
   "notes": [
-    "2026-12-13 D-142(rank.1, Simon 지시 \"vibe 스킬 관련 해서, gpt 업데이트 가 있어. 확인하고 배정하자.\" · 35.8 1단): OpenAI 가 12-11 낸 GPT-6.3 Astra 가 gpt-6.2-astra 의 8개 행(PLAN_ARCHITECTURE·REASONING_ABSTRACT·CODE_COMPLEX·RESEARCH·AGENTIC·DESIGN_UI·VISION·CODE_REVIEW_FINAL, 모두 rank 0 @xhigh)을 그대로 이어받는다. Sol 행은 그대로다(6.3 Sol 없음). 같은 과제 셋(블라인드 리뷰 결함 6개·SemVer 숨은 시험 73개·라인 밸런싱 최소 작업장)을 codex exec read-only xhigh 로 두 모델에 보냈다: 품질 같음(6/6·73/73·정답 6), 6.3 이 시간 25%·출력 토큰 30% 적음, 셸 명령 0. 공개 근거: OpenAI 의 Terminal-Bench 4.1 67.3%(Opus·Fable 65.8%), API 단가는 6.2 와 같고 OpenAI 는 ChatGPT Plus·Pro·Business 의 6.3 Astra 사용 한도를 6.2 Astra 의 3배로 늘렸다. 환각률(AA-Omniscience 64%, 6.2 59%)이 높다는 보도가 있어 GPT 산출물 수용 규칙은 그대로 둔다. checked_at 을 같은 날 레지스트리 재확인 첫 응답 11:14:40 으로 옮기고 창 끝을 7일 뒤인 2026-12-20 11:14:40 KST(레지스트리 사실 기한과 같음)로 둔다.",
-    "2026-12-06 D-141(rank.1, Simon 지시 \"바이브 스킬의 모델 사용을 한번더 검토해줘. 벤더별로 사용량이 비슷하게 사용될수 있도록. 밸런쓰 맞춰서 쓸수 있게 조정해줘.\" · 35.8 1단): 같은 순위 안에서 계획기는 먼저 포함 사용량이 가장 적은 후보와 10%p 안에 있는 후보만 남기고(BALANCE_TOLERANCE_PCT), 그 안에서 scale 순서(small=현재 세션, large=워커)와 일반 점수로 고른다. 일반 점수 경로(situational)도 가장 싼 경로들 안에서 같은 규칙을 먼저 쓴다. 예전에는 scale 순서만 봐서 small 단계의 동점이 모두 현재 세션으로 갔다. 같은 날 12:03 KST 읽기 전용 수집에서 Claude 호스트 35%, Codex 10%, Gemini 주간 13%·5시간 53%였다(Grok 은 rpc-error). 균형은 같은 순위 안에서만 작동하므로 실제 경로가 있는 행만 0순위를 넓혔다: AGENTIC·CODE_REVIEW_FINAL 의 claude-fable-5-2(1→0)·claude-opus-5-5(2→0), REASONING_ABSTRACT 의 claude-opus-5-5(1→0). 오늘 수집한 후보(Claude 호스트 · agy 자문 3개)로 계획을 돌려 이 셋에서 호스트가 0순위로 잡히는 것을 확인했다. RESEARCH 는 그대로다: Claude 호스트가 research 능력을 주장하지 않아 CAPABILITY_MISMATCH 다. DESIGN_UI 에 넣으려던 gemini-4-neon 은 뺐다: agy 자문 레인이 DESIGN_UI 를 받지 않고 vision 능력도 없다(PR #226 Codex 리뷰). Gemini 행은 그 작업을 받는 agy 자문 레인이 있어야 한다(시험이 막는다). Gemini 는 agy-brief(읽기 전용, writes=false, 스킬 없음)라 RESEARCH·AGENTIC·VISION·DESIGN_UI 와 쓰기 단계에는 없다. CODE_SIMPLE 은 D-106(Sonnet 먼저) 지시라 그대로다. Grok 은 중앙 계획기에 검증된 후보가 없어(모델 목록은 메타데이터뿐) 표에 넣지 않았다. 85% 상한·리뷰 벤더·품질 하한 게이트는 그대로다. checked_at·valid_until 은 공개 사실 재확인이 아니라 그대로 둔다.",
-    "2026-12-05 D-137(rank.1): 순위는 그대로다. rank.2 창이 12-05 12:22:07 에 끝나 모든 작업이 situational 이었다. 같은 날 레지스트리 2026-12-05.1 이 경로가 있는 모델 10개의 공개 사실을 다시 확인해(첫 요청 22:42:24 KST, 바뀐 사실은 Carbon 정가 전환·Neon·GPT-6.2 가격 채움·Opus 캐시 쓰기 note 뿐) checked_at 을 22:42:24 로 옮기고 창 끝을 7일 뒤인 2026-12-12 22:42:24 KST(레지스트리 사실 만료와 같다)로 늘렸다. 가격은 직접 API 단가라 구독 경로의 순위를 바꾸지 않는다. Argon 은 이미 표에 없다.",
-    "2026-11-28 D-134(rank.2): 순위는 그대로다. 같은 날 레지스트리 2026-11-28.2 가 경로가 있는 모델 10개의 공개 사실을 다시 확인해(첫 요청 12:22:07 KST, 바뀐 사실은 grok-4.7 별칭과 Hydrogen 요금제 문구뿐) checked_at 을 그 첫 요청 12:22:07 로 옮기고 창 끝을 12-01 00:00 에서 7일 뒤인 2026-12-05 12:22:07 KST(레지스트리 사실 만료와 같다)로 늘렸다. Carbon 평가·커뮤니티 근거(08:49~09:4x)는 rank.1 그대로다.",
-    "2026-11-28 D-133(Simon 지시 \"새 모델을 평가한 뒤에 스킬에 반영, 깃허브 반영, 이 컴퓨터 설치\" · 35.8 1단): Antigravity 모델 표(antigravity.google/docs/models, 2026-11-28 읽음)가 Gemini 4 Argon·3.8 Flash·GPT-OSS-120b·Claude 4.6 의 2026-11-30 제거를 알린다. 그래서 gemini-4-argon 자리 넷(PLAN_ARCHITECTURE rank 1, REASONING_ABSTRACT·CODE_REVIEW_FINAL rank 0, KOREAN_PROSE 도구 rank 1)을 gemini-4-carbon 으로 옮겼다. 근거: 이 계정 agy 1.5.18 목록에 gemini-4-carbon-low/medium/high 가 있고 /usage(0턴·0토큰)에서 Carbon 이 Neon·Argon·Hydrogen 과 같은 Gemini 공용 주간·5시간 창에 묶인다. 같은 과제 6개(정답 기계 채점: 라인 밸런싱·조합 세기·명세 모순 4·Python 결함 4·TypeScript 결함 3·한국어 공지 사실 13)를 Carbon high(한국어는 medium)·Argon high·Neon high(한국어 medium)로 같은 agy --print argv 로 보냈다: 셋 다 27/27. Carbon 은 총 1143초·출력 95,357 토큰으로 Argon(511초·40,720)·Neon(492초·52,885)보다 느리고 무겁다. 18회 전송에 Gemini 주간 사용량 17.8% → 24.3%. 공개 근거: AA 지수 Neon xhigh 62·Carbon high 60·Argon 51, Arena 텍스트 Carbon 1위(11-22), 커뮤니티는 Carbon 을 설계·코드 리뷰·연구 질문에 높게, 속도·과잉 검증·범위 이탈에 낮게 평가한다. Google 도 Orchestrator 의 기본 planner 를 Carbon high 로 둔다. 구현·UI·한국어 1순위는 바꾸지 않았다(Neon). 창 끝은 레지스트리 재확인 기한과 같은 12-01 00:00 그대로다.",
-    "D-131 (2026-11-24): Sol과 Astra의 독립 단계를 병렬로 배정한다. Gemini는 해당 모델 사용량을 확인한 agy로 읽기 전용 의견과 초안을 작성한다. 다른 벤더 검토 또는 시험 근거를 남긴다. 가격 재검토 전까지 유효하다.",
-    "D-127(2026-11-16, Simon 지시): 이 표가 /vibe 의 기본 배정이다. 계획기는 모든 게이트(D-74 사용량 85% · 과금 · 품질 하한 · 소유자 고정 · 리뷰 벤더) 를 통과한 후보 중 순위가 가장 높은 것을 고르고 selection.mode=ranked 를 남긴다. 표에 없는 작업 유형 · 표 만료 · 순위 후보가 전부 막힘이면 selection.mode=situational 이고 예전 점수(비용 → 쿼터 압박 → resource_rank)로 고른 뒤 호스트가 판단한다.",
-    "같은 순위 안에서는 사용량이 가장 적은 후보와 10%p 안의 후보만 남긴 뒤(D-141) 단계의 scale 이 small(기본)이면 현재 세션, large 면 워커(orca → cli)를 먼저 본다. 순위가 쿼터 압박(80% 초과)보다 먼저다 — 85% 상한은 게이트가 막는다.",
-    "D-128(2026-11-16, Simon 지시 \"코딩하는 놈한테는 simple is the best\"): CODE_CLEANUP(동작 보존 정리 · 스파게티 코드 · 파일 구조)은 코딩이라 D-106 코딩 순서를 그대로 따른다. 코딩 단계의 원칙 문구는 계획기 TASK_PRINCIPLES 가 정본이다.",
-    "D-129(2026-11-16, Simon 지시 \"grok bot 사용 여건이 안될경우 진행하려는 거야\"): COMPUTER_USE 는 Grok Bot(vibe-bot) 1순위(D-93 그대로). Bot 후보가 게이트에서 전부 막힐 때만 호스트의 로컬 도구를 Playwright headless → Claude in Chrome → Computer Use 순서로 본다. 로그인·결제 동작은 로컬로 하지 않는다.",
-    "basis 는 결정 번호(D-n) 또는 sources 키다. 순위 근거: 결정 D-28·D-101·D-103·D-106·D-107·D-121·D-125·D-126, 새 배치(REASONING_ABSTRACT 의 fable 1위 · PLAN_ARCHITECTURE 의 fable 3위)는 2026-11-16 모델 강점 보고서(AA Intelligence Index v5.0.1 1위 · AA-Omniscience 1위)다.",
-    "아래는 shadow-only 시절(2026-11-16-shadow.1 까지)의 기록이다. 순위는 위 D-127 표가 정본이다.",
-    "Public task fit is a hypothesis, not proof of host behavior or subscription inclusion.",
-    "No entry changes dispatch; paired same-task Claude/Codex evaluation gates activation.",
-    "Image generation is excluded: VISION means image understanding, not creation.",
-    "For complex coding, Opus 5.5 medium is an evidence-backed shadow hypothesis: Anthropic reports a FrontierCode result at default medium, and Artificial Analysis places medium on its effort/cost frontier. This is not host-specific proof.",
-    "2026-10-21 재확인(21:34 KST): task-fit 출처 11개를 모델 호출 없이 다시 읽었다(전부 HTTP 200). 인용한 주장(Opus 5.5 기본 medium 의 FrontierCode 결과, AA 의 medium 프런티어, AA 지수에서 GPT-6.1 Sol 이 Astra 보다 1점 아래)과 D-90 이 든 AA 의 Sonnet 5.5 근거(프런티어 밖, Terminal-Bench 4.0 64%)는 원문 그대로다. AA 는 Sonnet 5.5 재측정을 아직 올리지 않았다(글의 캐시 읽기 가격도 인하 전 $0.2). Sonnet 5.5 의 현재 순위는 D-103·D-106 지시이고 측정이 아니다. 순위·effort 는 바꾸지 않았다.",
-    "D-90(2026-10-05, 4벤더 quick 토론 FINAL 4/4, 심판 확신도 76): claude-sonnet-5-5 를 네 프로필에서 모두 뺐었다. Artificial Analysis(독립 측정)는 Sonnet 5.5 가 모든 effort 에서 지능 대비 작업당 비용 Pareto 프런티어 밖이고, low·medium·high 가 GPT-6 Sol high·xhigh·max 보다 적은 토큰으로 낮은 성능이라고 적는다. 구독 환경에서는 작업당 토큰이 실제 비용(쿼터)이다. 이 제외는 PLAN_ARCHITECTURE·CODE_COMPLEX·WRITING 세 프로필에 그대로 남는다. 재진입 조건: Artificial Analysis 가 공개판을 재측정해 해당 effort 가 더 적은 토큰으로 프런티어에 오르고, 같은 작업 짝 평가에서 필요한 품질을 충족하면서 그때 쓸 수 있는 대체 모델보다 쿼터 효율이 좋을 때만, 그 프로필에만 되돌린다. 먼저 볼 자리는 CODE_COMPLEX high 다(AA Terminal-Bench 4.0 64%, Opus 5.5·Astra 60%). 옛 claude-sonnet-5 A 클래스 폴백 레인(D-28)은 이 정책 밖이라 그대로다. D-90 이 정한 CODE_SIMPLE 순위(0순위 gpt-6.1-sol·gpt-6-sol, 2순위 claude-opus-5-5 medium)와 WRITING 의 GPT 행은 D-101 로 바뀌었다(다음 노트).",
-    "D-101(2026-10-12, Simon 지시, 토론 없음, 2026-10-12-shadow.2): 지시 원문은 \"gpt 6.1 sol은 너무 느려서 빼기로 결정. 기획단계 gpt astra xhigh와 opus 5.5. 단순작업 sonet 5.5\" 와 \"gpt 쪽은 astra 말고는 쓰지마. gpt 를 넣어야한다면 astra xhigh.\" 다. 그래서 GPT 쪽 행은 gpt-6-astra 의 xhigh 만 남겼고, gpt-6.1-sol·gpt-6-sol·gpt-6-luna 행을 네 프로필에서 모두 뺐다. 결함이나 새 측정 때문이 아니라 소유자 지시다. PLAN_ARCHITECTURE 는 0순위 claude-opus-5-5(high·xhigh)와 gpt-6-astra(xhigh), CODE_COMPLEX 는 claude-opus-5-5 medium 0순위·high/xhigh 1순위와 gpt-6-astra xhigh 0순위, WRITING 은 claude-opus-5-5(medium·high) 0순위뿐이다. CODE_SIMPLE 은 0순위 claude-haiku-5-5(low·medium), 1순위 claude-sonnet-5-5(medium), 2순위 claude-opus-5-5(medium)이고 GPT 행이 없다. Sonnet 5.5 가 CODE_SIMPLE 1순위로 돌아온 것은 이 지시 때문이지 D-90 재진입 조건이 충족돼서가 아니다: Artificial Analysis 는 2026-10-12 11:48 KST 기준으로 재측정을 올리지 않았고, 이 행의 출처 aa_sonnet 은 여전히 Sonnet 5.5 가 비용 프런티어 밖이라고 적는다. Haiku 5.5 를 Sonnet 5.5 앞에 둔 것은 오케스트레이터의 권고이고 Simon 이 반대하지 않았다. Haiku 5.5 의 근거는 Anthropic 발표문과 모델 개요(2026-10-12 13:01 KST 에 읽음, 이 정책의 checked_at 보다 늦다)와 D-99 canary(정답이 정해진 작은 A 과제 3개, effort low)뿐이고 Artificial Analysis 측정은 인용하지 않았다. gpt-6-astra 의 high 를 뺀 근거도 측정이 아니라 지시다. 쓰지 않게 된 출처 키(openai_sol·openai_sol61·openai_luna·aa_sol61)는 기록으로 남긴다(검증기는 쓰지 않는 키를 허용한다). 이 정책은 여전히 shadow-only 이고 디스패치를 바꾸지 않는다.",
-    "D-103(2026-10-18, Simon 지시, 토론 없음, 2026-10-18-shadow.3): 지시 원문은 \"sonnet은 사용하는걸로 설정하자\" 다. D-90 의 재진입 조건(Artificial Analysis 공개판 재측정)을 소유자 지시가 대신한다. 2026-10-18 09:43 KST 에도 AA 는 재측정을 올리지 않았다('we will be re-running relevant evaluations soon' 그대로, 9-28 출시 전 측정 지수 56·max 약 193k 토큰). 그래서 claude-sonnet-5-5 를 D-90 이 빼 둔 두 프로필에 되돌린다: CODE_COMPLEX high 1순위(D-90 이 재진입 첫 자리로 적은 곳, AA Terminal-Bench 4.0 64%), WRITING medium 1순위. 0순위는 그대로 claude-opus-5-5 다. PLAN_ARCHITECTURE 에는 넣지 않는다: D-101 지시가 기획을 gpt-6-astra xhigh 와 claude-opus-5-5 로 정했다. 같은 지시로 실제 코딩 레인(routing.py PROCESS_LANES coding)도 opus → sonnet → fable 이 됐다. 출처 aa_sonnet 은 여전히 Sonnet 5.5 가 비용 프런티어 밖이라고 적는다 — 이 복귀는 측정이 아니라 소유자 지시다. 2026-10-18 재확인(출처 11개 포함 36개, 첫 요청 09:19:19 KST)에서 위 D-90 노트의 한 구절이 원문과 방향이 반대인 것을 찾았다: 'low·medium·high 가 GPT-6 Sol high·xhigh·max 보다 적은 토큰으로 낮은 성능'이 아니라, 원문은 Sol 이 더 적은 출력 토큰으로 더 높은 성능을 낸다고 적는다. D-90 의 결론(Sonnet 5.5 는 비용 프런티어 밖)은 원문과 같다. 노트 원문은 기록으로 두고 여기서 바로잡는다.",
-    "D-106(2026-10-18, Simon 지시, 토론 없음, 2026-10-18-shadow.4): 지시 원문은 \"sonnet5.5는 간단한 코딩에 써야 하는거 아니야? 복잡한 코딩은 opus5.5 xhigh가 해야지.\" 다. 위 D-103 노트가 Sonnet 5.5 를 CODE_COMPLEX high 1순위에 넣은 것은 오케스트레이터가 정한 자리였고, 이 지시가 바로잡는다. CODE_COMPLEX 는 claude-opus-5-5 xhigh 0순위 하나이고 gpt-6-astra xhigh 는 1순위로 내린다. CODE_SIMPLE 은 claude-sonnet-5-5 medium 0순위, claude-opus-5-5 medium 1순위다. claude-haiku-5-5 는 CODE_SIMPLE 에서 뺐다: 실제 코딩 레인(routing.py PROCESS_LANES coding = opus → fable → sonnet)에 haiku 가 없어 이 행은 계획에 이를 수 없었다. haiku 의 A 클래스 1순위(기계적 작업)는 그대로다. WRITING 의 Sonnet medium 1순위는 지시 밖이라 그대로 둔다. 실제 경로에서는 코딩 공정의 opus 기본 effort 가 xhigh 이고(routing.PROCESS_EFFORTS), 중앙 계획기는 CODE_COMPLEX 단계의 opus 를 xhigh 로만 받는다(cli·orca 전송, 호스트 세션은 제외). 이 정책은 여전히 shadow-only 다.",
-    "2026-11-16 재확인(00:23:53 KST, 허브 D-125): task-fit 출처 11개를 모델 호출 없이 다시 읽었다. 10개는 HTTP 200, openai.com/index/gpt-6-astra 는 403(10-21 에는 200)이라 그 출처의 주장은 이번에 다시 보지 못했다 — 같은 내용을 담은 developers.openai.com 모델 페이지(gpt-6-astra: \"Our most capable model for the most demanding work\")는 200 이다. 10-21 노트가 인용한 주장 중 이번에 원문과 다시 대조한 것은 AA 의 GPT-6.1 Sol 이 Astra 보다 1점 아래라는 것 하나이고 그대로다. Opus 5.5 기본 medium 의 FrontierCode 결과 · AA 의 medium 프런티어 · AA 의 Sonnet 5.5 근거(Terminal-Bench 4.0 64%)는 페이지가 열리는 것만 확인했고 문장 대조는 하지 않았다(AA Sonnet 글의 캐시 읽기 가격은 여전히 인하 전 $0.2). 순위는 하나도 바꾸지 않았다: 새 모델(Claude Fable 5.2 · GPT-6.1 Terra · Gemini 4 Hydrogen/Carbon)은 이 shadow 정책에 넣지 않았다 — Fable 은 계정별 포함 한도가 달라 같은 과제 비교 전에는 넣지 않던 10-18 판단 그대로이고, Terra 는 D-101 로 GPT 쪽이 Astra 만이며, Gemini 는 /vibe 실행 레인이 없다(D-105). 레인 배치는 routing.py(D-125)가 정본이다."
+    "D-143(2026-12-13, Simon 지시 — /vibe 순위표 편집기 변경안): 이 표는 Simon 이 고른 순위다. /vibe 는 오케스트레이션 구조다. 호스트 세션이 작업을 단계로 나눠 계획하고, 각 단계를 이 표의 순위대로 벤더 실행기(Codex CLI·agy·Claude 호스트)에 보내고, 결과를 모아 검증한다.",
+    "어떤 모델을 실제로 쓸지는 이 표가 정하지 않는다. 계획기가 실행할 때 읽은 실제 포함 사용량(D-74: 85% 이상이거나 한도 도달이면 제외)과 실측 능력으로 정하고, 건너뛴 순위와 그 이유를 계획의 selection.skipped 에 남긴다. 같은 순위 안에서는 덜 쓴 벤더를 먼저 고른다(D-141).",
+    "effort 가 없는 항목은 effort 를 가리지 않는다. 표의 basis 는 결정 번호(D-n) 또는 sources 키다. 이전 순위표의 근거와 경과는 허브 DECISIONS.md D-127~D-142 에 있다."
   ],
   "sources": {
     "oa_selection": "https://developers.openai.com/api/docs/guides/model-selection",
@@ -60,115 +41,122 @@
   },
   "profiles": {
     "PLAN_ARCHITECTURE": [
-      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-131", "D-142", "openai_astra63"], "efforts": ["xhigh"]},
-      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-131"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-101", "anthropic_opus", "aa_leaderboard"]},
-      {"model": "gemini-4-carbon", "rank": 1, "basis": ["D-133", "antigravity_models", "google_carbon"]},
-      {"model": "claude-fable-5-2", "rank": 2, "basis": ["D-125", "anthropic_fable", "aa_leaderboard"]}
+      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-143", "openai_astra63"], "efforts": ["xhigh"]},
+      {"model": "claude-fable-5-2", "rank": 0, "basis": ["D-143", "anthropic_fable"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-carbon", "rank": 0, "basis": ["D-143", "google_carbon", "antigravity_models"], "efforts": ["high"]},
+      {"model": "gpt-6.2-sol", "rank": 1, "basis": ["D-143"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-5", "rank": 1, "basis": ["D-143", "anthropic_opus"]},
+      {"model": "gemini-4-neon", "rank": 1, "basis": ["D-143", "google_neon", "antigravity_models"], "efforts": ["xhigh"]}
     ],
     "REASONING_ABSTRACT": [
-      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-131", "D-142", "openai_astra63"], "efforts": ["xhigh"]},
-      {"model": "gemini-4-carbon", "rank": 0, "basis": ["D-133", "antigravity_models", "aa_carbon", "community_carbon"]},
-      {"model": "claude-fable-5-2", "rank": 0, "basis": ["anthropic_fable", "aa_leaderboard", "aa_omniscience"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-141", "anthropic_opus", "aa_leaderboard"]}
+      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-143", "openai_astra63"], "efforts": ["xhigh"]},
+      {"model": "claude-fable-5-2", "rank": 0, "basis": ["D-143", "anthropic_fable"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-carbon", "rank": 0, "basis": ["D-143", "google_carbon", "antigravity_models"], "efforts": ["high"]},
+      {"model": "gpt-6.2-sol", "rank": 1, "basis": ["D-143"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-5", "rank": 1, "basis": ["D-143", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "claude-sonnet-5-5", "rank": 1, "basis": ["D-143", "anthropic_sonnet"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-neon", "rank": 1, "basis": ["D-143", "google_neon", "antigravity_models"], "efforts": ["xhigh"]}
     ],
     "CODE_COMPLEX": [
-      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-131", "D-142", "openai_astra63"], "efforts": ["xhigh"]},
-      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-131"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-106", "anthropic_opus"]},
-      {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-106", "D-125"]},
-      {"model": "claude-sonnet-5-5", "rank": 2, "basis": ["D-106"]}
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-143", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "gpt-6.2-sol", "rank": 1, "basis": ["D-143"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-neon", "rank": 1, "basis": ["D-143", "google_neon", "antigravity_models"], "efforts": ["xhigh"]}
     ],
     "CODE_NEW": [
-      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-131"]},
-      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-131"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-106", "anthropic_opus"]},
-      {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-106", "D-125"]},
-      {"model": "claude-sonnet-5-5", "rank": 2, "basis": ["D-106"]}
+      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-143"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-143", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-143", "google_neon", "antigravity_models"], "efforts": ["xhigh"]}
     ],
     "CODE_FIX": [
-      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-131"]},
-      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-131"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-106", "anthropic_opus"]},
-      {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-106", "D-125"]},
-      {"model": "claude-sonnet-5-5", "rank": 2, "basis": ["D-106"]}
+      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-143"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-143", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-143", "google_neon", "antigravity_models"], "efforts": ["xhigh"]}
     ],
     "CODE_CLEANUP": [
-      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-131"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-106", "D-128", "anthropic_opus"]},
-      {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-106", "D-125"]},
-      {"model": "claude-sonnet-5-5", "rank": 2, "basis": ["D-106"]}
+      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-143"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-143", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-143", "google_neon", "antigravity_models"], "efforts": ["xhigh"]}
     ],
     "CODE_SIMPLE": [
-      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-131"]},
-      {"model": "claude-sonnet-5-5", "rank": 0, "basis": ["D-106", "anthropic_sonnet"]},
-      {"model": "claude-opus-5-5", "rank": 1, "basis": ["D-106"]}
+      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-143"], "efforts": ["xhigh"]},
+      {"model": "claude-sonnet-5-5", "rank": 0, "basis": ["D-143", "anthropic_sonnet"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-hydrogen", "rank": 1, "basis": ["D-143", "antigravity_models"], "efforts": ["xhigh"]}
     ],
     "CODE_REVIEW": [
-      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-131"]},
-      {"model": "gemini-4-hydrogen", "rank": 0, "basis": ["D-131"]},
-      {"model": "gemini-4-neon", "rank": 1, "basis": ["D-131"]},
-      {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-28", "D-125"]},
-      {"model": "claude-opus-5-5", "rank": 2, "basis": ["D-28"]}
+      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-143"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-143", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-143", "google_neon", "antigravity_models"], "efforts": ["xhigh"]}
     ],
     "RESEARCH": [
-      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-131", "D-142", "openai_astra63"], "efforts": ["xhigh"]},
-      {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-28", "D-125"]},
-      {"model": "claude-opus-5-5", "rank": 2, "basis": ["D-28"]}
+      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-143", "openai_astra63"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-143", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-143", "google_neon", "antigravity_models"], "efforts": ["xhigh"]}
     ],
     "AGENTIC": [
-      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-131", "D-142", "openai_astra63"], "efforts": ["xhigh"]},
-      {"model": "claude-fable-5-2", "rank": 0, "basis": ["D-28", "D-125", "D-141"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-28", "D-141"]}
+      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-143"]},
+      {"model": "claude-opus-5-5", "rank": 1, "basis": ["D-143", "anthropic_opus"]}
     ],
     "WRITING": [
-      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-131"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-103", "arena_creative"]},
-      {"model": "claude-sonnet-5-5", "rank": 1, "basis": ["D-103"]}
+      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-143", "google_neon", "antigravity_models"], "efforts": ["xhigh"]},
+      {"model": "gpt-6.3-astra", "rank": 1, "basis": ["D-143", "openai_astra63"], "efforts": ["xhigh"]}
     ],
     "KOREAN_DOC": [
-      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-131"]},
-      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-131"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-107"]},
-      {"model": "claude-sonnet-5-5", "rank": 1, "basis": ["D-107"]}
+      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-143"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-143", "anthropic_opus"], "efforts": ["xhigh"]}
     ],
     "KOREAN_PROSE": [
-      {"tool": "gemini-4-neon-medium", "rank": 0, "basis": ["D-131"]},
-      {"tool": "gemini-4-carbon-medium", "rank": 1, "basis": ["D-133", "antigravity_models"]}
+      {"tool": "gemini-4-neon-xhigh", "rank": 0, "basis": ["D-143", "google_neon", "antigravity_models"]}
     ],
     "BULK_LIGHT": [
-      {"model": "gemini-4-hydrogen", "rank": 0, "basis": ["D-131"]},
-      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-131"]},
-      {"model": "claude-haiku-5-5", "rank": 0, "basis": ["D-101", "anthropic_haiku"]},
-      {"model": "claude-sonnet-5-5", "rank": 1, "basis": ["D-101"]},
-      {"model": "claude-opus-5-5", "rank": 2, "basis": ["D-101"]}
+      {"model": "claude-sonnet-5-5", "rank": 0, "basis": ["D-143", "anthropic_sonnet"], "efforts": ["xhigh"]},
+      {"model": "gpt-6.2-sol", "rank": 1, "basis": ["D-143"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-hydrogen", "rank": 1, "basis": ["D-143", "antigravity_models"], "efforts": ["xhigh"]}
     ],
     "DESIGN_UI": [
-      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-131", "D-142", "openai_astra63"], "efforts": ["xhigh"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-28", "arena_vision"]}
+      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-143", "openai_astra63"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-143", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-carbon", "rank": 0, "basis": ["D-143", "google_carbon", "antigravity_models"], "efforts": ["high"]}
     ],
     "VISION": [
-      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-131", "D-142", "openai_astra63"], "efforts": ["xhigh"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-28", "arena_vision"]}
+      {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-143"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-143", "anthropic_opus"]},
+      {"model": "gemini-4-neon", "rank": 0, "basis": ["D-143", "google_neon", "antigravity_models"], "efforts": ["xhigh"]},
+      {"model": "gpt-6.3-astra", "rank": 1, "basis": ["D-143", "openai_astra63"], "efforts": ["xhigh"]}
     ],
     "COMPUTER_USE": [
-      {"tool": "bot", "rank": 0, "basis": ["D-93", "D-129"]},
-      {"tool": "playwright", "rank": 1, "basis": ["D-129"]},
-      {"tool": "claude-in-chrome", "rank": 2, "basis": ["D-129"]},
-      {"tool": "computer-use", "rank": 3, "basis": ["D-129"]}
+      {"tool": "playwright", "rank": 0, "basis": ["D-143", "D-129"]},
+      {"tool": "computer-use", "rank": 1, "basis": ["D-143", "D-129"]}
     ],
     "IMAGE_GENERATION": [
       {"tool": "codex-image", "rank": 0, "basis": ["D-121"]},
       {"tool": "host-image", "rank": 1, "basis": ["D-32"]}
     ],
     "CODE_REVIEW_FINAL": [
-      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-131", "D-142", "openai_astra63"], "efforts": ["xhigh"]},
-      {"model": "gemini-4-carbon", "rank": 0, "basis": ["D-133", "antigravity_models", "aa_carbon", "community_carbon"]},
-      {"model": "claude-fable-5-2", "rank": 0, "basis": ["D-28", "D-125", "D-141"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-28", "D-141"]}
+      {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-143", "openai_astra63"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-143", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "claude-fable-5-2", "rank": 0, "basis": ["D-143", "anthropic_fable"], "efforts": ["xhigh"]},
+      {"model": "gemini-4-carbon", "rank": 0, "basis": ["D-143", "google_carbon", "antigravity_models"], "efforts": ["high"]}
     ]
   },
   "fallback_task_types": {
     "KOREAN_PROSE": "KOREAN_DOC"
+  },
+  "skill_hints": {
+    "PLAN_ARCHITECTURE": ["plan-eng-review", "autoplan"],
+    "CODE_COMPLEX": ["karpathy-guidelines", "simon-tdd"],
+    "CODE_SIMPLE": ["karpathy-guidelines"],
+    "CODE_NEW": ["karpathy-guidelines", "simon-tdd"],
+    "CODE_FIX": ["investigate", "debug", "simon-tdd"],
+    "CODE_CLEANUP": ["refactor", "code-health-guard", "deslop-shared-libs"],
+    "CODE_REVIEW": ["pr-review"],
+    "CODE_REVIEW_FINAL": ["pr-review", "cso"],
+    "RESEARCH": ["simon-research", "deep-research", "insane-search", "defuddle"],
+    "AGENTIC": ["orchestration", "orca-cli", "simon-worktree"],
+    "WRITING": ["document-generate", "make-pdf"],
+    "KOREAN_DOC": ["html-default-output", "humanize-korean"],
+    "KOREAN_PROSE": ["humanize-korean"],
+    "DESIGN_UI": ["simon-design-first", "design-review", "design-html", "insane-search"],
+    "VISION": ["qa-only", "browse"],
+    "COMPUTER_USE": ["browse", "orca-computer-use"]
   }
 }

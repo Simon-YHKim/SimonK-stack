@@ -14,6 +14,8 @@ Facts and where they come from:
 - included usage: the AI Usage Widget statusLine bridge record (Claude Code's documented
   `rate_limits.five_hour` / `seven_day` used_percentage), bound to the same config directory
 - model inclusion: INCLUDED_MODELS below, from Anthropic's published plan pages
+- other Claude models (D-143): the same session runs them as subagents through its Agent tool
+  (`model` alias plus `effort`) on the same login and limits; subagent_candidates() offers them
 
 API-key environment variables are checked by name only; their values are never read or stored.
 """
@@ -53,6 +55,7 @@ BRIDGE_DEFAULT_MARKER = "~/.claude default"  # aiuw-claude-bridge.cjs keyForConf
 # Positive inclusion evidence for interactive Claude Code on a claude.ai plan (D-74 model_included).
 # A model or plan missing here stays unverified. Facts expire after FACT_TTL_DAYS like the registry's.
 FACT_TTL_DAYS = 7
+ATTENDED = sorted(INTERACTIVE_ENTRYPOINTS)
 INCLUDED_MODELS: dict[str, dict] = {
     # "Pro, Max, Ultra, Team, Enterprise, and Anthropic API: defaults to Opus 5.5" (model-config), and its
     # native 1M window needs no [1m] credits (Opus 4.7 and later). Read 2026-12-05 23:41 KST, HTTP 200;
@@ -60,14 +63,28 @@ INCLUDED_MODELS: dict[str, dict] = {
     "claude-opus-5-5": {"plans": ["pro", "max", "ultra", "team", "enterprise"],
                         "checked_at": "2026-12-13T11:14:41+09:00",
                         "source": "https://code.claude.com/docs/en/model-config"},
+    # "The session and weekly limits are shared across all models" and "The Opus and Sonnet limits each
+    # apply only to requests to that model family" (errors). Read 2026-12-13 14:35 KST, HTTP 200.
+    "claude-sonnet-5-5": {"plans": ["pro", "max", "ultra", "team", "enterprise"],
+                          "checked_at": "2026-12-13T14:35:00+09:00",
+                          "source": "https://code.claude.com/docs/en/errors"},
+    # Max and Ultra: "Fable models are included as a standard part of your plan" and "You can use up to 50% of
+    # your weekly usage limits on Fable models at no extra cost"; past that, usage credits. Pro and standard
+    # seats: not in the plan's limits. Read 2026-12-13 14:35 KST, HTTP 200. seven_day counts every model, so
+    # below 50% there the Fable share is below 50% too; an unattended run (-p, SDK, Orca tab) is refused
+    # because it would not ask before credits.
+    "claude-fable-5-2": {"plans": ["max", "ultra"], "checked_at": "2026-12-13T14:35:00+09:00",
+                         "source": "https://support.claude.com/en/articles/15424964",
+                         "weekly_share_pct": 50, "entrypoints": ATTENDED},
 }
-# Known gaps, shown in the evidence instead of a bare "no fact". Same read as above.
+# Known gaps, shown in the evidence instead of a bare "no fact".
 NOT_INCLUDED = {
-    "claude-fable-5-2": "Fable has its own weekly limit on Max and Ultra and runs on usage credits on Pro; "
-                        "statusLine rate_limits do not show that limit (support.claude.com 15424964, 11145838)",
-    "claude-sonnet-5-5": "no published per-plan inclusion statement found on 2026-12-05",
     "claude-haiku-5-5": "no published per-plan inclusion statement found on 2026-12-05",
 }
+# D-143: models this session may run as subagents (Agent tool `model` alias) and the efforts it can pass.
+SUBAGENT_ALIASES = {"claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet", "claude-fable-5-2": "fable"}
+AGENT_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+SUBAGENT_EFFORT = "xhigh"  # D-143: Simon ranks every Claude seat at xhigh.
 
 
 class HostError(Exception):
@@ -137,7 +154,9 @@ def read_tail(path, limit=TAIL_BYTES):
 
 
 def usage(records, keys, now):
-    """(used_pct, observed_at, evidence, expires_at) from the freshest matching bridge record; unknowns are None.
+    """(used_pct, observed_at, evidence, expires_at, seven_day_pct) from the freshest matching bridge record.
+
+    Unknown values are None.
 
     Both the exact-path key and the default marker can have a file; a leftover one must not hide a
     newer reading, so every matching record is read and the latest capture wins.
@@ -147,29 +166,29 @@ def usage(records, keys, now):
     readings = [reading(record, keys, now) for record in records]
     dated = [r for r in readings if r[1] is not None]
     if not dated:
-        return readings[0] if readings else (None, None, "bridge record missing", None)
+        return readings[0] if readings else (None, None, "bridge record missing", None, None)
     return max(dated, key=lambda r: (r[1], -1 if r[0] is None else r[0]))
 
 
 def reading(record, keys, now):
     if not isinstance(record, dict) or record.get("v") != 1 or record.get("configDirHash") not in keys:
-        return None, None, "bridge record missing or bound to another profile", None
+        return None, None, "bridge record missing or bound to another profile", None, None
     limits = record.get("rate_limits") if isinstance(record.get("rate_limits"), dict) else {}
     used, seen, resets_at = [], [], []
     for name in WINDOWS:
         window = limits.get(name)
         if not isinstance(window, dict):
-            return None, None, "bridge lacks " + name, None
+            return None, None, "bridge lacks " + name, None, None
         pct, resets, captured = window.get("used_percentage"), window.get("resets_at"), iso(window.get("captured_at"))
         if (isinstance(pct, bool) or not isinstance(pct, (int, float)) or not 0 <= pct <= 100 or captured is None
                 or not isinstance(resets, (int, float)) or resets <= datetime.fromisoformat(now).timestamp()):
-            return None, captured, name + " unobserved since its reset", None  # Reset passed: unknown, not zero.
+            return None, captured, name + " unobserved since its reset", None, None  # Reset passed: unknown, not zero.
         used.append(float(pct))
         seen.append(captured)
         resets_at.append(iso(resets))
     # The reading describes the current windows only: it expires at the earliest reset.
     return (max(used), min(seen), "statusLine rate_limits five_hour/seven_day via AI Usage Widget bridge",
-            min(resets_at))
+            min(resets_at), used[WINDOWS.index("seven_day")])
 
 
 def observe(env, auth, transcript_lines, bridge_records, settings, now):
@@ -209,17 +228,18 @@ def observe(env, auth, transcript_lines, bridge_records, settings, now):
     email = auth.get("email")
     account_ref = opaque("claude", auth.get("configDirectory"), email.strip()) if isinstance(email, str) and email.strip() else None
     keys = bridge_keys(auth.get("configDirectory"), bool(env.get("CLAUDE_CONFIG_DIR")))
-    used, used_at, used_note, used_until = usage(bridge_records, keys, now)
+    used, used_at, used_note, used_until, seven_day = usage(bridge_records, keys, now)
     return {"surface": "claude", "source": "claude-host-session", "transport": "host", "state": "ok",
             "observed_at": now, "host_ref": opaque("claude-host", session_id), "account_ref": account_ref,
             "account_verified": account_ref is not None, "plan": auth.get("subscriptionType"),
             "plan_tier": auth.get("planTier"), "model": model, "effort": effort, "turn_at": turn_at,
             "entrypoint": turn["entrypoint"],
             "api_env": api_env, "api_key_helper": helper,
-            "quota": {"used_pct": used, "observed_at": used_at, "expires_at": used_until, "note": used_note}}
+            "quota": {"used_pct": used, "observed_at": used_at, "expires_at": used_until, "note": used_note,
+                      "seven_day_pct": seven_day}}
 
 
-def inclusion(model, plan, plan_tier, now):
+def inclusion(model, plan, plan_tier, now, entrypoint=None, seven_day=None):
     fact = INCLUDED_MODELS.get(model)
     if not fact:
         return False, NOT_INCLUDED.get(model, "no published inclusion fact for " + model)
@@ -227,6 +247,13 @@ def inclusion(model, plan, plan_tier, now):
         return False, "inclusion fact for %s is older than %d days; re-read %s" % (model, FACT_TTL_DAYS, fact["source"])
     if plan not in fact["plans"] and plan_tier not in fact["plans"]:
         return False, "%s is not listed for plan %s" % (model, plan_tier or plan)
+    if "entrypoints" in fact and entrypoint not in fact["entrypoints"]:
+        return False, "%s counts as included only in an attended session, not entrypoint %s (%s)" % (
+            model, entrypoint, fact["source"])
+    share = fact.get("weekly_share_pct")
+    if share is not None and (seven_day is None or seven_day >= share):
+        return False, "%s is included up to %d%% of the weekly limit; seven_day is %s (%s)" % (
+            model, share, "unobserved" if seven_day is None else "%g%%" % seven_day, fact["source"])
     return True, fact["source"]
 
 
@@ -239,7 +266,32 @@ def candidate(observation, registry):
     fact = facts.get(model)
     if not fact or fact.get("surface") != "claude":
         return None
-    included, why = inclusion(model, observation["plan"], observation["plan_tier"], observation["observed_at"])
+    # The helper cannot change a running host: every demand maps to the effort it runs at.
+    return build(observation, model, fact, "host", [effort], effort, effort, [])
+
+
+def subagent_candidates(observation, registry):
+    """D-143: the other Claude models this session can run as subagents, each with its own evidence."""
+    if not isinstance(observation, dict) or observation.get("state") != "ok":
+        return []
+    facts = {m["id"]: m for m in registry["models"]}
+    found = []
+    for model, alias in SUBAGENT_ALIASES.items():
+        fact = facts.get(model)
+        if not fact or fact.get("surface") != "claude":
+            continue
+        efforts = [e for e in AGENT_EFFORTS if e in (fact.get("api_efforts") or [])]
+        note = ("subagent: this session's Agent tool runs %s (model %s, effort %s); subagent requests count toward "
+                "the same usage limits (https://code.claude.com/docs/en/sub-agents)" % (model, alias, SUBAGENT_EFFORT))
+        c = build(observation, model, fact, "host-subagent", efforts, SUBAGENT_EFFORT, None, [note])
+        c["agent_model"] = alias
+        found.append(c)
+    return found
+
+
+def build(observation, model, fact, transport, transport_efforts, effort, effective, extra_evidence):
+    included, why = inclusion(model, observation["plan"], observation["plan_tier"], observation["observed_at"],
+                              observation.get("entrypoint"), observation["quota"].get("seven_day_pct"))
     no_fallback = not observation["api_env"] and not observation["api_key_helper"]
     account = observation["account_ref"]
     evidence = ["claude auth status --json: claude.ai firstParty, plan %s" % (observation["plan_tier"] or observation["plan"]),
@@ -248,17 +300,18 @@ def candidate(observation, registry):
                 "inclusion: " + why,
                 "api fallback: " + ("none (no API env, no apiKeyHelper)" if no_fallback
                                     else "present: " + ", ".join(observation["api_env"] + (["apiKeyHelper"] if observation["api_key_helper"] else [])))]
+    evidence += extra_evidence
     tier = min(EFFORT_TIER[effort], MODEL_TIER_CAP.get(model, 3))
     quota = observation["quota"]
-    return {"id": "claude:host:" + model, "surface": "claude", "transport": "host",
+    kind = "host" if transport == "host" else "subagent"
+    return {"id": "claude:%s:%s" % (kind, model), "surface": "claude", "transport": transport,
             "host_ref": observation["host_ref"], "model": model, "resolved_model": model,
             "requested_model": model, "lifecycle": fact["lifecycle"], "available": True,
             "observed_at": observation["turn_at"], "evidence": "; ".join(evidence),
             "capabilities": list(CAPABILITIES), "quality_tier": tier, "resource_rank": 1,
-            "provider_efforts": list(fact.get("api_efforts") or []), "transport_efforts": [effort],
-            # The helper cannot change a running host: every demand maps to the effort it runs at.
+            "provider_efforts": list(fact.get("api_efforts") or []), "transport_efforts": list(transport_efforts),
             "effort_by_demand": dict.fromkeys(("routine", "reasoning", "critical"), effort),
-            "requested_effort": effort, "effective_effort": effort,
+            "requested_effort": effort, "effective_effort": effective,
             "billing": {"mode": "subscription", "verified": account is not None, "account_ref": account,
                         "auth_method": "claude.ai", "model_included": included, "included_model": model if included else None,
                         "api_fallback_disabled": no_fallback, "observed_at": observation["observed_at"],
@@ -266,7 +319,7 @@ def candidate(observation, registry):
             "quota": {"used_pct": quota["used_pct"], "observed_at": quota["observed_at"],
                       "expires_at": quota["expires_at"],
                       "bucket": "claude:five_hour,seven_day", "account_ref": account, "surface": "claude",
-                      "transport": "host", "state": "observed" if quota["used_pct"] is not None else "unobserved",
+                      "transport": transport, "state": "observed" if quota["used_pct"] is not None else "unobserved",
                       "evidence": quota["note"]}}
 
 

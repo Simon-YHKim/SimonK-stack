@@ -1,7 +1,7 @@
 ---
 name: scrape
 preamble-tier: 1
-version: 1.0.0
+version: 1.0.1
 description: "Use when data on a web page should become structured output: \"웹페이지 데이터 뽑아줘\", \"표 추출해줘\", \"scrape this page\", \"extract data from\", /scrape. Reads the page through the Aside browser and produces JSON or CSV with the source URL. Never types credentials or bypasses logins, paywalls or CAPTCHAs."
 allowed-tools:
   - Bash
@@ -362,6 +362,10 @@ themselves, then re-run the script. There is no cookie import and you
 never type credentials.
 
 ## When the read fails
+
+If the page itself is blocked (403/402/429, a challenge or WAF page, an empty
+script-only shell), reopen it with the `insane-search` skill first (D-145) and
+extract from what it returns. Public pages only: stop at a login or paywall.
 
 If the page loads but extraction does not yield a sensible JSON shape
 after 3-4 selector attempts:

@@ -92,16 +92,16 @@ def codex_image_tool(**changes):
 
 
 def agy_prose_tool(**changes):
-    """Hub D-126/D-133: Gemini 4 Carbon prose drafting as runtime_collect.agy_prose_tool reports it."""
+    """Hub D-126/D-143: Gemini 4 Neon xhigh prose drafting as runtime_collect.agy_prose_tool reports it."""
     evidence = ["fixture agy-usage-command /usage num_turns=0"]
     item = {
-        "id": "antigravity:carbon-prose", "surface": "antigravity", "transport": "agy-prose",
-        "tool_ref": "gemini-4-carbon-medium", "model": "gemini-4-carbon", "available": True,
+        "id": "antigravity:neon-prose", "surface": "antigravity", "transport": "agy-prose",
+        "tool_ref": "gemini-4-neon-xhigh", "model": "gemini-4-neon", "available": True,
         "observed_at": NOW, "evidence": evidence,
         "billing": {"mode": "subscription", "verified": True, "auth_method": "google-account",
                     "account_ref": "fixture-agy-profile", "api_fallback_disabled": True,
                     "observed_at": NOW, "evidence": evidence},
-        "quota": {"used_pct": 3, "bucket": "gemini-carbon-wtu-weekly", "observed_at": NOW,
+        "quota": {"used_pct": 3, "bucket": "gemini-5h,gemini-weekly", "observed_at": NOW,
                   "account_ref": "fixture-agy-profile", "surface": "antigravity",
                   "transport": "agy-prose", "evidence": evidence},
     }
@@ -2724,17 +2724,28 @@ class OrchestrationTests(unittest.TestCase):
         other = copy.deepcopy(p)
         other["steps"][0]["principles"] = other["steps"][0]["principles"][:-1]
         self.assertNotEqual(run_state.spec_digest(p), run_state.spec_digest(other))
-        # A caller cannot drop the type's rules, and non-coding nodes get none.
+        # A caller cannot drop the type's rules, and a type without rules gets none.
         dropped = self.plan([self.typed("CODE_FIX", principles=[])], [candidate(effective_effort="high")])
         self.assertEqual(dropped["steps"][0]["principles"], list(self.m.SIMPLE_RULES))
-        plain = self.plan([self.typed("RESEARCH", needs=["research", "reasoning"])],
-                          [candidate(effective_effort="high")])
+        self.assertTrue(any("restates the code" in rule for rule in self.m.SIMPLE_RULES))  # D-143
+        plain = self.plan([self.typed("AGENTIC")], [candidate(effective_effort="high")])
         self.assertNotIn("principles", plain["steps"][0])
+        # D-143: research collects references from every admitted vendor.
+        research = self.plan([self.typed("RESEARCH", needs=["research", "reasoning"])],
+                             [candidate(effective_effort="high")])
+        self.assertEqual(research["steps"][0]["principles"], list(self.m.RESEARCH_RULES))
+        self.assertTrue(any("community opinion and success cases" in rule for rule in self.m.RESEARCH_RULES))
         with self.assertRaisesRegex(ValueError, "principles"):
             self.plan([self.typed("CODE_FIX", principles=[""])])
         review = self.plan([self.typed("CODE_REVIEW")], [candidate(quality_tier=3, effective_effort="high")])
-        self.assertEqual(review["steps"][0]["principles"], list(self.m.REVIEW_RULES))
-        self.assertIn("CODE_CLEANUP", review["steps"][0]["principles"][-1])
+        rules = review["steps"][0]["principles"]
+        self.assertEqual(rules[:len(self.m.REVIEW_RULES)], list(self.m.REVIEW_RULES))
+        self.assertIn("CODE_CLEANUP", rules[len(self.m.REVIEW_RULES) - 1])
+        # D-143: the first review is a panel that ends in one conclusion and its follow-up steps.
+        self.assertTrue(any("settles disagreements in a debate" in rule for rule in rules))
+        self.assertIn("follow-up steps", rules[-1])
+        final = self.plan([self.typed("CODE_REVIEW_FINAL")], [candidate(quality_tier=3, effective_effort="high")])
+        self.assertEqual(final["steps"][0]["principles"], list(self.m.REVIEW_RULES))
 
     def test_code_cleanup_is_a_reviewed_behavior_preserving_edit_step(self):
         # D-128: spaghetti and file-layout cleanup is its own step, never folded into feature work.
@@ -2749,7 +2760,8 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(p["status"], "ready", [s["errors"] for s in p["steps"]])
         node = p["steps"][0]
         self.assertEqual((node["proc"], node["quality_floor"]), ("coding", 3))
-        self.assertEqual(node["principles"], list(self.m.CLEANUP_RULES))
+        self.assertEqual(node["principles"], list(self.m.CLEANUP_RULES + self.m.ESCALATE_RULES))
+        self.assertIn("REASONING_ABSTRACT", node["principles"][-1])  # D-143: wide changes ask first.
         for needle in ("Preserve behavior exactly", "files this run changed", "guard clauses",
                        "Do not over-simplify", "stops automatic merging"):
             self.assertTrue(any(needle in rule for rule in node["principles"]), needle)
@@ -3100,7 +3112,7 @@ class OrchestrationTests(unittest.TestCase):
         self.assertIn("SURFACE_MISMATCH",
                       self.m.assess_image_tool(codex_image_tool(), {}, claude_step, NOW))
 
-    def test_korean_prose_routes_to_carbon_under_the_usage_gate_with_a_fact_check(self):
+    def test_korean_prose_routes_to_neon_xhigh_under_the_usage_gate_with_a_fact_check(self):
         # D-126 (Simon 2026-11-16): D-107's Korean prose rule inside /vibe. One agy --print per
         # node through the runner, and a review step that fact-checks the draft (D-107).
         prose = self.typed("KOREAN_PROSE", task="Draft a Korean maintenance notice from the brief")
@@ -3112,10 +3124,10 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(node["kind"], "prose")
         self.assertEqual(node["route"]["transport"], "agy-prose")
         self.assertEqual(node["route"]["vendor"], "google")
-        self.assertEqual(node["route"]["model"], "gemini-4-carbon")
-        self.assertEqual((node["route"]["requested_effort"], node["route"]["effective_effort"]), ("medium", None))
+        self.assertEqual(node["route"]["model"], "gemini-4-neon")
+        self.assertEqual((node["route"]["requested_effort"], node["route"]["effective_effort"]), ("xhigh", None))
         self.assertEqual(node["handoff"]["kind"], "agy-prose")
-        self.assertEqual(node["handoff"]["model"], "gemini-4-carbon-medium")
+        self.assertEqual(node["handoff"]["model"], "gemini-4-neon-xhigh")
         self.assertEqual(node["handoff"]["runner"], "scripts/execute_agy_prose.py")
         self.assertTrue(node["handoff"]["one_send"])
         self.assertEqual(node["handoff"]["fact_check"], "host-review-step")
@@ -3283,8 +3295,118 @@ class OrchestrationTests(unittest.TestCase):
             self.assertEqual(repeat["status"], "uncertain")
             self.assertEqual((host.sends, host.lookups), (0, 2))
 
+    def d143_review_policy(self, task_type="CODE_REVIEW", **extra):
+        policy = self.task_fit_fixture(task_type=task_type, **extra)
+        policy["profiles"] = {task_type: [
+            {"model": "fixture-sol", "rank": 0, "basis": ["manufacturer"]},
+            {"model": "fixture-opus", "rank": 0, "basis": ["manufacturer"]},
+            {"model": "fixture-neon", "rank": 0, "basis": ["manufacturer"]},
+            {"model": "fixture-sol2", "rank": 1, "basis": ["manufacturer"]}]}
+        return policy
+
+    def d143_seats(self, opus_used=10):
+        return [self.ranked_seat("sol", "fixture-sol", surface="codex"),
+                self.ranked_seat("sol2", "fixture-sol2", surface="codex"),
+                self.ranked_seat("opus", "fixture-opus", surface="claude", used=opus_used),
+                self.ranked_seat("neon", "fixture-neon", surface="antigravity")]
+
+    def test_d143_panel_task_adds_the_best_admitted_route_of_every_other_vendor(self):
+        node = self.typed("CODE_REVIEW", skills=[])
+        p = self.plan([node], self.d143_seats(), task_fit_policy=self.d143_review_policy())
+        s = p["steps"][0]
+        self.assertEqual(p["status"], "ready", s["errors"])
+        self.assertEqual(s["route"]["candidate_id"], "neon")
+        self.assertEqual([m["candidate_id"] for m in s["panel"]], ["opus", "sol"])
+        self.assertEqual([(m["vendor"], m["rank"]) for m in s["selection"]["panel"]],
+                         [("anthropic", 0), ("openai", 0)])
+        self.assertEqual(s["handoff"]["panel"]["members"], ["neon", "opus", "sol"])
+        self.assertTrue(all(m["billing"]["mode"] == "subscription" for m in s["panel"]))
+        # A vendor over the usage ceiling stays out of the panel; the plan still runs.
+        p = self.plan([node], self.d143_seats(opus_used=90), task_fit_policy=self.d143_review_policy())
+        s = p["steps"][0]
+        self.assertEqual([m["candidate_id"] for m in s["panel"]], ["sol"])
+        self.assertIn("INCLUDED_USAGE_CEILING", str(s["rejected_candidates"]))
+        # Other task types keep one route.
+        fix = self.d143_review_policy(task_type="CODE_FIX")
+        p = self.plan([self.typed("CODE_FIX", skills=[])], self.d143_seats(), task_fit_policy=fix)
+        self.assertNotIn("panel", p["steps"][0])
+        self.assertNotIn("panel", p["steps"][0]["handoff"])
+
+    def test_d143_complex_coding_names_the_reasoning_route_to_ask_first(self):
+        policy = self.d143_review_policy(task_type="CODE_COMPLEX")
+        policy["profiles"]["REASONING_ABSTRACT"] = [
+            {"model": "fixture-fable", "rank": 0, "basis": ["manufacturer"]},
+            {"model": "fixture-astra", "rank": 0, "basis": ["manufacturer"]},
+            {"model": "fixture-sol", "rank": 1, "basis": ["manufacturer"]}]
+        p = self.plan([self.typed("CODE_COMPLEX", skills=[])], self.d143_seats(), task_fit_policy=policy)
+        s = p["steps"][0]
+        self.assertEqual(p["status"], "ready", s["errors"])
+        self.assertEqual(s["handoff"]["escalate_to"],
+                         {"task_type": "REASONING_ABSTRACT", "first_rank": ["fixture-astra", "fixture-fable"]})
+        self.assertEqual(s["principles"][-1], self.m.ESCALATE_RULES[-1])
+        fix = self.d143_review_policy(task_type="CODE_FIX")
+        p = self.plan([self.typed("CODE_FIX", skills=[])], self.d143_seats(), task_fit_policy=fix)
+        self.assertNotIn("escalate_to", p["steps"][0]["handoff"])
+
+    def test_d143_skill_hints_are_read_when_installed_and_reported_when_absent(self):
+        policy = self.d143_review_policy(skill_hints={"CODE_REVIEW": ["explain", "no-such-skill"]})
+        p = self.plan([self.typed("CODE_REVIEW", skills=[])], self.d143_seats(), task_fit_policy=policy)
+        s = p["steps"][0]
+        self.assertEqual(p["status"], "ready", s["errors"])
+        self.assertEqual(s["skill_hints"], {"read": ["explain"], "absent": ["no-such-skill"]})
+        self.assertEqual(s["skills"], [])
+        self.assertIn(self.catalog["explain"]["path"], s["handoff"]["read_skills"])
+        # A skill the caller already named is not repeated as a hint.
+        p = self.plan([self.typed("CODE_REVIEW")], self.d143_seats(), task_fit_policy=policy)
+        self.assertEqual(p["steps"][0]["skill_hints"]["read"], [])
+        for bad in ({"CODE_REVIEW": ["Bad Name"]}, {"NOT_A_TYPE": ["explain"]}, {"CODE_REVIEW": []},
+                    {"CODE_REVIEW": ["explain", "explain"]}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.m.validate_task_fit_policy(dict(policy, skill_hints=bad))
+
+    def test_d143_packaged_skill_hints_send_korean_prose_to_humanize_korean(self):
+        policy = self.m.load_task_fit_policy()
+        self.assertEqual(policy["skill_hints"]["KOREAN_PROSE"], ["humanize-korean"])
+        self.assertIn("humanize-korean", policy["skill_hints"]["KOREAN_DOC"])
+        self.assertIn("orchestration", policy["skill_hints"]["AGENTIC"])
+        # D-145: research and design reference work reopens blocked pages with insane-search.
+        for task_type in ("RESEARCH", "DESIGN_UI"):
+            self.assertIn("insane-search", policy["skill_hints"][task_type])
+        self.assertTrue(any("insane-search" in rule for rule in self.m.RESEARCH_RULES))
+        self.assertTrue(set(self.m.RESEARCH_RULES) <= set(self.m.DESIGN_RULES))
+        self.assertLessEqual(set(policy["skill_hints"]), set(policy["profiles"]))
+        node = self.m.compile_task_type(self.typed("KOREAN_PROSE", skills=[]))
+        self.assertEqual(node["principles"], list(self.m.PROSE_RULES))
+        self.assertIn("humanize-korean", self.m.PROSE_RULES[0])
+
+    def test_d143_bot_runs_only_when_the_screen_ranking_lists_it_or_simon_names_it(self):
+        tools = [self.gui_tool(), self.gui_tool("computer-use")]
+        ranking = self.gui_ranking()
+        ranking["profiles"]["COMPUTER_USE"] = [
+            {"tool": "playwright", "rank": 0, "basis": ["D-129"]}, {"tool": "computer-use", "rank": 1, "basis": ["D-129"]}]
+        p = self.plan([self.gui()], [self.bot(), self.host_seat()], gui_tools=tools, host_ref="fixture-host",
+                      task_fit_policy=ranking)
+        s = p["steps"][0]
+        self.assertEqual(p["status"], "ready", s["errors"])
+        self.assertEqual(s["route"]["transport"], "playwright")
+        self.assertIn("BOT_NOT_RANKED", str(s["rejected_candidates"]))
+        # Without the Bot in play the step does not need the vibe-bot skill.
+        p = self.plan([self.gui(skills=[])], [self.host_seat()], gui_tools=tools, host_ref="fixture-host",
+                      task_fit_policy=ranking)
+        self.assertNotIn("BOT_SKILL_REQUIRED", p["steps"][0]["errors"])
+        # Simon names the Bot: it runs and needs its skill again.
+        p = self.plan([self.gui(use_bot=True)], [self.bot(), self.host_seat()], gui_tools=tools,
+                      host_ref="fixture-host", task_fit_policy=ranking)
+        self.assertEqual(p["steps"][0]["route"]["transport"], "bot")
+        p = self.plan([self.gui(use_bot=True, skills=[])], [self.bot(), self.host_seat()], gui_tools=tools,
+                      host_ref="fixture-host", task_fit_policy=ranking)
+        self.assertIn("BOT_SKILL_REQUIRED", p["steps"][0]["errors"])
+        with self.assertRaises(ValueError):
+            self.plan([self.gui(use_bot="yes")], [self.host_seat()], gui_tools=tools, host_ref="fixture-host",
+                      task_fit_policy=ranking)
+
     def test_packaged_ranking_follows_owner_orders_and_falls_to_the_next_rank(self):
-        # D-127 with the packaged table: D-106 coding, D-101 class A and D-126 prose orders.
+        # D-127 with the packaged table, D-143 orders: Simon's ranks and efforts.
         policy = self.m.load_task_fit_policy()
         now = (datetime.fromisoformat(policy["checked_at"]) + timedelta(minutes=1)).isoformat()
 
@@ -3297,7 +3419,9 @@ class OrchestrationTests(unittest.TestCase):
         def chosen(task_type, seats):
             critical = self.m.TASK_TYPE_MAP[task_type]["demand"] == "critical"
             node = dict(self.typed(task_type), demand="critical" if critical else "reasoning")
-            seats = [dict(c, effective_effort="xhigh" if critical else "high") for c in seats]
+            # A host runs at its own effort; these seats run at the xhigh Simon ranked (D-143).
+            seats = [dict(c, effective_effort="xhigh", effort_by_demand=dict.fromkeys(self.m.DEMAND_TIER, "xhigh"))
+                     for c in seats]
             registry = dict(fixture_registry(seats), checked_at=now)
             p = self.m.make_plan({"run_id": "rank", "steps": [node], "budget": {}}, self.catalog,
                                  {"candidates": seats, "tools": [], "observed_at": now}, now, registry)
@@ -3310,12 +3434,13 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual((model, selection["mode"], selection["rank"]), ("claude-opus-5-5", "ranked", 0))
         self.assertEqual(selection["policy_version"], policy["version"])
         self.assertEqual(chosen("CODE_SIMPLE", team)[0], "claude-sonnet-5-5")
-        self.assertEqual(chosen("BULK_LIGHT", team)[0], "claude-haiku-5-5")
+        self.assertEqual(chosen("BULK_LIGHT", team)[0], "claude-sonnet-5-5")
         self.assertEqual(chosen("REASONING_ABSTRACT", team)[0], "claude-fable-5-2")
-        busy = [seat("sonnet", "claude-sonnet-5-5"), seat("fable", "claude-fable-5-2"),
-                seat("opus", "claude-opus-5-5", used=88)]
-        model, selection = chosen("CODE_COMPLEX", busy)
-        self.assertEqual((model, selection["rank"]), ("claude-fable-5-2", 1))
+        busy = [seat("sonnet", "claude-sonnet-5-5"), seat("fable", "claude-fable-5-2", used=88),
+                seat("opus", "claude-opus-5-5")]
+        model, selection = chosen("REASONING_ABSTRACT", busy)
+        self.assertEqual(selection["rank"], 1)
+        self.assertIn(model, {"claude-opus-5-5", "claude-sonnet-5-5"})
         self.assertIn("INCLUDED_USAGE_CEILING", {r for item in selection["skipped"] for r in item["reasons"]})
         self.assertEqual(policy["fallback_task_types"], {"KOREAN_PROSE": "KOREAN_DOC"})
 
@@ -3324,8 +3449,8 @@ class OrchestrationTests(unittest.TestCase):
         models = {m["id"]: m for m in self.m.load_registry()["models"]}
         # D-129 put COMPUTER_USE in the table too: every task type is ranked.
         self.assertEqual(set(policy["profiles"]), set(self.m.TASK_TYPE_MAP))
-        self.assertEqual([e["tool"] for e in policy["profiles"]["COMPUTER_USE"]],
-                         ["bot", "playwright", "claude-in-chrome", "computer-use"])
+        # D-143: Simon took Grok Bot and Claude in Chrome out of the screen-work order.
+        self.assertEqual([e["tool"] for e in policy["profiles"]["COMPUTER_USE"]], ["playwright", "computer-use"])
         for profile, entries in policy["profiles"].items():
             kind = self.m.TASK_TYPE_MAP[profile]["kind"]
             self.assertEqual([e["rank"] for e in entries], sorted(e["rank"] for e in entries))
@@ -3340,9 +3465,9 @@ class OrchestrationTests(unittest.TestCase):
                     self.assertLessEqual(set(entry.get("efforts", [])), set(model["api_efforts"]))
                     if model["vendor"] == "openai":
                         self.assertIn(model["id"], {"gpt-6.3-astra", "gpt-6.2-sol"})
-        for profile in ("RESEARCH", "AGENTIC"):
-            self.assertEqual([e["model"] for e in policy["profiles"][profile]],
-                             ["gpt-6.3-astra", "claude-fable-5-2", "claude-opus-5-5"])
+        self.assertEqual([e["model"] for e in policy["profiles"]["RESEARCH"]],
+                         ["gpt-6.3-astra", "claude-opus-5-5", "gemini-4-neon"])
+        self.assertEqual([e["model"] for e in policy["profiles"]["AGENTIC"]], ["gpt-6.2-sol", "claude-opus-5-5"])
         for profile in ("CODE_NEW", "CODE_FIX", "CODE_SIMPLE"):
             self.assertIn("gpt-6.2-sol", {e["model"] for e in policy["profiles"][profile] if e["rank"] == 0})
 
