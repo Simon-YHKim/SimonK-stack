@@ -286,7 +286,7 @@ Claude Code에서 `/simonk-core:ai-usage-widget-install` 또는 "AI 사용량 �
 ### 저장소 구조
 
 ```
-skills-src/        배포할 스킬 소스 141개 (SKILL.md, evals/, scripts/, references/)
+skills-src/        배포할 스킬 소스 142개 (SKILL.md, evals/, scripts/, references/)
 .claude/skills/    이 저장소에서 쓰는 개발용 스킬 4개
 scripts/           빌드·검증 도구 (skill_release, plugin_bundle, codex_overlay, codex_safe_subset, dist_release)
 scripts/windows/   Windows 사용자 홈 설치 도구 (update-local.ps1)

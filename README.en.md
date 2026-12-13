@@ -286,7 +286,7 @@ In Claude Code, run `/simonk-core:ai-usage-widget-install` or say "install the A
 ### Repository layout
 
 ```
-skills-src/        141 shipped skill sources (SKILL.md, evals/, scripts/, references/)
+skills-src/        142 shipped skill sources (SKILL.md, evals/, scripts/, references/)
 .claude/skills/    4 development skills used in this repo
 scripts/           build and verification tools (skill_release, plugin_bundle, codex_overlay, codex_safe_subset, dist_release)
 scripts/windows/   Windows user-home installer (update-local.ps1)

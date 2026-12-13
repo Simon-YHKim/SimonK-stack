@@ -132,10 +132,10 @@ class WindowsUpdateLocalTests(unittest.TestCase):
         return self.run_script("install-junctions.ps1", "-UserHome", str(self.home), "-CodexHome", str(self.codex),
                                "-ReleasesDir", str(self.releases), *args)
 
-    def update(self, *args):
+    def update(self, *args, physical="careful,freeze"):
         return self.run_script("update-local.ps1", "-RepoRoot", str(self.repo), "-Ref", "HEAD", "-NoFetch",
                                "-UserHome", str(self.home), "-CodexHome", str(self.codex),
-                               "-ReleasesDir", str(self.releases), "-PhysicalSkills", "careful,freeze", *args)
+                               "-ReleasesDir", str(self.releases), "-PhysicalSkills", physical, *args)
 
     # ------------------------------------------------------------ cases
 
@@ -272,6 +272,123 @@ class WindowsUpdateLocalTests(unittest.TestCase):
         self.assertEqual((self.archive_root / "careful-t1" / "SKILL.md").read_bytes(), old_bytes)
         self.assertEqual((freeze / "SKILL.md").stat().st_mtime_ns, freeze_mtime)
         self.assertFalse((self.archive_root / "freeze-t1").exists())
+
+    # ------------------------------------------------------------ companions (humanize-korean)
+
+    HK = {
+        "SKILL.md": skill_md("humanize-korean", "2.5.4"),
+        "LICENSE": b"MIT fixture\n",
+        "UPSTREAM.json": b"{}\n",
+        "references/rules.md": b"rules\n",
+        "scripts/prepare_monolith_input.py": b"print('fixture')\n",
+        "claude-agents/humanize-monolith.md": b"---\nname: humanize-monolith\n---\nnew monolith\n",
+        "claude-agents/korean-ai-tell-taxonomist.md": b"---\nname: korean-ai-tell-taxonomist\n---\nnew\n",
+        "codex/SKILL.codex.md": b"---\nname: humanize-korean\n---\ncodex edition\n",
+        "codex/agents/openai.yaml": b"interface:\n  display_name: Fixture\n",
+        "evals/cases.json": b"{}\n",
+    }
+    CODEX_HK = {"SKILL.md": "codex/SKILL.codex.md", "agents/openai.yaml": "codex/agents/openai.yaml",
+                "LICENSE": "LICENSE", "UPSTREAM.json": "UPSTREAM.json", "references/rules.md": "references/rules.md",
+                "scripts/prepare_monolith_input.py": "scripts/prepare_monolith_input.py"}
+
+    def add_humanize(self):
+        for rel, data in self.HK.items():
+            self.write(f"skills-src/humanize-korean/{rel}", data)
+        self.commit("humanize-korean fixture")
+        self.agents = self.home / ".claude" / "agents"
+        self.codex_hk = self.home / ".agents" / "skills" / "humanize-korean"
+        self.agents.mkdir(parents=True)
+        self.old_agent = b"old monolith\r\n"
+        (self.agents / "humanize-monolith.md").write_bytes(self.old_agent)
+        (self.agents / "humanize-monolith.md.bak.20260910-111855").write_bytes(b"older backup")
+        (self.agents / "unrelated.md").write_bytes(b"someone else's agent")
+        self.codex_hk.mkdir(parents=True)
+        (self.codex_hk / "SKILL.md").write_bytes(b"old codex edition 2.3.2")
+
+    def physical(self, *args):
+        return self.run_script("install-physical.ps1", "-RepoRoot", str(self.repo), "-Ref", "HEAD", "-NoFetch",
+                               "-UserHome", str(self.home), "-Skills", "humanize-korean", "-ArchiveTag", "t2", *args)
+
+    @staticmethod
+    def tree(root):
+        return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+    def test_physical_companions_install_agents_and_codex_edition(self):
+        self.add_humanize()
+        rc, data = self.physical()
+        self.assertEqual((rc, data["status"]), (0, "preview"), data)
+        skill = data["skills"][0]
+        self.assertEqual((skill["state"], skill["action"], skill["pending"]), ("missing", "replace", True), skill)
+        self.assertEqual({c["name"]: (c["state"], c["action"]) for c in skill["companions"]}, {
+            "claude-agent:humanize-monolith.md": ("differs", "replace"),
+            "claude-agent:korean-ai-tell-taxonomist.md": ("missing", "install"),
+            "codex-skill:humanize-korean": ("differs", "replace")})
+        self.assertEqual((self.agents / "humanize-monolith.md").read_bytes(), self.old_agent)
+        self.assertFalse(self.archive_root.exists())
+
+        rc, data = self.physical("-Apply")
+        self.assertEqual((rc, data["status"]), (0, "installed"), data)
+        claude = self.home / ".claude" / "skills" / "humanize-korean"
+        self.assertEqual(self.tree(claude), self.HK)
+        self.assertEqual((self.agents / "humanize-monolith.md").read_bytes(), self.HK["claude-agents/humanize-monolith.md"])
+        self.assertEqual((self.agents / "korean-ai-tell-taxonomist.md").read_bytes(),
+                         self.HK["claude-agents/korean-ai-tell-taxonomist.md"])
+        self.assertEqual((self.archive_root / "humanize-korean-agents-t2" / "humanize-monolith.md").read_bytes(),
+                         self.old_agent)
+        self.assertEqual((self.agents / "humanize-monolith.md.bak.20260910-111855").read_bytes(), b"older backup")
+        self.assertEqual((self.agents / "unrelated.md").read_bytes(), b"someone else's agent")
+        self.assertEqual(self.tree(self.codex_hk), {k: self.HK[v] for k, v in self.CODEX_HK.items()})
+        self.assertEqual((self.archive_root / "humanize-korean-codex-t2" / "SKILL.md").read_bytes(),
+                         b"old codex edition 2.3.2")
+        self.assertEqual(sorted(p.name for p in self.archive_root.iterdir()),
+                         ["humanize-korean-agents-t2", "humanize-korean-codex-t2"])
+
+        rc, again = self.physical()
+        self.assertEqual(rc, 0, again)
+        self.assertFalse(again["skills"][0]["pending"], again)
+        self.assertEqual({c["action"] for c in again["skills"][0]["companions"]}, {"none"})
+
+    def test_companion_of_wrong_type_is_refused_before_any_move(self):
+        self.add_humanize()
+        (self.agents / "korean-ai-tell-taxonomist.md").mkdir()
+        rc, data = self.physical("-Apply")
+        self.assertEqual((rc, data["error"]), (2, "COMPANION_REFUSED"), data)
+        self.assertFalse((self.home / ".claude" / "skills" / "humanize-korean").exists())
+        self.assertEqual((self.agents / "humanize-monolith.md").read_bytes(), self.old_agent)
+        self.assertEqual(self.tree(self.codex_hk), {"SKILL.md": b"old codex edition 2.3.2"})
+        self.assertFalse(self.archive_root.exists())
+
+    def test_companion_failure_rolls_back_skill_and_agents(self):
+        self.add_humanize()
+        handle = open(self.codex_hk / "SKILL.md", "rb")  # an open file blocks moving its folder
+        self.addCleanup(handle.close)
+        rc, data = self.physical("-Apply")
+        self.assertEqual((rc, data["status"]), (2, "blocked"), data)
+        self.assertFalse((self.home / ".claude" / "skills" / "humanize-korean").exists())
+        self.assertEqual((self.agents / "humanize-monolith.md").read_bytes(), self.old_agent)
+        self.assertFalse((self.agents / "korean-ai-tell-taxonomist.md").exists())
+        handle.close()
+        self.assertEqual(self.tree(self.codex_hk), {"SKILL.md": b"old codex edition 2.3.2"})
+        self.assertTrue(list(self.archive_root.glob("humanize-korean-t2-failed-new*")))
+
+    def test_update_local_reports_and_verifies_companions(self):
+        self.add_humanize()
+        rc, data = self.update(physical="humanize-korean")
+        self.assertEqual((rc, data["status"]), (0, "preview"), data)
+        self.assertEqual(data["junctions"]["action"], "none")
+        self.assertIn("install companion claude-agent:korean-ai-tell-taxonomist.md at "
+                      f"{self.agents / 'korean-ai-tell-taxonomist.md'} (missing)", data["would"])
+        self.assertFalse(data["verify"]["ok"])
+        self.assertIn("companion codex-skill:humanize-korean is differs", data["verify"]["problems"])
+        rc, _ = self.physical("-Apply")
+        self.assertEqual(rc, 0)
+        rc, data = self.update(physical="humanize-korean")
+        self.assertEqual((rc, data["status"]), (0, "current"), data)
+        self.assertTrue(data["verify"]["ok"], data["verify"])
+        (self.agents / "humanize-monolith.md").write_bytes(b"edited by hand")
+        rc, data = self.update(physical="humanize-korean")
+        self.assertEqual((rc, data["status"]), (0, "preview"), data)
+        self.assertIn("companion claude-agent:humanize-monolith.md is differs", data["verify"]["problems"])
 
     def test_update_local_is_current_when_only_docs_changed(self):
         self.write("docs/INSTALL.md", b"# fixture\n\nnew paragraph\n")

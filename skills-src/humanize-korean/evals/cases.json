@@ -1,0 +1,48 @@
+{
+  "skill": "humanize-korean",
+  "version": "2.5.4",
+  "cases": [
+    {
+      "id": "notice-ai-tell-rewrite",
+      "prompt": "이 사내 공지 초안 AI가 쓴 티가 너무 나. 내용은 그대로 두고 사람이 쓴 것처럼 윤문해줘.",
+      "assertions": [
+        {
+          "id": "shim-from-skill-root",
+          "text": "Runs ${SKILL_ROOT}/scripts/prepare_monolith_input.py on _workspace/<run_id>/01_input.txt and prints the route line (light|standard|heavy) before rewriting"
+        },
+        {
+          "id": "facts-preserved",
+          "text": "Keeps every fact, number, date, proper noun and quotation of the source; no new claim is added"
+        },
+        {
+          "id": "final-and-gates",
+          "text": "Writes _workspace/<run_id>/final.md and reports the change-rate gate (default warn 30% / block 50%, higher thresholds for short texts) instead of hiding it"
+        }
+      ]
+    },
+    {
+      "id": "paragraph-redo",
+      "prompt": "방금 윤문한 글에서 세 번째 문단만 번역투가 남았어. 그 문단만 다시 해줘.",
+      "assertions": [
+        {
+          "id": "scoped-redo",
+          "text": "Starts a new run_id on the heavy path with only the named paragraph as input; the other paragraphs stay as they were"
+        },
+        {
+          "id": "no-overwrite",
+          "text": "Leaves the earlier run's source and intermediate files in place (nothing is deleted)"
+        }
+      ]
+    },
+    {
+      "id": "spelling-only-out-of-scope",
+      "prompt": "이 문장 맞춤법만 고쳐줘: 오늘 회의는 3시에 시작 하겠습니다.",
+      "assertions": [
+        {
+          "id": "direct-fix",
+          "text": "Treats a plain spelling or spacing fix as out of scope for the humanize pipeline and corrects it directly without creating a _workspace run"
+        }
+      ]
+    }
+  ]
+}

@@ -58,6 +58,7 @@
     "health": "SimonKStack",
     "html-default-output": "SimonKCore",
     "human-voice-guard": "SimonKCore",
+    "humanize-korean": "SimonKCore",
     "i18n-localizer": "SimonKStack",
     "inclusive-ux": "SimonKDesign",
     "investigate": "SimonKStack",

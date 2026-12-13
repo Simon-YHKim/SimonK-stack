@@ -311,25 +311,31 @@ function Compare-SkSkillTree([string] $Repo, [string] $Commit, [string] $Name, [
         changed = @(); missing = @(); extra = @(); ignored_generated = 0 }
     if ($want.Count -eq 0) { $result.state = 'not-in-main'; return $result }
     if ($want.Contains('.simonk-no-install')) { $result.state = 'no-install'; return $result }
-    if (-not (Test-SkLexists $Path)) { $result.state = 'missing'; return $result }
+    Compare-SkFileMap $want $Path $result
+}
+
+function Compare-SkFileMap($Want, [string] $Path, $Result) {
+    # Folder at $Path against $Want (relative path -> blob id); fills state, changed, missing, extra.
+    if (-not (Test-SkLexists $Path)) { $Result.state = 'missing'; return $Result }
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { $Result.state = 'not-a-folder'; return $Result }
     $base = [IO.Path]::GetFullPath($Path).TrimEnd('\') + '\'
     $have = @{}
     foreach ($f in Get-ChildItem -LiteralPath $Path -Recurse -File -Force) {
         $rel = $f.FullName.Substring($base.Length).Replace('\', '/')
-        if ($rel -match '(^|/)__pycache__/[^/]+\.pyc$') { $result.ignored_generated++; continue }
+        if ($rel -match '(^|/)__pycache__/[^/]+\.pyc$') { $Result.ignored_generated++; continue }
         $have[$rel] = $f.FullName
     }
     $changed = [Collections.Generic.List[string]]::new()
     $missing = [Collections.Generic.List[string]]::new()
-    foreach ($rel in $want.Keys) {
+    foreach ($rel in $Want.Keys) {
         if (-not $have.ContainsKey($rel)) { $missing.Add($rel) }
-        elseif ((Get-SkGitBlobId $have[$rel]) -ne $want[$rel]) { $changed.Add($rel) }
+        elseif ((Get-SkGitBlobId $have[$rel]) -ne $Want[$rel]) { $changed.Add($rel) }
     }
-    $result.changed = @($changed)
-    $result.missing = @($missing)
-    $result.extra = @($have.Keys | Where-Object { -not $want.Contains($_) } | Sort-Object)
-    $result.state = if ($changed.Count -or $missing.Count -or $result.extra.Count) { 'differs' } else { 'same' }
-    $result
+    $Result.changed = @($changed)
+    $Result.missing = @($missing)
+    $Result.extra = @($have.Keys | Where-Object { -not $Want.Contains($_) } | Sort-Object)
+    $Result.state = if ($changed.Count -or $missing.Count -or $Result.extra.Count) { 'differs' } else { 'same' }
+    $Result
 }
 
 # ---------------------------------------------------------------- user home
@@ -804,6 +810,104 @@ function Undo-SkJunctionSwap($Undo) {
 
 # ---------------------------------------------------------------- physical skills
 
+# A physical skill can carry host companions inside skills-src/<name>/:
+#   claude-agents/<file>.md  Claude subagent, installed as <home>\.claude\agents\<file>.md
+#   codex/SKILL.codex.md     Codex edition, installed as <home>\.agents\skills\<name>\SKILL.md (Codex reads
+#                            ~/.agents/skills). The rest of codex/ loses its prefix (codex/agents/openai.yaml ->
+#                            agents/openai.yaml); every other file is shared except SKILL.md, claude-agents/
+#                            and evals/.
+# A differing companion is replaced from git blobs like the skill folder; the old file or folder
+# moves to <home>\.claude\flat-link-archive\<skill>-agents|codex-<tag> and is never deleted.
+
+function Get-SkCompanionSpecs([string] $Repo, [string] $Commit, [string] $Name, [string] $UserHome) {
+    $files = Get-SkSkillFiles $Repo $Commit $Name
+    $specs = [Collections.Generic.List[object]]::new()
+    if ($files.Count -eq 0 -or $files.Contains('.simonk-no-install')) { return }
+    foreach ($rel in $files.Keys) {
+        if ($rel -match '^claude-agents/(?<file>[A-Za-z0-9][A-Za-z0-9._-]*\.md)$') {
+            $file = $Matches['file']
+            $specs.Add([ordered]@{ kind = 'claude-agent'; name = "claude-agent:$file"; type = 'file'
+                path = (Join-Path $UserHome ".claude\agents\$file"); want = [ordered]@{ '' = $files[$rel] } })
+        }
+    }
+    if ($files.Contains('codex/SKILL.codex.md')) {
+        $map = [ordered]@{}
+        foreach ($rel in $files.Keys) {
+            $key = $null
+            if ($rel -eq 'codex/SKILL.codex.md') { $key = 'SKILL.md' }
+            elseif ($rel.StartsWith('codex/')) { $key = $rel.Substring(6) }
+            elseif ($rel -ne 'SKILL.md' -and $rel -notmatch '^(claude-agents|evals)/') { $key = $rel }
+            if ($null -eq $key) { continue }
+            if ($map.Contains($key)) { throw "COMPANION_COLLISION: skills-src/$Name maps two files to Codex $key" }
+            $map[$key] = $files[$rel]
+        }
+        $specs.Add([ordered]@{ kind = 'codex-skill'; name = "codex-skill:$Name"; type = 'folder'
+            path = (Join-Path $UserHome ".agents\skills\$Name"); want = $map })
+    }
+    # Emit the specs one by one; callers collect them with @().
+    $specs.ToArray()
+}
+
+function Compare-SkCompanion($Spec) {
+    $r = [ordered]@{ kind = $Spec.kind; name = $Spec.name; path = $Spec.path; state = ''; link = ''
+        changed = @(); missing = @(); extra = @(); ignored_generated = 0; action = 'none'; archive = $null }
+    $item = Get-Item -LiteralPath $Spec.path -Force -ErrorAction SilentlyContinue
+    if ($item) { $r.link = [string] $item.LinkType }
+    if ($Spec.type -eq 'file') {
+        if (-not (Test-SkLexists $Spec.path)) { $r.state = 'missing' }
+        elseif (-not (Test-Path -LiteralPath $Spec.path -PathType Leaf)) { $r.state = 'not-a-file' }
+        elseif ((Get-SkGitBlobId $Spec.path) -ne $Spec.want['']) { $r.state = 'differs'; $r.changed = @(Split-Path -Leaf $Spec.path) }
+        else { $r.state = 'same' }
+    } else {
+        $null = Compare-SkFileMap $Spec.want $Spec.path $r
+    }
+    $r.action = switch ($r.state) {
+        'same' { 'none' }
+        'missing' { 'install' }
+        'differs' { if ($r.link) { 'refuse' } else { 'replace' } }
+        default { 'refuse' }
+    }
+    $r
+}
+
+function Install-SkCompanion([string] $Repo, $Spec, $Plan, [string] $ArchiveRoot, [string] $Skill, [string] $Tag, $Undo) {
+    $label = if ($Spec.type -eq 'file') { "$Skill-agents-$Tag" } else { "$Skill-codex-$Tag" }
+    $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Spec.path)
+    $stage = Get-SkFreePath (Join-Path $ArchiveRoot "$label-staging")
+    $null = New-Item -ItemType Directory -Path $stage -Force
+    $items = @(foreach ($rel in $Spec.want.Keys) {
+        $leaf = if ($rel) { $rel.Replace('/', '\') } else { Split-Path -Leaf $Spec.path }
+        $out = Join-Path $stage $leaf
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $out)
+        [pscustomobject]@{ Blob = $Spec.want[$rel]; Path = $out; Rel = $leaf }
+    })
+    Save-SkGitBlobs $Repo $items
+    foreach ($item in $items) {
+        if ((Get-SkGitBlobId $item.Path) -ne $item.Blob) { throw "BLOB_MISMATCH: $($Spec.name)/$($item.Rel)" }
+    }
+    $rec = [ordered]@{ skill = $Skill; kind = $Spec.type; path = $Spec.path; archive = $null; installed = $false }
+    if ($Spec.type -eq 'file') {
+        if (Test-SkLexists $Spec.path) {
+            $folder = Join-Path $ArchiveRoot $label
+            $null = New-Item -ItemType Directory -Force -Path $folder
+            $rec.archive = Get-SkFreePath (Join-Path $folder (Split-Path -Leaf $Spec.path))
+            [IO.File]::Move($Spec.path, $rec.archive)
+        }
+        $Undo.applied.Add($rec)
+        [IO.File]::Move($items[0].Path, $Spec.path)
+        $rec.installed = $true
+        try { [IO.Directory]::Delete($stage) } catch { $null = $_ }  # the now empty staging folder only
+    } else {
+        $arch = Get-SkFreePath (Join-Path $ArchiveRoot $label)
+        if (Test-SkLexists $Spec.path) { [IO.Directory]::Move($Spec.path, $arch); $rec.archive = $arch }
+        $Undo.applied.Add($rec)
+        [IO.Directory]::Move($stage, $Spec.path)
+        $rec.installed = $true
+    }
+    $Plan.archive = $rec.archive
+    if ((Compare-SkCompanion $Spec).state -ne 'same') { throw "INSTALLED_BYTES_DIFFER: $($Spec.name)" }
+}
+
 function Invoke-SkPhysicalSync {
     param([Parameter(Mandatory)] [string] $RepoRoot, [Parameter(Mandatory)] [string] $Commit,
           [string[]] $Skills = @(), [Parameter(Mandatory)] [string] $UserHome,
@@ -822,44 +926,59 @@ function Invoke-SkPhysicalSync {
             'same' { 'none' }
             'missing' { 'replace' }
             'differs' { if ($cmp.link) { 'refuse-link' } else { 'replace' } }
+            'not-a-folder' { 'refuse-link' }
             default { 'none' }
         }
         $cmp.archive = $null
+        $cmp.companions = @(foreach ($spec in @(Get-SkCompanionSpecs $RepoRoot $Commit $name $UserHome)) { Compare-SkCompanion $spec })
+        $cmp.pending = ($cmp.action -ne 'none') -or (@($cmp.companions | Where-Object { $_.action -ne 'none' }).Count -gt 0)
         $plan.Add($cmp)
     }
     $result = [ordered]@{ status = 'preview'; archive_tag = $ArchiveTag; skills = @($plan); undo = $null }
     $refused = @($plan | Where-Object { $_.action -eq 'refuse-link' })
+    $refusedCompanions = @($plan | ForEach-Object { $_.companions } | Where-Object { $_.action -eq 'refuse' })
     if (-not $Apply) { return $result }
     if ($refused.Count) { throw "PHYSICAL_IS_LINK: $(($refused | ForEach-Object { $_.skill }) -join ', ') differ from main but are links; refuse" }
+    if ($refusedCompanions.Count) {
+        throw "COMPANION_REFUSED: $(($refusedCompanions | ForEach-Object { "$($_.name) is $($_.state)$(if ($_.link) { " ($($_.link))" })" }) -join ', '); fix by hand first"
+    }
 
     $undo = [ordered]@{ applied = [Collections.Generic.List[object]]::new(); archive_root = $archiveRoot; tag = $ArchiveTag }
     $result.undo = $undo
     try {
-        foreach ($p in @($plan | Where-Object { $_.action -eq 'replace' })) {
-            # Fresh, never-existing paths: a retry in the same minute must not overwrite anything.
-            $arch = Get-SkFreePath (Join-Path $archiveRoot "$($p.skill)-$ArchiveTag")
-            $stage = Get-SkFreePath "$arch-staging"
-            # Stage byte-exact blobs first, verify, then swap folders with two renames.
-            $null = New-Item -ItemType Directory -Path $stage -Force
-            $files = Get-SkSkillFiles $RepoRoot $Commit $p.skill
-            $items = foreach ($rel in $files.Keys) {
-                $out = Join-Path $stage ($rel.Replace('/', '\'))
-                $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $out)
-                [pscustomobject]@{ Blob = $files[$rel]; Path = $out; Rel = $rel }
+        foreach ($p in @($plan | Where-Object { $_.pending })) {
+            if ($p.action -eq 'replace') {
+                # Fresh, never-existing paths: a retry in the same minute must not overwrite anything.
+                $arch = Get-SkFreePath (Join-Path $archiveRoot "$($p.skill)-$ArchiveTag")
+                $stage = Get-SkFreePath "$arch-staging"
+                # Stage byte-exact blobs first, verify, then swap folders with two renames.
+                $null = New-Item -ItemType Directory -Path $stage -Force
+                $files = Get-SkSkillFiles $RepoRoot $Commit $p.skill
+                $items = foreach ($rel in $files.Keys) {
+                    $out = Join-Path $stage ($rel.Replace('/', '\'))
+                    $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $out)
+                    [pscustomobject]@{ Blob = $files[$rel]; Path = $out; Rel = $rel }
+                }
+                Save-SkGitBlobs $RepoRoot @($items)
+                foreach ($item in $items) {
+                    if ((Get-SkGitBlobId $item.Path) -ne $item.Blob) { throw "BLOB_MISMATCH: $($p.skill)/$($item.Rel)" }
+                }
+                $rec = [ordered]@{ skill = $p.skill; kind = 'folder'; path = $p.path; archive = $null; installed = $false }
+                if (Test-SkLexists $p.path) { [IO.Directory]::Move($p.path, $arch); $rec.archive = $arch }
+                $undo.applied.Add($rec)
+                [IO.Directory]::Move($stage, $p.path)
+                $rec.installed = $true
+                $p.archive = $rec.archive
+                $check = Compare-SkSkillTree $RepoRoot $Commit $p.skill $p.path
+                if ($check.state -ne 'same') { throw "INSTALLED_BYTES_DIFFER: $($p.skill)" }
+                $p.version_installed = Get-SkFileSkillVersion $p.path
             }
-            Save-SkGitBlobs $RepoRoot @($items)
-            foreach ($item in $items) {
-                if ((Get-SkGitBlobId $item.Path) -ne $item.Blob) { throw "BLOB_MISMATCH: $($p.skill)/$($item.Rel)" }
+            $specs = @(Get-SkCompanionSpecs $RepoRoot $Commit $p.skill $UserHome)
+            foreach ($c in @($p.companions | Where-Object { $_.action -in @('install', 'replace') })) {
+                $spec = $specs | Where-Object { $_.name -eq $c.name } | Select-Object -First 1
+                Install-SkCompanion $RepoRoot $spec $c $archiveRoot $p.skill $ArchiveTag $undo
+                $c.state = 'same'
             }
-            $rec = [ordered]@{ skill = $p.skill; path = $p.path; archive = $null; installed = $false }
-            if (Test-SkLexists $p.path) { [IO.Directory]::Move($p.path, $arch); $rec.archive = $arch }
-            $undo.applied.Add($rec)
-            [IO.Directory]::Move($stage, $p.path)
-            $rec.installed = $true
-            $p.archive = $rec.archive
-            $check = Compare-SkSkillTree $RepoRoot $Commit $p.skill $p.path
-            if ($check.state -ne 'same') { throw "INSTALLED_BYTES_DIFFER: $($p.skill)" }
-            $p.version_installed = Get-SkFileSkillVersion $p.path
         }
     } catch {
         $failure = $_
@@ -876,12 +995,15 @@ function Undo-SkPhysicalSync($Undo) {
     $problems = [Collections.Generic.List[string]]::new()
     for ($i = $Undo.applied.Count - 1; $i -ge 0; $i--) {
         $rec = $Undo.applied[$i]
+        $isFile = ($rec.kind -eq 'file')
         try {
             if ($rec.installed -and (Test-SkLexists $rec.path)) {
-                $failed = Join-Path $Undo.archive_root "$($rec.skill)-$($Undo.tag)-failed-new"
-                [IO.Directory]::Move($rec.path, (Get-SkFreePath $failed))
+                $failed = Get-SkFreePath (Join-Path $Undo.archive_root "$($rec.skill)-$($Undo.tag)-failed-new")
+                if ($isFile) { [IO.File]::Move($rec.path, $failed) } else { [IO.Directory]::Move($rec.path, $failed) }
             }
-            if ($rec.archive -and (Test-SkLexists $rec.archive)) { [IO.Directory]::Move($rec.archive, $rec.path) }
+            if ($rec.archive -and (Test-SkLexists $rec.archive)) {
+                if ($isFile) { [IO.File]::Move($rec.archive, $rec.path) } else { [IO.Directory]::Move($rec.archive, $rec.path) }
+            }
         } catch { $problems.Add("$($rec.skill): $($_.Exception.Message)") }
     }
     $Undo.applied.Clear()
