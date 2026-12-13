@@ -1,8 +1,8 @@
 ---
 name: vibe
-description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan from a per-task model ranking, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon within included usage, and reports blocked coding routes; executes only with verified $0 subscription coverage and checks CLI/API/MCP before vibe-bot (Grok Bot) handoff, with local Playwright/Chrome/Computer Use only when the Bot is blocked.'
+description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified orchestration plan: this session splits the outcome into steps, routes each step by Simon''s per-task model ranking to Codex, agy, Claude or Orca workers under measured included usage, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon, then merges and verifies the results; executes only with verified $0 subscription coverage and checks CLI/API/MCP before any screen step.'
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.34.0
+version: 2.35.0
 author: simon-stack
 ---
 
@@ -12,6 +12,11 @@ Simon supplies an outcome. Own skill selection, software selection, model and
 reasoning allocation, execution, verification and reporting until that outcome
 is met. Use Claude, Codex (GPT), Antigravity (Gemini), Grok and Grok Bot as five
 execution surfaces, not five independent model vendors.
+
+/vibe is an orchestration structure (D-143). This session is the coordinator: it splits the outcome into steps,
+sends each step to the vendor worker Simon's ranking picks (Codex CLI, agy, the Claude host, Orca), and merges and
+verifies what comes back. Whether a model runs is decided at plan time from measured included usage and measured
+capability, and every skipped rank is recorded with its reason; never assume a model is usable or unusable.
 
 ## Entry points
 
@@ -132,29 +137,29 @@ budget and parallel cap. Accept GPT output after independent vendor review or re
 When selecting a model or changing rank, inspect X and AI 활용 갤러리 reports on the actual task. When ambiguous,
 follow applicable user experience and record disagreements and inaccessible sources within the prospective 24-hour window.
 
-<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 2aa735fcffff by scripts/sync_task_ranking.py; edit the JSON, not this table -->
+<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 a2356c83571d by scripts/sync_task_ranking.py; edit the JSON, not this table -->
 | Task type | Default order (first = rank 1) | Every ranked route blocked |
 | --- | --- | --- |
-| `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `gemini-4-neon` = `claude-opus-5-5` → `gemini-4-carbon` → `claude-fable-5-2` | situational |
-| `CODE_COMPLEX` | `gpt-6.3-astra` @xhigh = `gemini-4-neon` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
-| `CODE_SIMPLE` | `gpt-6.2-sol` = `claude-sonnet-5-5` → `claude-opus-5-5` | situational |
-| `WRITING` | `gpt-6.2-sol` = `claude-opus-5-5` → `claude-sonnet-5-5` | situational |
-| `CODE_NEW` | `gpt-6.2-sol` = `gemini-4-neon` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
-| `CODE_FIX` | `gpt-6.2-sol` = `gemini-4-neon` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
-| `CODE_CLEANUP` | `gpt-6.2-sol` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
-| `CODE_REVIEW` | `gpt-6.2-sol` = `gemini-4-hydrogen` → `gemini-4-neon` = `claude-fable-5-2` → `claude-opus-5-5` | situational |
-| `CODE_REVIEW_FINAL` | `gpt-6.3-astra` @xhigh = `gemini-4-carbon` = `claude-fable-5-2` = `claude-opus-5-5` | situational |
-| `RESEARCH` | `gpt-6.3-astra` @xhigh → `claude-fable-5-2` → `claude-opus-5-5` | situational |
-| `AGENTIC` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` = `claude-opus-5-5` | situational |
-| `COMPUTER_USE` | Grok Bot (vibe-bot) → local Playwright headless → local Claude in Chrome → local Computer Use | wait for the Bot or Simon |
-| `DESIGN_UI` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` | situational |
-| `KOREAN_DOC` | `gpt-6.2-sol` = `gemini-4-neon` = `claude-opus-5-5` → `claude-sonnet-5-5` | situational |
-| `BULK_LIGHT` | `gemini-4-hydrogen` = `gpt-6.2-sol` = `claude-haiku-5-5` → `claude-sonnet-5-5` → `claude-opus-5-5` | situational |
-| `REASONING_ABSTRACT` | `gpt-6.3-astra` @xhigh = `gemini-4-carbon` = `claude-fable-5-2` = `claude-opus-5-5` | situational |
-| `VISION` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` | situational |
+| `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh | situational |
+| `CODE_COMPLEX` | `claude-opus-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `CODE_SIMPLE` | `gpt-6.2-sol` @xhigh = `claude-sonnet-5-5` @xhigh → `gemini-4-hydrogen` @xhigh | situational |
+| `WRITING` | `gemini-4-neon` @xhigh → `gpt-6.3-astra` @xhigh | situational |
+| `CODE_NEW` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `CODE_FIX` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `CODE_CLEANUP` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `CODE_REVIEW` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `CODE_REVIEW_FINAL` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high | situational |
+| `RESEARCH` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `AGENTIC` | `gpt-6.2-sol` → `claude-opus-5-5` | situational |
+| `COMPUTER_USE` | local Playwright headless → local Computer Use | wait for the Bot or Simon |
+| `DESIGN_UI` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-carbon` @high | situational |
+| `KOREAN_DOC` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh | situational |
+| `BULK_LIGHT` | `claude-sonnet-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-hydrogen` @xhigh | situational |
+| `REASONING_ABSTRACT` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `claude-sonnet-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `VISION` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh → `gpt-6.3-astra` @xhigh | situational |
 | `IMAGE_GENERATION` | Codex `image_gen` → host image adapter | situational |
-| `KOREAN_PROSE` | Neon @medium via agy → Carbon @medium via agy | replan as `KOREAN_DOC` |
-Valid 2026-12-13T11:14:40+09:00 to 2026-12-20T11:14:40+09:00 (`2026-12-13-rank.1`); outside that window every type is situational.
+| `KOREAN_PROSE` | Neon @xhigh via agy | replan as `KOREAN_DOC` |
+Valid 2026-12-13T14:03:49+09:00 to 2026-12-20T14:03:49+09:00 (`2026-12-13-rank.2`); outside that window every type is situational.
 <!-- TASK-RANKING:END -->
 
 Judge the situation only when `selection.mode` is `situational`: the type is not ranked, the table is outside its
@@ -165,7 +170,13 @@ run-state. Gates never relax in this mode. Recent X discourse has no task type: 
 browsing, corroborated with primary sources.
 
 Coding nodes carry `principles` (D-128: simple is the best, adapted from the Karpathy guidelines): obey them and pass them
-unchanged to workers. Tangled code or file layout is its own reviewed `CODE_CLEANUP` node that preserves behavior on the
+unchanged to workers. D-143 adds Simon's rules: code a person can read and debug, with no comment that only restates it;
+`CODE_COMPLEX` and `CODE_CLEANUP` ask the `REASONING_ABSTRACT` route for direction before a wide or unclear change;
+`PLAN_ARCHITECTURE` sets direction, intent, purpose and structure only; `CODE_REVIEW`, `RESEARCH` and `DESIGN_UI` work as a
+panel of every admitted ranked vendor, settle disagreements in a debate and end in one conclusion (review: with its
+follow-up steps; research and design: with as many dated references as can be found); `KOREAN_DOC` HTML reports keep a
+history and to-do list, use diagrams and motion, offer easy and expert versions and turn decisions into buttons and one
+copyable prompt. Tangled code or file layout is its own reviewed `CODE_CLEANUP` node that preserves behavior on the
 run's changed files (Anthropic code-simplifier pattern); add one after each `scale: large` coding node. Any rename, move
 or deletion it reports stops automatic merging. See [coding principles](references/orchestration.md#coding-principles-and-cleanup-d-128).
 
@@ -175,7 +186,7 @@ to `kind=image`, never text-model `VISION`. D-121 (Simon, 2026-10-24): it runs o
 the D-74 usage gate only (ChatGPT login, verified account, fresh `codex` usage under 85 percent, no reached limit).
 Run `python scripts/execute_codex_image.py --prompt-file <brief> --out <absolute .png>` (`--transparent` for alpha):
 one `codex exec`, PNG from the rollout, a receipt beside it, no retry. Exit 3 is a usage refusal; never switch to a
-paid image API; the D-32 `host-image` adapter stays optional. `KOREAN_PROSE` (D-126) is `kind=prose`: one Neon (fallback Carbon, D-133) `agy --print` under the same gate, then a required review step fact-checks it. See
+paid image API; the D-32 `host-image` adapter stays optional. `KOREAN_PROSE` (D-126) is `kind=prose`: one Neon xhigh (D-143) `agy --print` under the same gate, then a required review step fact-checks it. See
 [orchestration](references/orchestration.md).
 
 At invocation, use the [model-release watch](references/model-release-watch.md)
@@ -324,8 +335,9 @@ result_checks_passed is structural evidence only: inspect actual screenshots and
 cost evidence, then observe/settle/verify through the Store. Required reviews still apply. No automatic completion,
 login/payment/Submit authorization, settlement or provider-model selection.
 
-When every Bot candidate is blocked (D-129), the planner falls back to this host's GUI tools in table order (Playwright
-headless, Claude in Chrome, Computer Use) observed by `scripts/collect_gui_tools.py` (`--install` adds a missing
+Simon's screen-work order (D-143) is local Playwright headless, then local Computer Use; Grok Bot and Claude in Chrome
+are outside it. When every Bot candidate is blocked (D-129), the planner uses this host's GUI tools in that order,
+observed by `scripts/collect_gui_tools.py` (`--install` adds a missing
 pointer-lock guard or Chromium). Login and payment stay Bot-only; confirm each submit/publish/delete/settings change
 with Simon. See [local GUI fallback](references/orchestration.md#local-gui-fallback-d-129).
 

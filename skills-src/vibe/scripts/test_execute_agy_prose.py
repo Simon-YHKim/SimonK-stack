@@ -55,10 +55,10 @@ class Recorder:
 
 
 class ArgvTests(unittest.TestCase):
-    def test_argv_pins_neon_medium_read_only_sandbox_and_no_slash_expansion(self):
+    def test_argv_pins_neon_xhigh_read_only_sandbox_and_no_slash_expansion(self):
         argv = m.build_argv(["agy"])
         self.assertEqual(argv[:2], ["agy", "--print"])
-        self.assertEqual(argv[argv.index("--model") + 1], "gemini-4-neon-medium")
+        self.assertEqual(argv[argv.index("--model") + 1], "gemini-4-neon-xhigh")
         self.assertEqual(argv[argv.index("--mode") + 1], "plan")
         self.assertIn("--sandbox", argv)
         self.assertIn("--disable-slash-commands", argv)
@@ -70,9 +70,11 @@ class ArgvTests(unittest.TestCase):
         # D-140: Carbon high needed 612 s of agy time on a 29 KB review; the other lanes keep 600 s.
         def limit(argv):
             return argv[argv.index("--print-timeout") + 1]
-        carbon = m.build_argv(["agy"], "gemini-4-carbon-high", "CODE_REVIEW_FINAL")
-        self.assertEqual(limit(carbon), "1800s")
-        self.assertEqual(m.wall_timeout(carbon), 1860)
+        for model in ("gemini-4-carbon-high", "gemini-4-neon-xhigh", "gemini-4-hydrogen-xhigh"):
+            with self.subTest(model=model):
+                long = m.build_argv(["agy"], model, "CODE_REVIEW_FINAL")
+                self.assertEqual(limit(long), "1800s")
+                self.assertEqual(m.wall_timeout(long), 1860)
         for model in ("gemini-4-neon-medium", "gemini-4-carbon-medium", "gemini-4-neon-high", "gemini-4-hydrogen-low"):
             with self.subTest(model=model):
                 argv = m.build_argv(["agy"], model, "CODE_REVIEW")
@@ -100,8 +102,11 @@ class ArgvTests(unittest.TestCase):
                 m.run_agy(m.build_argv(["agy"], "gemini-4-carbon-high", "CODE_REVIEW_FINAL"), ".", {})
             self.assertEqual(seen["timeout"], 1860)
             with self.assertRaises(Stop):
-                m.run_agy(m.build_argv(["agy"]), ".", {})
+                m.run_agy(m.build_argv(["agy"], "gemini-4-neon-medium"), ".", {})
             self.assertEqual(seen["timeout"], 660)
+            with self.assertRaises(Stop):
+                m.run_agy(m.build_argv(["agy"]), ".", {})  # D-143: the default prose lane is Neon xhigh.
+            self.assertEqual(seen["timeout"], 1860)
         finally:
             m.runtime_collect.Probe = original
 
@@ -152,7 +157,7 @@ class DraftTests(unittest.TestCase):
         self.assertTrue(self.out.read_text(encoding="utf-8").startswith("## 서버 점검 안내"))
         saved = json.loads(m.receipt_path(self.out).read_text(encoding="utf-8"))
         self.assertEqual((saved["schema"], saved["decision"], saved["model"]),
-                         ("vibe-agy-prose-v1", "D-131", "gemini-4-neon-medium"))
+                         ("vibe-agy-prose-v1", "D-131", "gemini-4-neon-xhigh"))
         self.assertEqual(saved["fact_check_required"], m.FACT_CHECK)
         self.assertAlmostEqual(saved["usage_before"]["used_pct"], 3, places=3)
         self.assertAlmostEqual(saved["usage_after"]["used_pct"], 4, places=3)
