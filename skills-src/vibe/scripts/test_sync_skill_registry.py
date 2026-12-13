@@ -3,6 +3,7 @@ import contextlib
 import copy
 import io
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -81,6 +82,9 @@ class PackagedRegistryTests(unittest.TestCase):
         from_registry = self.plan(copy.deepcopy(steps), catalog)
         from_table = self.plan(copy.deepcopy(steps), catalog,
                                task_fit_policy=orchestrate.load_task_fit_policy())
+        ids = [s["id"] for s in steps]
+        self.assertEqual([s["id"] for s in from_registry["steps"]], ids)
+        self.assertEqual([s["id"] for s in from_table["steps"]], ids)
         handoffs_read = 0
         for a, b in zip(from_registry["steps"], from_table["steps"]):
             with self.subTest(task_type=a["task_type"]):
@@ -121,11 +125,50 @@ class PackagedRegistryTests(unittest.TestCase):
         self.assertNotIn("RECURSIVE_SKILL", self.coordinator_plan("autoplan")["errors"])
 
 
+def pinned(front):
+    return reg.pinned_view(("---\nname: alpha\n" + front + "allowed-tools: Read\n---\n\nBody.\n").encode())
+
+
+PINNED_BASE = "---\nname: alpha\nallowed-tools: Read\n---\n\nBody.\n"
+
+
+class PinnedViewTests(unittest.TestCase):
+    """Each fixture states the exact pinned text, so a wrong span (too short or too long) fails."""
+
+    def test_folded_text_that_looks_like_a_key_stays_inside_its_own_value(self):
+        removed = "description: >\n  Use when testing.\n  when_to_use: folded text, not a key\n"
+        self.assertEqual(pinned(removed), PINNED_BASE)
+        kept = "notes: >\n  Details.\n  when_to_use: belongs to notes\n"
+        self.assertEqual(pinned("description: Use when testing.\n" + kept),
+                         PINNED_BASE.replace("allowed-tools", kept + "allowed-tools"))
+
+    def test_spaced_and_quoted_keys_are_unpinned(self):
+        for front in ("description : >\n  Use when testing.\n  More folded text.\n",
+                      '"description": "Use when testing."\n',
+                      "'when_to_use' : |\n  Line one.\n  # block content, not a comment\n",
+                      'description: "Use when \\"quoted\\"\n  and continued"\n',
+                      "description: 'It''s\n  continued'\n",
+                      "description:\n  Use when testing,\n  on the next lines.\n"):
+            with self.subTest(front=front):
+                self.assertEqual(pinned(front), PINNED_BASE)
+
+    def test_adjacent_comments_stay_pinned(self):
+        for value in ('description: "Use when testing."\n', "description: Use when\n  testing more.\n"):
+            front = value + "  # indented comment after the value\n# top-level comment\n"
+            with self.subTest(value=value):
+                self.assertEqual(pinned(front), PINNED_BASE.replace(
+                    "allowed-tools", "  # indented comment after the value\n# top-level comment\nallowed-tools"))
+                self.assertEqual(pinned(front.replace("testing", "probing")), pinned(front))
+                self.assertNotEqual(pinned(front.replace("indented comment", "edited comment")), pinned(front))
+
+
 class CardTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory(prefix="vibe-registry-test-")
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.base = Path(temp.name)
+        self.root = self.base / "skills-src"
+        self.root.mkdir()
         self.skill = self.root / "alpha" / "SKILL.md"
         self.skill.parent.mkdir()
         self.skill.write_bytes(SKILL.encode())
@@ -168,16 +211,35 @@ class CardTests(unittest.TestCase):
         original = registry.read_bytes()
         registry.write_bytes(original.replace(b'"priority": 10', b'"priority": 11'))
         self.assertEqual(self.check()[0], 1)
+        registry.write_bytes(original.replace(b"\n", b"\r\n"))
+        self.assertEqual(self.check()[0], 0)  # a CRLF checkout of the same registry is not drift
         registry.write_bytes(original)
         self.policy.write_bytes(reg.dump_json({"skill_hints": {"CODE_FIX": ["alpha", "beta"]}}))
         code, out = self.check()
         self.assertEqual(code, 1)
         self.assertIn("CODE_FIX", out)
+        self.policy.write_bytes(reg.dump_json({"skill_hints": {"CODE_FIX": ["alpha"], "CODE_NEW": []}}))
+        code, out = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("CODE_NEW", out)
+
+    def test_failed_generation_leaves_the_registry_byte_identical(self):
+        registry = self.root / reg.REGISTRY
+        before = registry.read_bytes()
+        card = reg.read_json(self.card.read_bytes())
+        self.card.write_bytes(reg.dump_json(dict(card, task_types=["CODE_NEW"])))
+        code, out = run_main(root=self.root)
+        self.assertEqual(code, 1)
+        self.assertIn("not written", out)
+        self.assertEqual(registry.read_bytes(), before)
 
     def test_refresh_shows_the_diff_and_only_repin_moves_the_pin(self):
         self.git("init", "-q")
         self.git("add", ".")
         self.git("commit", "-qm", "fixture")
+        # A later revision that cannot be normalized must not hide the pinned one.
+        self.skill.write_bytes(b"no frontmatter\n")
+        self.git("commit", "-qam", "broken")
         self.edit_skill("Body line one.", "Body line One.")
         code, out = run_main("--refresh", "alpha", root=self.root)
         self.assertEqual(code, 1)
@@ -191,20 +253,26 @@ class CardTests(unittest.TestCase):
 
     def test_validator_rejects_bad_cards(self):
         self.assertEqual(reg.validate_card("alpha", good_card()), [])
-        cases = {"unknown task_type": good_card(task_types=["NOT_A_TYPE"]),
-                 "exceeds": good_card(digest="x" * 1201),
-                 "8 lines": good_card(digest="\n".join(["rule"] * 9)),
-                 "'AskUserQuestion'": good_card(digest="Call AskUserQuestion first."),
-                 "'Skill tool'": good_card(digest="Load it with the Skill tool."),
-                 "'Agent('": good_card(digest="Spawn Agent(review)."),
-                 "exactly the fields": dict(good_card(), extra=1),
-                 "role must": good_card(role="boss"),
-                 "source_sha256 must": good_card(source_sha256="abc")}
-        for expected, card in cases.items():
+        cases = [("unknown task_type", good_card(task_types=["NOT_A_TYPE"])),
+                 ("exceeds", good_card(digest="x" * 1201)),
+                 ("8 lines", good_card(digest="\n".join(["rule"] * 9))),
+                 ("'AskUserQuestion'", good_card(digest="Call AskUserQuestion first.")),
+                 ("'Skill tool'", good_card(digest="Load it with the Skill tool.")),
+                 ("'Agent('", good_card(digest="Spawn Agent(review).")),
+                 ("a card has the fields", dict(good_card(), extra=1)),
+                 ("a card has the fields", {k: v for k, v in good_card().items() if k != "role"}),
+                 ("role must", good_card(role="boss")),
+                 ("phase must", good_card(phase="later")),
+                 ("portable must", good_card(portable="yes")),
+                 ("evidence must", good_card(evidence="")),
+                 ("source_sha256 must", good_card(source_sha256="abc"))]
+        for expected, card in cases:
             with self.subTest(expected=expected):
                 problems = reg.validate_card("alpha", card)
                 self.assertTrue(any(expected in p for p in problems), problems)
         self.assertEqual(reg.validate_card("alpha", good_card(digest="x" * 1200)), [])
+        optional = ("phase", "inputs", "outputs", "evidence", "portable")
+        self.assertEqual(reg.validate_card("alpha", {k: v for k, v in good_card().items() if k not in optional}), [])
         self.assertTrue(reg.validate_card("ext", good_card(), external=True))
         self.assertEqual(reg.validate_card("ext", good_card(source_sha256=None), external=True), [])
 
@@ -221,6 +289,38 @@ class CardTests(unittest.TestCase):
         code, out = self.check()
         self.assertEqual(code, 1)
         self.assertIn("registry was not written", out)
+
+    def outside_skill(self, folder):
+        """A valid skill 'beta' outside skills-src whose card pin is stale, so a repin would write it."""
+        folder.mkdir()
+        (folder / "SKILL.md").write_bytes(SKILL.replace("name: alpha", "name: beta").encode())
+        (folder / reg.CARD_FILE).write_bytes(reg.dump_json(good_card()))
+        return (folder / reg.CARD_FILE).read_bytes()
+
+    def test_refresh_accepts_only_one_skill_directory_name(self):
+        before = self.outside_skill(self.base / "outside")
+        for name in ("../outside", "..", "alpha/../../outside", str(self.base / "outside"), "Alpha", ""):
+            with self.subTest(name=name):
+                code, out = run_main("--refresh", name, "--repin", root=self.root)
+                self.assertEqual(code, 2, out)
+        self.assertEqual((self.base / "outside" / reg.CARD_FILE).read_bytes(), before)
+
+    def test_a_linked_skill_directory_is_refused(self):
+        target = self.base / "elsewhere"
+        before = self.outside_skill(target)
+        link = self.root / "beta"
+        try:
+            os.symlink(target, link, target_is_directory=True)
+        except OSError:
+            if os.name != "nt":
+                self.skipTest("symlinks unavailable")
+            import _winapi
+            _winapi.CreateJunction(str(target), str(link))
+        self.addCleanup(os.rmdir if os.name == "nt" else os.unlink, link)
+        _, _, problems = reg.collect(self.root)
+        self.assertTrue(any(p.startswith("'beta': not a skill directory") for p in problems), problems)
+        self.assertEqual(run_main("--refresh", "beta", "--repin", root=self.root)[0], 2)
+        self.assertEqual((target / reg.CARD_FILE).read_bytes(), before)
 
 
 if __name__ == "__main__":

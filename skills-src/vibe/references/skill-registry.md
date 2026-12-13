@@ -10,6 +10,9 @@ description. `skill-registry.json` in this folder is generated from the cards; d
 
 ## Fields
 
+Required: `role`, `task_types`, `priority`, `digest`, `visibility`, `source_sha256`. Optional and
+checked only when present: `phase`, `inputs`, `outputs`, `evidence`, `portable`. Any other field is an error.
+
 | Field | Value |
 | --- | --- |
 | `role` | `leaf`, `guard` (read before the work), `pipeline` (long host-only procedure), `recipe` (coordinator) |
@@ -25,7 +28,8 @@ description. `skill-registry.json` in this folder is generated from the cards; d
 The planner derives two things from the registry: the per-task skill hints (`skill_hints` on each
 step) and the coordinator set (`vibe` plus every `role: recipe` skill). A node bound to a coordinator
 gets `reuse_coordinator: true`. Until P5, `task-fit-policy.json` keeps its `skill_hints` table and
-`--check` fails when that table differs from the cards; change the cards, not the table.
+`--check` fails when that table differs from the cards (an extra empty row counts); change the cards,
+not the table. A run that finds an invalid card or a differing table writes nothing.
 
 In P1, gstack-derived skills (the planner's `gstack` flag) are `role: pipeline` and `portable: false`,
 coordinators are `role: recipe`, and every digest is empty.
@@ -33,7 +37,9 @@ coordinators are `role: recipe`, and every digest is empty.
 ## Hash rule
 
 `source_sha256` is the SHA-256 of the SKILL.md text with line endings changed to LF and the
-frontmatter keys `description` and `when_to_use` (with their continuation lines) removed. A
+source text of the top-level `description` and `when_to_use` entries removed (key, value and its
+continuation lines; quoted keys and a space before the colon count). Every other byte stays, so a
+comment next to the description is still pinned. A
 description-only edit leaves the card current. Any other edit, to the body or to other frontmatter
 such as `allowed-tools` or `version`, makes the card stale and fails `--check`.
 
@@ -48,6 +54,8 @@ python -B skills-src/vibe/scripts/sync_skill_registry.py --refresh NAME        #
 python -B skills-src/vibe/scripts/sync_skill_registry.py --refresh NAME --repin
 ```
 
-`--refresh` prints the diff between the pinned SKILL.md (found in Git history) and the current one,
+`NAME` is one skill directory name (`[a-z0-9][a-z0-9-]*`); a path, or a card reached through a link,
+is refused, so `--repin` never writes outside `skills-src`. `--refresh` prints the diff between the
+pinned SKILL.md (found anywhere in the file's Git history) and the current one,
 and exits 1. Read it, update the card if the change alters what the card says, and only then rerun
 with `--repin`. Re-pinning without reading the diff defeats the check.
