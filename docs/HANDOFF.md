@@ -8,6 +8,7 @@
 - **canary**(codex exec read-only xhigh, 빈 폴더, 같은 과제): 블라인드 리뷰 6/6 vs 6/6, SemVer 73/73 vs 73/73, 라인 밸런싱 6 vs 6. 6.3 이 44.2초·출력 1,395 토큰, 6.2 가 59.2초·2,006 토큰. 셸 명령 0. 첫 실행은 stdin 대기로 멈춰 `< /dev/null` 로 다시 돌림.
 - **배정**: 순위표 8행(PLAN·REASONING·CODE_COMPLEX·RESEARCH·AGENTIC·DESIGN_UI·VISION·CODE_REVIEW_FINAL) rank 0 @xhigh, legacy B·A-verify 1순위·C 폴백·인가 게이트·생성물 게이트 폴백·코디네이터·Computer Use·image_gen 드라이버 → 6.3. `gpt-6.2-astra` 는 WITHDRAWN(원장 키). `persistent` → HARNESS_MODES. ai-debate OpenAI 좌석 6.3(좌석 argv canary 정답 23).
 - **만료 해소**: rank.1 창이 12-12 22:42:24 에 끝나 전부 situational·REGISTRY_STALE 이었다. 출처 27개 재확인(첫 응답 11:14:40, 전부 200): 일치 121·불일치 4(전부 Argon — deprecated·도입가 만료, 정정)·확인불가 5. 창 2026-12-13 11:14:40 ~ 12-20 11:14:40.
+- **agy 1.5.30**: 자동 업데이트로 수집기가 Gemini 레인 전부 거부(usage-contract-unverified) → `/usage` 실측(0턴·0토큰·0초·같은 구조, Gemini 주간 0%) 후 허용 목록에 추가. 패치 수집기로 Carbon·Hydrogen·Neon·초안 도구 2개 확인.
 - **검증**: vibe 시험 568 OK, selftest 287/0, ai-debate 112 OK, validate_skill 0/0, run_ci 145 PASS. 새 가드 시험(persistent 제외·6.2 순위 없음·철회·코디네이터·legacy) 변이 5개 모두 잡음. Python 이 CRLF 로 쓴 18개 파일을 LF 로 되돌림(`/skills-src/** -text` 라 .py 는 정규화 안 됨).
 
 ### 다음 작업 큐

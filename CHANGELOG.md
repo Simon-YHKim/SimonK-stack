@@ -2,7 +2,7 @@
 
 ## 2026-12-13 · D-142
 
-/vibe 2.34.0 moves every GPT Astra seat to GPT-6.3 Astra, which OpenAI released on December 11. It covers design, complex coding, research, agentic work, UI, vision and final code review, plus the security gates, the coordinator and the image driver, all at xhigh. GPT-6.2 Sol keeps the everyday coding seat because there is no 6.3 Sol. On the same three tasks both Astra versions scored the same, and 6.3 was 25% faster. The model facts were re-read and the ranking window renewed to December 20, because it had expired on December 12. ai-debate 0.2.11 seats GPT-6.3 Astra for OpenAI.
+/vibe 2.34.0 moves every GPT Astra seat to GPT-6.3 Astra, which OpenAI released on December 11. It covers design, complex coding, research, agentic work, UI, vision and final code review, plus the security gates, the coordinator and the image driver, all at xhigh. GPT-6.2 Sol keeps the everyday coding seat because there is no 6.3 Sol. On the same three tasks both Astra versions scored the same, and 6.3 was 25% faster. The model facts were re-read and the ranking window renewed to December 20, because it had expired on December 12. ai-debate 0.2.11 seats GPT-6.3 Astra for OpenAI. The usage collector also accepts agy 1.5.30, which had updated itself and blocked every Gemini route.
 
 ## 2026-12-06 · D-141
 
