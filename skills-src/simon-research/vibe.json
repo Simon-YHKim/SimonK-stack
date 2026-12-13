@@ -1,0 +1,15 @@
+{
+  "role": "leaf",
+  "task_types": [
+    "RESEARCH"
+  ],
+  "phase": "plan",
+  "priority": 10,
+  "inputs": "A topic or decision that needs external sources",
+  "outputs": "A dated research doc with citations, a 3+ product comparison table and recommendations",
+  "evidence": "A source for every claim; no stale or AI-summary primary sources",
+  "portable": true,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "5f03e7127d2938b2e938eb042fd24a3ea139274f00c3e6549f746de99410c224"
+}

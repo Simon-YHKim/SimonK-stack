@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "cards": {
+    "deep-research": {
+      "role": "leaf",
+      "task_types": [
+        "RESEARCH"
+      ],
+      "phase": "plan",
+      "priority": 20,
+      "inputs": "A question that needs research across many sources",
+      "outputs": "A cited narrative report",
+      "evidence": "The fetched sources behind each claim",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": null
+    },
+    "insane-search": {
+      "role": "leaf",
+      "task_types": [
+        "RESEARCH",
+        "DESIGN_UI"
+      ],
+      "phase": "plan",
+      "priority": 40,
+      "inputs": "A public page WebFetch or curl could not open (403, WAF, empty SPA)",
+      "outputs": "The page text through a fallback route",
+      "evidence": "The route that opened the page; it stops at a login or paywall",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": null
+    },
+    "orca-cli": {
+      "role": "leaf",
+      "task_types": [
+        "AGENTIC"
+      ],
+      "phase": "build",
+      "priority": 20,
+      "inputs": "Orca worktrees, terminals, repos or a handoff",
+      "outputs": "Orca state driven through the orca CLI",
+      "evidence": "The orca command output",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": null
+    },
+    "orca-computer-use": {
+      "role": "leaf",
+      "task_types": [
+        "COMPUTER_USE"
+      ],
+      "phase": "build",
+      "priority": 30,
+      "inputs": "A local app window to drive",
+      "outputs": "Background GUI actions through orca computer",
+      "evidence": "Screenshots and the accessibility tree",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": null
+    },
+    "orchestration": {
+      "role": "leaf",
+      "task_types": [
+        "AGENTIC"
+      ],
+      "phase": "build",
+      "priority": 10,
+      "inputs": "Work to run in separate Orca worker agents",
+      "outputs": "The workers' results back in the coordinator",
+      "evidence": "Each worker's worker_done result",
+      "portable": false,
+      "digest": "",
+      "visibility": "named",
+      "source_sha256": null
+    }
+  }
+}

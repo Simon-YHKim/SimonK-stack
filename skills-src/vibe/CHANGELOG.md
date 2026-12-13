@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.42.0 — 2026-12-13 (D-148 P1)
+
+- Skill cards: `skills-src/<name>/vibe.json` describes a skill to /vibe (role, task types, phase, priority, inputs, outputs, evidence, portability, digest, visibility, pinned SKILL.md hash). 29 repo skills have one: the 23 in the task-fit `skill_hints` table, the coordinators `simonk`, `app-dev-orchestrator`, `dev-orchestrator`, `security-orchestrator`, `phase4-game-orchestrator` (with `autoplan`, `role: recipe`) and `vibe`. The 5 hinted skills outside this repo are in `references/external-skill-cards.json`. Digests are empty for now.
+- `scripts/sync_skill_registry.py` validates the cards (known skill names and task types, digest at most 8 lines and 1,200 characters, no `AskUserQuestion`, `Skill tool` or `Agent(`) and writes `references/skill-registry.json` as LF bytes with the source file hashes. `--check` (now in CI) fails on an invalid or stale card, a registry that differs from the cards, or a `skill_hints` row that differs from the cards.
+- The pin hashes SKILL.md with LF line endings and without the frontmatter `description` and `when_to_use`, so a description-only edit keeps a card current while a body or other frontmatter edit stales it. `--refresh NAME` prints the diff since the pin from Git history; only `--refresh NAME --repin` moves the pin.
+- The planner reads its default skill hints from the registry (same order as the table, so handoff `read_skills` is unchanged) and its coordinator set from `vibe` plus the `role: recipe` cards. `autoplan`, `security-orchestrator` and `phase4-game-orchestrator` join it: a step bound to one of them now gets `reuse_coordinator: true`. Principles, payloads and request IDs are unchanged.
+
 ## 2.41.0 — 2026-12-13
 
 - The orchestration contract is split into topic files under `references/orchestration/` (run contract, discovery, Gstack isolation, runtime snapshot, coding principles, durable state, QA completion gate, screen work, prose and image lanes, the Claude, Codex and Grok CLI adapters, the Orca adapter and Orca preparation). `references/orchestration.md` is now an index that keeps every previous section heading, so existing links and anchors still resolve, and states when to read each topic.

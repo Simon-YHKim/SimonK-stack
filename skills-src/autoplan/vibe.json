@@ -1,0 +1,15 @@
+{
+  "role": "recipe",
+  "task_types": [
+    "PLAN_ARCHITECTURE"
+  ],
+  "phase": "plan",
+  "priority": 20,
+  "inputs": "A plan file to review",
+  "outputs": "The plan after the CEO, design, eng and DX review skills run in sequence",
+  "evidence": "The auto-decisions each review took under the 6 decision principles",
+  "portable": false,
+  "digest": "",
+  "visibility": "entry",
+  "source_sha256": "ee9dd957b2a098607b41a7f612c572383de3e5fce1a4963ca4ee4cebe42c2fdd"
+}

@@ -1,0 +1,13 @@
+{
+  "role": "recipe",
+  "task_types": [],
+  "phase": "intake",
+  "priority": 50,
+  "inputs": "A bounded sprint request",
+  "outputs": "A six-phase /vibe plan, verified results and scoped Git status",
+  "evidence": "Results verified under the same budget and approval gates",
+  "portable": false,
+  "digest": "",
+  "visibility": "entry",
+  "source_sha256": "30d2f2167d27921293eee92cfc8410e03f0ded1a5d5fe6ecd60778a113ef3bd6"
+}

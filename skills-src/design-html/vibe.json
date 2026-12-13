@@ -1,0 +1,15 @@
+{
+  "role": "pipeline",
+  "task_types": [
+    "DESIGN_UI"
+  ],
+  "phase": "build",
+  "priority": 30,
+  "inputs": "An approved mockup, plan or design description",
+  "outputs": "Production-quality Pretext-native HTML/CSS",
+  "evidence": "The generated HTML/CSS files",
+  "portable": false,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "3a9fd5d97611f102baa47c6bd8a7b95f5425a8796e5abc067de34a15aab61101"
+}

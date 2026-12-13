@@ -1,0 +1,15 @@
+{
+  "role": "pipeline",
+  "task_types": [
+    "CODE_FIX"
+  ],
+  "phase": "build",
+  "priority": 10,
+  "inputs": "An error, stack trace or regression report",
+  "outputs": "A root cause, then a fix (investigate, analyze, hypothesize, implement)",
+  "evidence": "The root cause stated before any fix",
+  "portable": false,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "95cd8b26f09c2fb49c0d467da49e4764bc0b855c4782a9fac254dc3967f3fd3c"
+}
