@@ -15,6 +15,7 @@
 - Guarded Bot adapter
 - Local GUI fallback (D-129)
 - Codex image lane (D-121)
+- Codex generation probe
 - Gemini subscription brief runner (D-131)
 - Conditional host image adapter
 - Guarded Orca adapter
@@ -1233,6 +1234,58 @@ passes a successor or asserts a $0 invoice. Inspect the output and obtain
 post-call terminal/cost evidence before the coordinator settles/verifies. The
 CLI's list-price cost field is not an invoice. Offline fixtures prove one-send
 and failure behavior, not live account billing or five-surface execution.
+
+## Codex generation probe
+
+`runtime_collect.py --surface codex` lists the Codex catalog as metadata-only
+CLI candidates (`available=false`, `pending_evidence` generation-probe,
+model-billing, model-quota-binding and task-policy). `codex_probe.py` produces
+that evidence; nothing else does.
+
+- Lanes: every (model, effort) the active task-fit policy ranks on Codex, minus
+  owner-withdrawn lanes (`routing.WITHDRAWN_LANES`; Terra reaches screens only
+  through the Codex computer-use tool, never this lane). An entry without
+  `efforts` probes the owner-pinned effort, else xhigh. `--lane model@effort`
+  must name a ranked lane.
+- Gate before any send (D-74): ChatGPT login with a verified account,
+  subscription billing, fresh usage below 85 percent on every reported bucket
+  and no reached rate limit or spend control, read through the app-server
+  (`account/read`, `account/rateLimits/read`, no model turn). The model must be in
+  the observed catalog with that effort. auth.json is never read.
+- Send: one `codex exec --json --ignore-user-config --ignore-rules` turn with hooks, apps,
+  plugins, shell, browser, computer use, image generation, sub-agents and fast
+  mode disabled, `--sandbox read-only`, a fresh empty temp `cwd` outside any
+  repository, the child environment without an API key, and a fixed canary
+  prompt that asks for one line and no tools. The read-only sandbox can still
+  read outside `cwd`, so the prompt never names a file. No retry: an uncertain or
+  failed send writes no receipt (exit 4).
+- Verify: the JSONL stream passes the adapter's tool-free `parse_result`; the
+  thread's own rollout (`CODEX_HOME/sessions/.../rollout-*-<thread>.jsonl`)
+  shows the requested model and effort in `turn_context` and
+  `thread_settings_applied`, no tool call items, and the usage bucket in
+  `token_count.rate_limits.limit_id`; a second app-server read shows the same
+  account, profile, CLI version and catalog.
+- Receipt: `%LOCALAPPDATA%/SimonK/vibe/codex-probe/<model>@<effort>.json` with
+  requested and effective model and effort, service tier, account and profile
+  refs, CLI version, catalog digest, bucket, usage before and after, token
+  counts, the canary prompt and answer (`matches_expected` is information, not a
+  quality score) and `valid_until`.
+- Validity: 24 hours, or until the CLI version or model catalog changes,
+  whichever comes first. Usage is re-read on every collection (15-minute
+  window); the receipt only attests the account, model, effort and bucket
+  binding, which a CLI update or catalog change can move.
+- Binding: with a fresh matching receipt, `runtime_collect` clears
+  generation-probe, model-billing and model-quota-binding, binds quota to the
+  receipt's bucket in the fresh observation, sets `effort_by_demand` to the
+  probed effort (xhigh when probed), keeps the catalog's `transport_efforts`
+  (billing and the bucket are per model, and the `KOREAN_PROSE` length ladder
+  runs below the ranked effort; `probe.efforts` names what ran), and declares
+  capabilities code, reasoning and writing (no
+  research or vision: the lane is tool-free text). It clears task-policy when
+  the policy in effect ranks the model, and only then sets `available=true`.
+  `quota.expires_at` is the earlier of the bucket reset and the receipt expiry.
+  A stale, mismatched or missing receipt leaves the metadata-only candidate as
+  it was, with a `probe` diagnostic.
 
 ## Guarded Codex CLI adapter
 

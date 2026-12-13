@@ -35,6 +35,7 @@ if str(SCRIPT_ROOT) not in sys.path:
     sys.path.insert(0, str(SCRIPT_ROOT))
 import agy_lanes
 import claude_host
+import codex_receipts
 from model_registry import load_registry
 
 SURFACES = ("codex", "claude", "antigravity", "grok")
@@ -184,6 +185,10 @@ def normalize(surface, raw, now, profile):
         kind, plan = identifier(account.get("type")), identifier(account.get("planType"))
         result["auth"] = {"logged_in": bool(account), "method": kind, "plan": plan}
         identity = account.get("email") if kind == "chatgpt" else None
+        # The app-server's user agent carries the CLI version; probe receipts bind to it.
+        agent = obj(raw.get("initialize")).get("userAgent")
+        version = re.match(r"[^/\s]+/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)\s", agent) if isinstance(agent, str) else None
+        result["cli_version"] = version[1] if version else None
         result["billing"]["mode"] = "subscription" if kind == "chatgpt" else "unknown"
         for model in obj(raw.get("models")).get("data", []):
             model = obj(model)
@@ -688,7 +693,9 @@ def agy_prose_tool(observation, slug=AGY_PROSE_MODEL):
                       "observed_at": now, "account_ref": account, "surface": "antigravity",
                       "transport": AGY_PROSE_TRANSPORT, "evidence": evidence}}
 
-def snapshot(observations, now, registry=None):
+def snapshot(observations, now, registry=None, receipts=None, ranked_models=frozenset()):
+    """Planner snapshot. Codex CLI candidates stay metadata-only unless a fresh, matching
+    codex_probe receipt binds them (codex_receipts.bind); `receipts=None` skips binding."""
     registry = registry if registry is not None else load_registry()
     facts = {m["id"]: m for m in registry["models"]}
     candidates = []
@@ -697,14 +704,17 @@ def snapshot(observations, now, registry=None):
             fact = facts.get(model["model"])
             if not fact or fact["surface"] != observation["surface"]:
                 continue
-            candidates.append({"id": observation["surface"] + ":" + model["model"],
+            candidate = {"id": observation["surface"] + ":" + model["model"],
                 "surface": observation["surface"], "transport": "cli", "model": model["model"],
                 "lifecycle": fact["lifecycle"], "available": False, "observed_at": observation["observed_at"],
                 "evidence": observation["source"], "effective_effort": None, "resolved_model": None,
                 "provider_efforts": list(fact["api_efforts"] or []), "transport_efforts": model["transport_efforts"],
                 "billing": {**copy.deepcopy(observation["billing"]), "account_ref": observation["account_ref"]},
                 "quota": {"used_pct": None, "observed_at": observation["observed_at"], "bucket": None},
-                "pending_evidence": ["generation-probe", "model-billing", "model-quota-binding", "task-policy"]})
+                "pending_evidence": list(codex_receipts.PENDING)}
+            if observation["surface"] == "codex" and receipts is not None:
+                candidate = codex_receipts.bind(candidate, observation, receipts, ranked_models, now)
+            candidates.append(candidate)
     host_ref = None
     for observation in observations:
         host = claude_host.candidate(observation, registry) if observation.get("source") == "claude-host-session" else None
@@ -738,7 +748,23 @@ def snapshot(observations, now, registry=None):
     return result
 
 
-def collect_all(surfaces, backend=None, now=None, host=None):
+def probe_inputs(now, probe_dir=None, registry=None):
+    """(receipts, ranked Codex models) for snapshot(); any failure leaves the candidates metadata-only."""
+    try:
+        receipts = codex_receipts.load_receipts(probe_dir or codex_receipts.state_dir())
+    except OSError:
+        return None, frozenset()
+    try:
+        import orchestrate  # Lazy: plain metadata collection never needs the planner.
+        import routing
+        ranked = codex_receipts.ranked_codex_models(orchestrate.load_task_fit_policy(),
+                                                    registry or load_registry(), now, routing.WITHDRAWN_LANES)
+    except (ImportError, OSError, ValueError, KeyError, TypeError):
+        ranked = set()
+    return receipts, frozenset(ranked)
+
+
+def collect_all(surfaces, backend=None, now=None, host=None, probe_dir=None):
     backend = backend or LocalBackend()
     observations = []
     if host:
@@ -758,7 +784,9 @@ def collect_all(surfaces, backend=None, now=None, host=None):
         except (CollectorError, OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
             observations.append({"surface": surface, "observed_at": observed, "state": "error",
                                  "error_code": exc.code if isinstance(exc, CollectorError) else "collector-failed"})
-    return snapshot(observations, now or utc_now())
+    stamp_now = now or utc_now()
+    receipts, ranked = probe_inputs(stamp_now, probe_dir) if "codex" in surfaces else (None, frozenset())
+    return snapshot(observations, stamp_now, receipts=receipts, ranked_models=ranked)
 
 
 def main(argv=None):
@@ -767,10 +795,12 @@ def main(argv=None):
                         help="Explicit metadata-only surface; repeat to collect more than one")
     parser.add_argument("--host", choices=("claude",),
                         help="Also offer the interactive session this runs inside as a host candidate (D-138)")
+    parser.add_argument("--probe-dir", type=Path,
+                        help="Codex probe receipt folder (default: %%LOCALAPPDATA%%/SimonK/vibe/codex-probe)")
     args = parser.parse_args(argv)
     if not args.surface and not args.host:
         parser.error("give at least one --surface or --host")
-    result = collect_all(list(dict.fromkeys(args.surface)), host=args.host)
+    result = collect_all(list(dict.fromkeys(args.surface)), host=args.host, probe_dir=args.probe_dir)
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
     return 2 if any(o["state"] != "ok" for o in result["observations"]) else 0
 
