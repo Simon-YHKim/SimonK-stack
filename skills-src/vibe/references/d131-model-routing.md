@@ -9,7 +9,7 @@
 Simon 지시: "vibe 스킬 관련 해서, gpt 업데이트가 있어. 확인하고 배정하자." 아래 표의 'GPT-6.2 Astra' 자리는 모두 `gpt-6.3-astra` @xhigh 가 맡는다. Sol 자리는 그대로 `gpt-6.2-sol` 이다(6.3 Sol 은 없다). `gpt-6.2-astra` 는 레지스트리에 남지만(Codex 목록에 그대로 있다) 순위표와 Orca 레인에서는 빠졌다(WITHDRAWN_LANES, 원장 호환용 키).
 
 - 출시: OpenAI 가 12월 11일 GPT-6.3 Astra 를 새 플래그십으로 냈다. Codex 0.177.3 번들 카탈로그의 기본 모델이고 `minimal_client_version` 0.177.0 이라 이 PC 의 codex-cli 를 0.174.0 에서 0.177.4 로 올린 뒤 계정 목록에 보였다(plan prolite 포함). 같은 목록은 6.2 Astra 를 "Previous generation" 으로 적는다.
-- 공식 수치(OpenAI 자체 측정): Terminal-Bench 4.1 67.3%(Opus 5.5·Fable 5.2 65.8%, Gemini 4 Neon 61.2%), FrontierCode-AA 2.0 48.4%(Fable 48.8%), AA Intelligence Index 64.0(Fable 64.8). API 단가는 6.2 Astra 와 같다(입력 $8 · 캐시 $0.40 · 출력 $40). ChatGPT Plus·Pro·Business 의 6.3 Astra 사용량은 6.2 Astra 대비 3배다.
+- 공식 수치(OpenAI 자체 측정): Terminal-Bench 4.1 67.3%(Opus 5.5·Fable 5.2 65.8%, Gemini 4 Neon 61.2%), FrontierCode-AA 2.0 48.4%(Fable 48.8%), AA Intelligence Index 64.0(Fable 64.8). API 단가는 6.2 Astra 와 같다(입력 $8 · 캐시 $0.40 · 출력 $40). OpenAI 는 ChatGPT Plus·Pro·Business 의 6.3 Astra 사용 한도를 6.2 Astra 대비 3배로 늘렸다(발표문). 이 PC 계정(prolite)에 같은 배율이 적용되는지는 확인하지 못했다.
 - 반대 관측: 외부 보도는 AA-Omniscience 환각률이 64%로 6.2 Astra·Fable 5.2(59%)보다 높다고 적는다. 출시 이틀째라 애용갤·Reddit 사용기는 찾지 못했다. 그래서 GPT 산출물 수용 규칙(다른 벤더 리뷰 또는 시험 증거)은 그대로 둔다.
 - 새 단계 `persistent`: 한 요청에 몇 시간~하루를 쓰는 지속 작업 모드다. 일반 워커 effort 가 아니므로 `model_registry.HARNESS_MODES` 에 넣어 `ultra` 처럼 뺀다.
 - canary(12-13 오전 11시 20분대 KST, codex-cli 0.177.4, `codex exec --ephemeral --ignore-user-config --sandbox read-only`, 빈 폴더, 입력은 프롬프트 안에만, xhigh, 6.3 과 6.2 를 같은 과제로):

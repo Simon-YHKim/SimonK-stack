@@ -132,7 +132,7 @@ budget and parallel cap. Accept GPT output after independent vendor review or re
 When selecting a model or changing rank, inspect X and AI 활용 갤러리 reports on the actual task. When ambiguous,
 follow applicable user experience and record disagreements and inaccessible sources within the prospective 24-hour window.
 
-<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 f8b929b39bf6 by scripts/sync_task_ranking.py; edit the JSON, not this table -->
+<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 2aa735fcffff by scripts/sync_task_ranking.py; edit the JSON, not this table -->
 | Task type | Default order (first = rank 1) | Every ranked route blocked |
 | --- | --- | --- |
 | `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `gemini-4-neon` = `claude-opus-5-5` → `gemini-4-carbon` → `claude-fable-5-2` | situational |
