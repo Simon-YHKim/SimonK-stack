@@ -1359,7 +1359,8 @@ def codex_exec_argv(model, effort, sandbox="read-only", cwd_check=True):
     pinned = EFFORT_PINNED.get(model)
     if pinned and effort != pinned:
         raise ValueError(f"{_safe(model)} 는 effort {pinned} 고정이다 (D-101 · 받은 값: {_safe(effort)})")
-    argv = ["codex", "exec", "-m", str(model),
+    # --ignore-rules: approved command prefixes (local paths) stay out of the prompt.
+    argv = ["codex", "exec", "--ignore-rules", "-m", str(model),
             "-c", f'model_reasoning_effort="{effort}"',
             "-c", f'sandbox_mode="{sandbox}"']
     if not cwd_check:

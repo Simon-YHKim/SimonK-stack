@@ -61,6 +61,7 @@ class ParsingTests(unittest.TestCase):
         argv = m.build_argv(["codex"], Path("/tmp/work"))
         self.assertEqual(argv[:2], ["codex", "exec"])
         self.assertIn("--json", argv)
+        self.assertIn("--ignore-rules", argv)
         self.assertEqual(argv[argv.index("--sandbox") + 1], "workspace-write")
         self.assertEqual(argv[argv.index("-m") + 1], "gpt-6.3-astra")
         self.assertIn('model_reasoning_effort="xhigh"', argv)

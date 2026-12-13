@@ -81,7 +81,8 @@ def build_prompt(brief, transparent=False):
 
 def build_argv(command, workdir):
     # workspace-write: image_gen is not offered in a read-only sandbox.
-    return [*command, "exec", "--json", "--ignore-user-config", "--skip-git-repo-check",
+    # --ignore-rules keeps approved command prefixes (local paths) out of the prompt.
+    return [*command, "exec", "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
             "--sandbox", "workspace-write", "-C", str(workdir), "-m", DRIVER_MODEL,
             "-c", 'model_reasoning_effort="' + DRIVER_EFFORT + '"', "-"]
 

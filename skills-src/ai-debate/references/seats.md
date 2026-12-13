@@ -106,8 +106,9 @@ Carbon has no `xhigh`; a measured Carbon high answer took up to 465 s, so raise 
 
 ## Codex (openai)
 
-- Invocation: `codex exec --ephemeral --ignore-user-config --skip-git-repo-check --sandbox read-only -C <work> -m M -c model_reasoning_effort="E" -o <round>/openai.last.txt -`.
+- Invocation: `codex exec --ephemeral --ignore-user-config --ignore-rules --skip-git-repo-check --sandbox read-only -C <work> -m M -c model_reasoning_effort="E" -o <round>/openai.last.txt -`.
   - `--ignore-user-config` drops the user's `service_tier="priority"`, full-access sandbox and MCP servers.
+  - `--ignore-rules` keeps the user's approved command prefixes (local paths) out of the prompt sent to OpenAI.
 - Readiness evidence, live first: `codex app-server --stdio` (JSON-RPC lines, same scrubbed env and `CODEX_HOME` as the call) → `initialize` (clientInfo `ai-debate-seats`, `experimentalApi` false) → `initialized` notification → `account/rateLimits/read`. No thread, turn or prompt, no model turn; server notifications and requests are ignored, never answered; the process tree is killed afterwards (25 s cap, ~1 s measured). Reply (codex-cli 0.160.0, 2026-10-03): `rateLimits.primary`/`secondary` `usedPercent`, `windowDurationMins`, `resetsAt` (epoch s), `rateLimits.credits.hasCredits`, `planType`, `rateLimitReachedType`, plus `rateLimitsByLimitId` and `ordinaryUsageAllowed`. The `rateLimits` bucket is read; the others are not.
   - Fallback only when the probe fails or `--no-probe`: the 3 newest `$CODEX_HOME/sessions/**/rollout-*.jsonl` by mtime, last 4 MB of each (files reach ~900 MB); the latest `event_msg` / `token_count` `rate_limits` (same fields, snake_case). Rollouts record only this machine's own Codex turns, so usage from other machines or clients is invisible to them.
   - used ≥ threshold → ABSENT until reset; with `has_credits` the reason adds "further calls would bill purchased credits". This holds for a stale snapshot too.

@@ -1979,7 +1979,8 @@ def vendor_argv(vendor, cmd, work, folder, rnd, model, effort, timeout, prompt_t
     if vendor == "openai":
         last = rpath(folder, rnd, vendor, ".last.txt")
         info.update(stdin=prompt_path, last=last)
-        argv = cmd + ["exec", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check",
+        # --ignore-rules: approved command prefixes (local paths) stay out of the prompt.
+        argv = cmd + ["exec", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
                       "--sandbox", "read-only", "-C", str(work), "-m", model,
                       "-c", 'model_reasoning_effort="%s"' % effort, "-o", str(last), "-"]
     elif vendor == "xai":

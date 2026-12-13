@@ -1074,6 +1074,7 @@ def run():
         check("codex 직행 argv 에 모델·effort 가 박힌다",
               "gpt-6.3-astra" in cx and any("xhigh" in a for a in cx), str(cx))
         check("codex 직행은 프롬프트를 stdin 으로 받는다", cx[-1] == "-", str(cx))
+        check("codex 직행은 승인 명령 규칙(로컬 경로)을 프롬프트에 싣지 않는다", "--ignore-rules" in cx, str(cx))
         for model, eff in (("gpt-6.3-astra", "ultra"), ("gpt-6.3-astra", "high"), ("gpt-6.1-sol", "xhigh"),
                            ("gpt-6-luna", "low"), ("gpt-5.6-sol", "ultra"), ("gpt-6-sol", "high"),
                            ("gpt-daybreak-blue-latest", "xhigh")):

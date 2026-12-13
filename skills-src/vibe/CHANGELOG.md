@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.40.0 — 2026-12-13
+
+- Every `codex exec` this skill builds (CLI worker, image driver, Terra Computer Use handoff, direct argv) adds `--ignore-rules`. The 2.39.0 probe's rollout showed that without it Codex puts the user's approved command prefixes, 49 local E:\ paths, into the prompt it sends to OpenAI. `~/.codex/AGENTS.md` is still sent; only a separate CODEX_HOME would drop it, and that would also drop the login.
+- The Claude host and its Agent-tool subagents declare `research` (WebSearch/WebFetch, insane-search for blocked public pages, D-145). No candidate declared it before, so every RESEARCH step stopped at `NO_ELIGIBLE_ROUTE`; Opus 5.5 @xhigh now takes its D-143 rank. Codex CLI and agy brief lanes stay text-only and still do not declare it.
+
 ## 2.39.0 — 2026-12-13
 
 - Codex generation probe: `codex_probe.py` sends one tiny tool-free canary turn per (model, effort) the task-fit policy ranks on Codex, behind the D-74 gate (ChatGPT login, verified account, subscription billing, every bucket under 85 percent, no reached limit; read through the app-server, never auth.json). Read-only sandbox, fresh empty temp folder, tools, plugins and fast mode off, one send, no retry. The thread's rollout gives the effective model, effort and usage bucket; the receipt goes to `%LOCALAPPDATA%/SimonK/vibe/codex-probe` and stays valid 24 hours or until the CLI version or model catalog changes.
