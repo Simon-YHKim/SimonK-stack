@@ -166,6 +166,7 @@
     "KOREAN_PROSE": ["humanize-korean"],
     "DESIGN_UI": ["simon-design-first", "design-review", "design-html", "insane-search"],
     "VISION": ["qa-only", "browse"],
+    "IMAGE_GENERATION": ["chatgpt-asset-chats"],
     "COMPUTER_USE": ["browse", "orca-computer-use"]
   }
 }

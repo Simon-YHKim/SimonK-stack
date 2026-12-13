@@ -49,7 +49,7 @@ class PackagedRegistryTests(unittest.TestCase):
 
     def test_derived_hints_equal_the_task_fit_table_for_every_typed_task(self):
         derived = orchestrate.registry_skill_hints(self.registry)
-        self.assertEqual(len(self.table), 16)
+        self.assertEqual(len(self.table), 17)  # D-149 added the IMAGE_GENERATION row.
         for task_type in orchestrate.TASK_TYPE_MAP:
             with self.subTest(task_type=task_type):
                 self.assertEqual(derived.get(task_type, []), self.table.get(task_type, []))
@@ -60,7 +60,7 @@ class PackagedRegistryTests(unittest.TestCase):
     def test_packaged_registry_passes_check(self):
         code, out = run_main("--check")
         self.assertEqual(code, 0, out)
-        self.assertEqual(len([n for n, c in self.registry["skills"].items() if c["origin"] == "repo"]), 29)
+        self.assertEqual(len([n for n, c in self.registry["skills"].items() if c["origin"] == "repo"]), 30)  # D-149: chatgpt-asset-chats.
         self.assertEqual(len([n for n, c in self.registry["skills"].items() if c["origin"] == "external"]), 5)
 
     def test_coordinators_come_from_recipe_cards(self):

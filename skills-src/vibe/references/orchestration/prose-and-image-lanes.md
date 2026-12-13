@@ -111,6 +111,9 @@ Report open tabs and sent samples as waiting for Simon's review, never as done. 
 the image tool is disabled, the launcher stops that area and says why: report it and ask Simon. Codex `image_gen`
 runs only on a new request that names it.
 
+The skill's card (`skills-src/chatgpt-asset-chats/vibe.json`) makes it the `IMAGE_GENERATION` skill hint. The web
+lane reads it once through its binding; a Codex or host image node drops the hint and never reads it.
+
 ## Codex image lane (D-121)
 
 Hub D-121 (Simon, 2026-10-24: "이미지 생성은 codex 그냥 시켜. 막지마."); since D-149 only a request that

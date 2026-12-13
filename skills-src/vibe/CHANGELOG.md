@@ -8,6 +8,7 @@
 - Each area is `not_opened`, `draft_open`, `waiting_review`, `uncertain_check_chat` or `final`. A node is `complete` only when every area is final; an area is final only through `confirm` with non-empty files inside `<brief stem>-images/`, bound to the run, the node and the prompt digest of its chat, and never after the brief changed. A changed skill file, a script outside the skill folder, a linked or junctioned images folder, an unsent area or a file outside the images folder is refused. `run` creates the journal before any tab opens and refuses `--submit` when an earlier run's journal is gone; `launched` is reported only after the process exists, and a spawn error is exit 4.
 - Downloads keep their own name, with Windows device names (`NUL`, `CON`, `COM1` …) prefixed by `_`; the name is claimed with `O_EXCL` and the finished copy moved in, so an existing file is never replaced. A copy cut off by closing the browser is named and the launcher exits nonzero.
 - Task ranking `2026-12-13-rank.4`: `IMAGE_GENERATION` is ChatGPT web (D-149) → Codex `image_gen` (D-121) → host image adapter (D-32), and "ask Simon" when every route is blocked.
+- Skill card `skills-src/chatgpt-asset-chats/vibe.json` (D-148): `role: leaf`, task type `IMAGE_GENERATION`, priority 20, so the registry and the task-fit `skill_hints` table list the skill as the `IMAGE_GENERATION` hint. A Codex or host image node drops that hint: it never reads the web lane's skill. The vibe card is re-pinned for this SKILL.md.
 
 ## 2.42.0 — 2026-12-13 (D-148 P1)
 

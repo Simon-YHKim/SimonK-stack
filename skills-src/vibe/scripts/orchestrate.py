@@ -2397,6 +2397,11 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                                 "brief_rules": list(CHATGPT_WEB_BRIEF_RULES),
                                 "states": list(CHATGPT_WEB_STATES), "status_on_dispatch": "waiting_user"}
         elif s["kind"] == "image":
+            # D-149: the web lane's skill is the IMAGE_GENERATION hint; a Codex or host image node does not read it.
+            if CHATGPT_ASSET_SKILL in s["skill_hints"]["read"]:
+                s["skill_hints"]["read"].remove(CHATGPT_ASSET_SKILL)
+                if catalog[CHATGPT_ASSET_SKILL]["path"] is not None:
+                    s["skill_paths"].remove(catalog[CHATGPT_ASSET_SKILL]["path"])
             image_tools = runtime.get("image_tools", [])
             if not isinstance(image_tools, list):
                 image_tools = []

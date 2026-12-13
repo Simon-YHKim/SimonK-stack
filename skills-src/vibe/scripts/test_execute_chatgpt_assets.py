@@ -153,6 +153,9 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual(handoff["skill"]["files"], {rel: ex.file_sha256(self.skill / rel)
                                                      for rel in ("scripts/open_chats.py", "scripts/pro_model.py")})
         self.assertIn(handoff["skill"]["path"], node["skill_paths"])
+        # The skill is also the IMAGE_GENERATION hint (D-148 card); it is read once.
+        self.assertEqual(node["skill_hints"], {"read": [orchestrate.CHATGPT_ASSET_SKILL], "absent": []})
+        self.assertEqual(handoff["read_skills"].count(handoff["skill"]["path"]), 1)
         billing = node["route"]["billing"]
         self.assertEqual((billing["mode"], billing["attended"], billing["api_fallback_disabled"],
                           node["route"]["reserved_upper_usd"], node["route"]["actual_usd"]),
@@ -175,6 +178,8 @@ class PlannerTests(unittest.TestCase):
                 self.assertEqual((node["selection"]["mode"], node["selection"]["rank"]), ("ranked", 1))
                 self.assertIn({"rank": 0, "tool": "chatgpt-web", "reasons": ["CODEX_IMAGE_REQUESTED"]},
                               node["selection"]["skipped"])
+                # Codex never reads the web lane's skill, though it is the task type's hint.
+                self.assertEqual((node["skill_hints"]["read"], node["handoff"]["read_skills"]), ([], []))
 
     def test_mentions_and_turned_down_codex_stay_on_the_web(self):
         for task in WEB_REQUESTS:

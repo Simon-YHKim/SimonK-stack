@@ -106,7 +106,7 @@ routes and records `selection`: `mode: ranked`, the rank, and each skipped highe
 rank, D-141 vendor balance drops routes over 10 points above the least-used one (`usage_balance`); then `scale: small`
 prefers the current session and `scale: large` a worker (Orca, then CLI). Rank beats quota pressure below the ceiling.
 
-<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 c5c8a3df3810 by scripts/sync_task_ranking.py; edit the JSON, not this table -->
+<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 2eb779042302 by scripts/sync_task_ranking.py; edit the JSON, not this table -->
 | Task type | Default order (first = rank 1) | Every ranked route blocked | Read first |
 | --- | --- | --- | --- |
 | `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh | situational | `plan-eng-review`, `autoplan` |
@@ -126,7 +126,7 @@ prefers the current session and `scale: large` a worker (Orca, then CLI). Rank b
 | `BULK_LIGHT` | `claude-sonnet-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-hydrogen` @xhigh | situational | — |
 | `REASONING_ABSTRACT` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `claude-sonnet-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | — |
 | `VISION` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh → `gpt-6.3-astra` @xhigh | situational | `qa-only`, `browse` |
-| `IMAGE_GENERATION` | ChatGPT web, GPT-6 Pro (`chatgpt-asset-chats`) → Codex `image_gen` (only when named) → host image adapter | ask Simon | — |
+| `IMAGE_GENERATION` | ChatGPT web, GPT-6 Pro (`chatgpt-asset-chats`) → Codex `image_gen` (only when named) → host image adapter | ask Simon | `chatgpt-asset-chats` |
 | `KOREAN_PROSE` | Neon @xhigh via agy → `gpt-6.3-astra` @high → `claude-sonnet-5-5` @xhigh | replan as `KOREAN_DOC` | `humanize-korean` |
 Valid 2026-12-13T18:50:15+09:00 to 2026-12-20T18:50:15+09:00 (`2026-12-13-rank.4`); outside that window every type is situational.
 <!-- TASK-RANKING:END -->

@@ -5,6 +5,7 @@
     "app-dev-orchestrator/vibe.json": "f3a4c7b7154f29c41fe29e3ec3027c770ee159249c93e54a47d296ef93575b8f",
     "autoplan/vibe.json": "a0f278bc987bb0512adc9264e930260869ae5f570abf7c6fe82017d0d9457c36",
     "browse/vibe.json": "72ad3ce9decdd57458d1792e8e3cc41e788b991c69d789ae55ac09da791a1c09",
+    "chatgpt-asset-chats/vibe.json": "601939244dbaec0fe96192d92d1ca7c6ef173cff62682a7057eb4920ca217261",
     "code-health-guard/vibe.json": "000e55d0659d27bdee2ecc8fd1e3b4c86bf3b398f2450048c4d6990bc2d0712e",
     "cso/vibe.json": "e54db49179d3258138fe1b17997693f772306610c43dce773ecc2be3c5caa40b",
     "debug/vibe.json": "e79dada6c8843a4aa0060ae7b0d430d96c2961a1e8fd6b41a40fbbc9a2cb07b9",
@@ -30,7 +31,7 @@
     "simon-tdd/vibe.json": "f5efe85784e256d0baa450eca1cf5eea9f28059edcfcc636c1c12a66514e68d3",
     "simon-worktree/vibe.json": "528bb2d2a968ba8083b0da847f92b1ffcdccb8ce03ebab2e02a690f669646b0d",
     "simonk/vibe.json": "a30722e0298d152245f3954b4c90fb22d33e2333007bdcb16d66858ff4639a03",
-    "vibe/vibe.json": "f12569b3e4491fd09789a9342818060b005a66ab4b445db0306fc449c90a10e3",
+    "vibe/vibe.json": "e6a5fc590d9ba9e3f5faa8d58486586df7aad3521668bdaf950d8c0e55cfa726",
     "vibe/references/external-skill-cards.json": "c5588dbb0d413160203dfba3a33175a3639de7e86cbf8a79cbfc9a3592569c76"
   },
   "skills": {
@@ -79,6 +80,22 @@
       "digest": "",
       "visibility": "named",
       "source_sha256": "c823da07f850252a8e2f5296166efca074faf7238be55f3127068bf1e2723a18",
+      "origin": "repo"
+    },
+    "chatgpt-asset-chats": {
+      "role": "leaf",
+      "task_types": [
+        "IMAGE_GENERATION"
+      ],
+      "phase": "build",
+      "priority": 20,
+      "inputs": "One JSON brief: a shared style, and per area one representative sample plus its final variants",
+      "outputs": "Visible ChatGPT tabs with one sample per area; Simon approves and downloads the finals",
+      "evidence": "Per-area journal states and the confirmed files' SHA-256 from execute_chatgpt_assets.py status",
+      "portable": true,
+      "digest": "",
+      "visibility": "entry",
+      "source_sha256": "602bb073410ac0e72f4333377291aca6e5e15044c13d1fb7f36ce1fcde0f0044",
       "origin": "repo"
     },
     "code-health-guard": {
@@ -571,7 +588,7 @@
       "portable": false,
       "digest": "",
       "visibility": "entry",
-      "source_sha256": "6b6ed3db125a9df506f3c6f850c9bddebb9ec0d767db9820bb209f1df3cde37e",
+      "source_sha256": "82157f21aa8003b1f386f635caa1b87f630a4f4035927e5420c52986652e96c0",
       "origin": "repo"
     }
   }
