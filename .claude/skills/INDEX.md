@@ -3,7 +3,7 @@
 **curated simon-stack** skill 세트의 카테고리별 맵. 세션 시작 시 참고용.
 이 표는 SimonK-stack 큐레이션 셋(skills-src + 개발용 dev skill)을 매핑한다. garrytan/gstack 출신 스킬은 2026-10-21(허브 D-117)부터 SimonK-stack이 소유한다 — 본문은 upstream 1.91.9.0, 설명·버전은 SimonK, 이들이 부르는 런타임은 `~/.simonk/runtime`(`scripts/install_runtime.py`), 상태는 `~/.simonk/state`. 출처는 `skills-src/VENDORED.md`.
 
-**`skills-src/` 배포 소스 142개** + `.claude/skills/` 개발용 4개 = **총 146개** (2026-12-13 브랜치의 `SKILL.md` 실측). 이 인덱스는 소스·개발 스킬의 맵이며, 별도로 조립한 5플러그인 빌드의 187개 스킬은 이 카운트에 포함하지 않는다. 아래 카테고리 표는 2026-06-13 cycle-2 분류를 기반으로 하므로 최신 파일 목록 확인은 실제 두 소스 디렉터리 또는 후보 영수증을 기준으로 한다.
+**`skills-src/` 배포 소스 143개** + `.claude/skills/` 개발용 4개 = **총 147개** (2026-12-13 브랜치의 `SKILL.md` 실측). 이 인덱스는 소스·개발 스킬의 맵이며, 별도로 조립한 5플러그인 빌드의 188개 스킬은 이 카운트에 포함하지 않는다. 아래 카테고리 표는 2026-06-13 cycle-2 분류를 기반으로 하므로 최신 파일 목록 확인은 실제 두 소스 디렉터리 또는 후보 영수증을 기준으로 한다.
 
 > **검증**: `python3 .claude/skills/skill-gen-agent/scripts/validate_skill.py <path>` (Windows는 `PYTHONIOENCODING=utf-8` 또는 검증기 UTF-8 패치 필요). **2026-06-13 재검증**: simon-stack 스킬 전부 통과(`wiki-query` E013 수정). 검증기 cp949 크래시·E008 "Todo-list" 오탐 수정(SimonK-stack `4aacecd`). Gstack 스킬은 긴 커맨드-doc 포맷이라 E007/E008 평가 제외.
 > **신규 (PR #8)**: `session-context-tracker` · `html-default-output` (+ `context-guardian` 1.1.0 / `agent-delegate` 1.1.0 보강)
@@ -115,6 +115,7 @@
 | `code-health-guard` | 스파게티 방지 — 파일 배치·레이어 방향·순환의존(madge)·dead export 스캔 |
 | `consistency-guard` | JSON-schema 기반 데이터·UI 일관성 검증 (API contract · design token · config) |
 | `human-voice-guard` | LLM 어투 탐지·교정 — 사람 목소리로 재작성 |
+| `humanize-korean` | AI가 쓴 한국어 글을 사람이 쓴 글처럼 윤문 — 86개 AI 티 패턴 진단 + 변경률·의미 게이트 (im-not-ai v2.5.4, MIT, `skills-src/VENDORED.md`) |
 | `accessibility-audit` | 접근성 감사 — axe-core/Lighthouse + WCAG 2.2 AA(대비·44px·포커스·ARIA) + 스크린리더(NVDA/VoiceOver/TalkBack) 점검 리포트 |
 | `persona-simulation` | 다양성 페르소나 시뮬 — 연령(유아~90대)·직업·소득·문화 4축으로 실제 화면 코드 워크스루 → 막힘/이탈/불신 빈도×심각 리포트 (§26.2/§27.9 재사용형) |
 

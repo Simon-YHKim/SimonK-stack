@@ -493,16 +493,17 @@ class PublishWorkflowTests(unittest.TestCase):
         # D-142 (2026-12-13): vibe 2.34.0 + ai-debate 0.2.11 (GPT-6.3 Astra takes the Astra seats; PR build run 49057850628).
         # D-143 (2026-12-13): vibe 2.35.0 (Simon's task ranking and owner rules; PR build run 49071483988).
         # D-145 (2026-12-13): vibe 2.37.0 + 8 fetching skills (panels, skill hints, Claude subagents, insane-search fallback; PR build run 49074428954).
+        # D-144 (2026-12-13): humanize-korean (im-not-ai v2.5.4) vendored with its Claude agents and Codex edition (PR build run 49076621353).
         # D-135 follow-up (2026-11-29): vibe 2.30.3 (failed runtime surface on the report's first line; PR build run 46206803157).
         allow = dist.validate_allow(json.loads((ROOT / dist.ALLOW).read_text(encoding="utf-8")))
         self.assertEqual(allow["schema_version"], 2)
         self.assertEqual(allow["scope"], "five-plugin-dist-v1")
-        self.assertEqual(allow["decision"], "D-145")
-        self.assertEqual(allow["source_commit"], "48a50ba5d24e05964553982c11f567a99f2ed35a")
+        self.assertEqual(allow["decision"], "D-144")
+        self.assertEqual(allow["source_commit"], "9f531e2b34b581e98556fcf6925be0e571e67129")
         self.assertEqual(allow["content_digest"],
-                         "974556bc2ab8e168885f92ea7d9b8c9dd84d62895a58625ef7b769ef65b214bc")
+                         "bbba84319e0ae9c78a214f59f00b733d55f5c915e10c82183ea67495fde9cfe5")
         self.assertEqual(allow["codex_content_digest"],
-                         "baaa32f2a7d478b91ba1a87097124d1279d596815362fabe3f588c47c91a1238")
+                         "77f6fb8d2225e59d3835b3c812f16c6a5801ff06b556aabed45c6eecbfe63c78")
 
 
 class StageTests(unittest.TestCase):
