@@ -204,8 +204,9 @@ def bind(candidate, observation, receipts, ranked_models, now):
     pending = [p for p in c.get("pending_evidence", []) if p not in PROBE_CLEARS]
     if model in ranked_models:
         pending = [p for p in pending if p != "task-policy"]
-    c.update(transport_efforts=[e for e in c.get("transport_efforts", []) if e in efforts],
-             effort_by_demand=dict.fromkeys(DEMANDS, preferred), capabilities=list(CAPABILITIES),
+    # Efforts stay the fresh catalog's: billing and the bucket are per model, and the KOREAN_PROSE
+    # length ladder (D-143) runs below the ranked effort. probe.efforts names what actually ran.
+    c.update(effort_by_demand=dict.fromkeys(DEMANDS, preferred), capabilities=list(CAPABILITIES),
              quality_tier=EFFORT_TIER[preferred], resource_rank=1, resolved_model=model,
              evidence=evidence, billing=billing, pending_evidence=pending, available=not pending,
              quota={"used_pct": used, "observed_at": now_seen, "expires_at": expires, "bucket": bucket,

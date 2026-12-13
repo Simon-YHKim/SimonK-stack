@@ -352,7 +352,8 @@ class BindingTests(unittest.TestCase):
         sol = self.snap([receipt()])["codex:gpt-6.2-sol"]
         self.assertIs(sol["available"], True)
         self.assertEqual(sol["pending_evidence"], [])
-        self.assertEqual(sol["transport_efforts"], ["xhigh"])
+        self.assertEqual(sorted(sol["transport_efforts"]), sorted(EFFORTS))
+        self.assertEqual(sol["probe"]["efforts"], ["xhigh"])
         self.assertEqual(sol["effort_by_demand"], dict.fromkeys(("routine", "reasoning", "critical"), "xhigh"))
         self.assertEqual((sol["quota"]["used_pct"], sol["quota"]["bucket"], sol["quota"]["state"]),
                          (10.0, "codex", "observed"))
@@ -363,6 +364,13 @@ class BindingTests(unittest.TestCase):
         self.assertEqual(sol["capabilities"], ["code", "reasoning", "writing"])
         self.assertEqual(sol["quality_tier"], 3)
         self.assertIs(self.snap([receipt()])["codex:gpt-6.3-astra"]["available"], False)
+
+    def test_demand_effort_prefers_probed_xhigh(self):
+        astra = self.snap([receipt("gpt-6.3-astra", "high"), receipt("gpt-6.3-astra", "xhigh")])["codex:gpt-6.3-astra"]
+        self.assertEqual(astra["probe"]["efforts"], ["high", "xhigh"])
+        self.assertEqual(set(astra["effort_by_demand"].values()), {"xhigh"})
+        only_high = self.snap([receipt("gpt-6.3-astra", "high")])["codex:gpt-6.3-astra"]
+        self.assertEqual(set(only_high["effort_by_demand"].values()), {"high"})
 
     def test_quota_follows_the_fresh_observation(self):
         sol = self.snap([receipt()], obs=observation(used=40))["codex:gpt-6.2-sol"]

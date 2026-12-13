@@ -1276,8 +1276,11 @@ that evidence; nothing else does.
   binding, which a CLI update or catalog change can move.
 - Binding: with a fresh matching receipt, `runtime_collect` clears
   generation-probe, model-billing and model-quota-binding, binds quota to the
-  receipt's bucket in the fresh observation, narrows `transport_efforts` to the
-  probed efforts, and declares capabilities code, reasoning and writing (no
+  receipt's bucket in the fresh observation, sets `effort_by_demand` to the
+  probed effort (xhigh when probed), keeps the catalog's `transport_efforts`
+  (billing and the bucket are per model, and the `KOREAN_PROSE` length ladder
+  runs below the ranked effort; `probe.efforts` names what ran), and declares
+  capabilities code, reasoning and writing (no
   research or vision: the lane is tool-free text). It clears task-policy when
   the policy in effect ranks the model, and only then sets `available=true`.
   `quota.expires_at` is the earlier of the bucket reset and the receipt expiry.
