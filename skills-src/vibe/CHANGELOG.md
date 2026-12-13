@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.39.0 — 2026-12-13
+
+- Codex generation probe: `codex_probe.py` sends one tiny tool-free canary turn per (model, effort) the task-fit policy ranks on Codex, behind the D-74 gate (ChatGPT login, verified account, subscription billing, every bucket under 85 percent, no reached limit; read through the app-server, never auth.json). Read-only sandbox, fresh empty temp folder, tools, plugins and fast mode off, one send, no retry. The thread's rollout gives the effective model, effort and usage bucket; the receipt goes to `%LOCALAPPDATA%/SimonK/vibe/codex-probe` and stays valid 24 hours or until the CLI version or model catalog changes.
+- `runtime_collect --surface codex` binds a fresh matching receipt: generation, billing and quota-binding evidence clear, quota follows the receipt's bucket, efforts narrow to the probed ones, and the candidate becomes available when the policy ranks the model. Before this, every Codex rank (Astra 6.3, Sol 6.2) was skipped as metadata-only and work fell back to Claude. Stale, mismatched or missing receipts change nothing.
+- The Codex observation records the CLI version from the app-server user agent.
+
 ## 2.37.1 — 2026-12-13
 
 - `check_tooling.py` runs every version probe with `AGY_CLI_DISABLE_AUTO_UPDATE=true` in the child environment, and asks Grok with `grok --no-auto-update --version`, so a tooling check cannot start a CLI self-update.

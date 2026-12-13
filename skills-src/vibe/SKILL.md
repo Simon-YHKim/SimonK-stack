@@ -2,7 +2,7 @@
 name: vibe
 description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan for an orchestration: this session splits the outcome into steps, routes each by Simon''s per-task model ranking to Codex, agy, Claude or Orca workers under measured included usage, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon, then merges and verifies the results; executes only with verified $0 subscription coverage and checks CLI/API/MCP before any screen step or vibe-bot handoff.'
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.37.1
+version: 2.39.0
 author: simon-stack
 ---
 
@@ -108,7 +108,10 @@ from its own evidence (D-138/D-139; without it every Claude route is `NOT_OFFERE
 the orchestration contract for safety boundaries. If a surface fails (exit 2), name it and its `error_code` in the
 report's first line (recovery: same section). Metadata-only candidates stay unavailable until generation, billing,
 model-to-quota and task-policy evidence is verified; the collector never dispatches, changes payment settings or proves
-zero-cost access. Grok's model list is metadata only (no verified effort, account binding or inclusion). Never make a
+zero-cost access. For Codex that evidence is a probe receipt: `scripts/codex_probe.py` sends one tiny tool-free canary
+turn per ranked Codex (model, effort) under the D-74 gate and records the effective model, effort and usage bucket; a
+fresh matching receipt (24 hours, same account, CLI version and model catalog) makes the CLI candidate available.
+Run it when Codex ranks show `MODEL_UNAVAILABLE`, and again after a CLI or model change (same canary, compare). Grok's model list is metadata only (no verified effort, account binding or inclusion). Never make a
 newly announced model an active route without availability and transport evidence, or reuse old effort maps blindly.
 
 Routine, reasoning and critical demand map to provider-specific effort values. Both the model and the transport must
