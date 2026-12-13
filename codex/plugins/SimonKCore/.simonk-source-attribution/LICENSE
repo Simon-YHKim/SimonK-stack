@@ -29,6 +29,9 @@ Third-party code and references retain their upstream licenses:
 - **Gstack** — https://github.com/garrytan/gstack. Vendored skill attribution
   is listed in skills-src/VENDORED.md. The safety runtime restoration below
   additionally includes adapted executable code under Garry Tan's MIT license.
+- **im-not-ai** — https://github.com/epoko77-ai/im-not-ai (MIT). Vendored as
+  skills-src/humanize-korean; its upstream license is kept there as LICENSE and
+  the pinned files are listed in skills-src/humanize-korean/UPSTREAM.json.
 - **Superpowers** — https://github.com/obra/superpowers (concepts referenced
   in simon-tdd / simon-worktree; no code vendored)
 - **everything-claude-code** — https://github.com/affaan-m/everything-claude-code

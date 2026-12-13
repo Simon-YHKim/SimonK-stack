@@ -32,6 +32,7 @@
     "./skills/grill-me/",
     "./skills/html-default-output/",
     "./skills/human-voice-guard/",
+    "./skills/humanize-korean/",
     "./skills/json-canvas/",
     "./skills/keepass-helper/",
     "./skills/learn/",
@@ -75,5 +76,5 @@
     "./skills/wiki-lint/",
     "./skills/wiki-query/"
   ],
-  "version": "1.1064.0"
+  "version": "1.1071.0"
 }

@@ -1,26 +1,26 @@
 {
-  "content_digest": "baaa32f2a7d478b91ba1a87097124d1279d596815362fabe3f588c47c91a1238",
+  "content_digest": "77f6fb8d2225e59d3835b3c812f16c6a5801ff06b556aabed45c6eecbfe63c78",
   "decision_ref": "D-29",
   "excluded_members": [
     {
       "path": "plugins/SimonKAIHub/.claude-plugin/marketplace.json",
-      "sha256": "eab4a923ff8bc852366ae8b63820598f7586afdf02badd1d1a384d896cdb7b44",
+      "sha256": "9c91b6d32e4c4dc635b91f43801e6afe313a5d0db4d1fbee9262ed49167cb255",
       "size": 633
     },
     {
       "path": "plugins/SimonKAIHub/.claude-plugin/plugin.json",
-      "sha256": "e436affeb4998b34a7d8ceeb1534e9efb5990c797e881ee26e74df1df0d9351f",
+      "sha256": "6cfd6b70fe844943a8a20c9602482056fd51ef3557de384ab4bc9c38e506ccd7",
       "size": 679
     },
     {
       "path": "plugins/SimonKCore/.claude-plugin/marketplace.json",
-      "sha256": "271fc7f45d8449f4001f80a72e55ff3fb26dc98eebabe6642b5aa24349ebb246",
+      "sha256": "a2c608e3e62d6c58ff41869cf745a5d7a3190f35394595bb0126273b4843bd10",
       "size": 642
     },
     {
       "path": "plugins/SimonKCore/.claude-plugin/plugin.json",
-      "sha256": "907931e261c75087052c3544357fefc64b6134539d80720d2b6dcf917650dc0b",
-      "size": 2435
+      "sha256": "cca24fcf8e9f98963461c93c6aa8ab243032db26ead0fe31082ea8a933a1fc18",
+      "size": 2468
     },
     {
       "path": "plugins/SimonKCore/.simonk-runtime/careful/bin/check-careful.sh",
@@ -84,32 +84,32 @@
     },
     {
       "path": "plugins/SimonKDesign/.claude-plugin/marketplace.json",
-      "sha256": "b89d6b4abc3647f3907aae33af86f834806dabd146d5f71afda3b94736fc41ab",
+      "sha256": "71bf7a630a4a2ca13a4ffb2c95c305fffe2b5a44c046aa6bd40f100402a53f5c",
       "size": 586
     },
     {
       "path": "plugins/SimonKDesign/.claude-plugin/plugin.json",
-      "sha256": "6fe495918bb5e942cfc93b0741028a996bfd2897fba74599ef3588f41f6ac7db",
+      "sha256": "19d586ac084885405e15a0312f25eea0ed621ac91c9f55db0942917537bc5116",
       "size": 1222
     },
     {
       "path": "plugins/SimonKMarket/.claude-plugin/marketplace.json",
-      "sha256": "85c32de2fcba3c72b9ce799cc45cb46016aa15e56448d199d9be4ae5db23e889",
+      "sha256": "dc720ab5ebd6c71c77944fab972748e797f58121db7b7bb0c562bae1f80065d6",
       "size": 617
     },
     {
       "path": "plugins/SimonKMarket/.claude-plugin/plugin.json",
-      "sha256": "6398ae529b8e79d6b1e1a3e4eec2248d605b0c0d76226a7b173abb73f309658f",
+      "sha256": "e12b3d71ed22950a5ba0f114b0cd39895020651d1bf1596515e04776ef0c2519",
       "size": 1644
     },
     {
       "path": "plugins/SimonKStack/.claude-plugin/marketplace.json",
-      "sha256": "ec9168cc75172ad72b6d5280375c4a2baeb61a664df370e8017ac85ea84166c1",
+      "sha256": "4da4493599a6753117282be7486ace98cfbef40563347fb595290677c591eaf1",
       "size": 588
     },
     {
       "path": "plugins/SimonKStack/.claude-plugin/plugin.json",
-      "sha256": "138bc04917f68cf4037009d2ab2e5cdae30864700a79b64f0b83ef968ef72b5d",
+      "sha256": "b2d7289fa6053a5e19e78d22cd9fb0355d6fbf729ed0172d342cb66d85960bbd",
       "size": 2903
     },
     {
@@ -204,17 +204,17 @@
   "included_members": [
     {
       "path": "bundle.json",
-      "sha256": "372747ff0f1d5c8e2bf7f1c6dd5cbf37b653f699c52add46eee97666878eed09",
-      "size": 1931763
+      "sha256": "86c3189abcb9a2ee26247118c78d4507da52198d50eb2a6b93a3f392525a68ce",
+      "size": 1960821
     },
     {
       "path": "overlay.json",
-      "sha256": "a7b1b3e2a52e328d50e66c2b7633b6c67e40ddd98f5786ac1ca076a360f69a36",
+      "sha256": "cc417c39c0915e9ee4c857f37dd053b706513a52d2e0069412a0ec56aeb74e4e",
       "size": 5853
     },
     {
       "path": "plugins/SimonKAIHub/.codex-plugin/plugin.json",
-      "sha256": "b922a4e7c80095516742f2f36af8e0641911bde58a88296742df95823a1b9c3d",
+      "sha256": "1807e771c07632595235901f72b9150a7786d525d209411e6b2375dac17cfb92",
       "size": 944
     },
     {
@@ -264,8 +264,8 @@
     },
     {
       "path": "plugins/SimonKAIHub/.simonk-source-attribution/LICENSE",
-      "sha256": "bdc15cc2cff054a70363d7e87be71b00ba8959f91e3e698b40a3b9e7fc5e6b7d",
-      "size": 10643
+      "sha256": "4964eac31ba80f7de6bd68cbb0d4fbf37bac94b62825545850fa0aaa6032ea59",
+      "size": 10877
     },
     {
       "path": "plugins/SimonKAIHub/.simonk-source-attribution/NOTICE",
@@ -274,8 +274,8 @@
     },
     {
       "path": "plugins/SimonKAIHub/.simonk-source-attribution/VENDORED.md",
-      "sha256": "f069b944908927acc9d4c1240c7f5cf8792f0796b76503dc90a7a6fb2d3da520",
-      "size": 3858
+      "sha256": "fa805ff898ee426d213f25d01a0f0075104684bfff37c547b482497a8eab20e3",
+      "size": 5090
     },
     {
       "path": "plugins/SimonKAIHub/CHANGELOG.md",
@@ -519,7 +519,7 @@
     },
     {
       "path": "plugins/SimonKCore/.codex-plugin/plugin.json",
-      "sha256": "d34b853dd520f26092426a0f1335cafebbd394facdcf945e46cd12963a565fc0",
+      "sha256": "41451809ee1594033a42a17c6ecc35361c8c7ecae7b40e7c1f7dcb2bd2ea0738",
       "size": 1229
     },
     {
@@ -569,8 +569,8 @@
     },
     {
       "path": "plugins/SimonKCore/.simonk-source-attribution/LICENSE",
-      "sha256": "bdc15cc2cff054a70363d7e87be71b00ba8959f91e3e698b40a3b9e7fc5e6b7d",
-      "size": 10643
+      "sha256": "4964eac31ba80f7de6bd68cbb0d4fbf37bac94b62825545850fa0aaa6032ea59",
+      "size": 10877
     },
     {
       "path": "plugins/SimonKCore/.simonk-source-attribution/NOTICE",
@@ -579,8 +579,8 @@
     },
     {
       "path": "plugins/SimonKCore/.simonk-source-attribution/VENDORED.md",
-      "sha256": "f069b944908927acc9d4c1240c7f5cf8792f0796b76503dc90a7a6fb2d3da520",
-      "size": 3858
+      "sha256": "fa805ff898ee426d213f25d01a0f0075104684bfff37c547b482497a8eab20e3",
+      "size": 5090
     },
     {
       "path": "plugins/SimonKCore/CHANGELOG.md",
@@ -866,6 +866,201 @@
       "path": "plugins/SimonKCore/skills/human-voice-guard/scripts/voice-lint.sh",
       "sha256": "5136c0a71d9d12be9a66c52616bc898455d75b10758c77f0b8be7494ec9d1be2",
       "size": 2208
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/LICENSE",
+      "sha256": "4cc7e8c439fe42f09d98457599c129ea6df9e5d0e622750d75952b441a38343f",
+      "size": 1067
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/SKILL.md",
+      "sha256": "ded192511b8afbaf4f4283dc23d77a115d0c6f8ec7d1614c1d05693895e6dd6c",
+      "size": 37185
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/UPSTREAM.json",
+      "sha256": "f7693c2ca3c56a012b45e7ddfe1c760d912a247079c21ff882b6a5e630f8319c",
+      "size": 20394
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/claude-agents/humanize-diagnostician.md",
+      "sha256": "03845a56586e542ff9ea701c7982b81bb9d2195b1ff542da8c96013545c3cd9a",
+      "size": 6571
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/claude-agents/humanize-finalizer.md",
+      "sha256": "d352755face3b05b6552c7b2aa3cd6d08ca04be61d4773763bb5cefaecdb8873",
+      "size": 7276
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/claude-agents/humanize-monolith.md",
+      "sha256": "9610d617d498b82d7b36a5a790ba691e3b15643dee3d0e30fe9628e08598e604",
+      "size": 12301
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/claude-agents/korean-ai-tell-taxonomist.md",
+      "sha256": "81155d43b122026041caf44b0101379aa20e6dd7909f5d5ec00255e76e9662f4",
+      "size": 4807
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/codex/SKILL.codex.md",
+      "sha256": "424b7cbd34b682bd44ce0bc2b801977959304de4101d4029426005a393823a4b",
+      "size": 10042
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/codex/agents/openai.yaml",
+      "sha256": "1af1a6a40a9f0f28f1447f3897fee425c63b59bd0244854e4ac1c158af37d1f6",
+      "size": 277
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/evals/cases.json",
+      "sha256": "ba6e69396f493ca050a406f5b067095b025f43eddb2debc2d0314d36736ec22b",
+      "size": 1866
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/ai-tell-taxonomy.md",
+      "sha256": "65a885ae071a729dd9f2a9153312d5c8fddf280076969d87daa9e1048444c7b4",
+      "size": 140922
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/baseline.json",
+      "sha256": "6b64904daa27c3f759f39a664bf8e7e6c2ea1f9dcacd6d457e97b10f60f43dc5",
+      "size": 8680
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/baseline_v2.json",
+      "sha256": "b5f1725bd02fb4cc40eece68c5b8f1d7c7655775743196d8fd0bc5978f2ed916",
+      "size": 13487
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/design-notes.md",
+      "sha256": "b11f26739219c11de9e04a73a0ea675f0413f65f9424529272c860d247e02e45",
+      "size": 15400
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/diagnosis-rules.md",
+      "sha256": "e11d4bdaff1276c06b03a74a0b0e2a98982b46cadf77ce1f634d8722d43e1ee9",
+      "size": 17513
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/empirical-validation.md",
+      "sha256": "9c6c43a7de27b6ea6f3c3789e7c39e78009a2a1e93c891858f8d5942c7043216",
+      "size": 15004
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/lexicon.json",
+      "sha256": "e39467b4bc9b94d490e0acfc267c9c343bf9e0d39d8af7a915f6f1e041da5aae",
+      "size": 401809
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/metrics.py",
+      "sha256": "4b12b3fcabb48c9d92ec8a051954650750e0199b6e6821ee0b2686575644ebe8",
+      "size": 16864
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/metrics_v2.py",
+      "sha256": "9a6a1e70628b26aa6cec325f68d82b4012ce4482a12c953b478beb52a52a60a8",
+      "size": 39125
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/quick-rules.footer.md",
+      "sha256": "b05d4aae57f6c2fd78ea716116ab8e93be36277f0110c9f0d5399f3115221fba",
+      "size": 3006
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/quick-rules.header.md",
+      "sha256": "98fe3e8e5f8910c3daced16e1b47cb0eff8ba8889c4129657c6dae5133e8167b",
+      "size": 2309
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/quick-rules.md",
+      "sha256": "0a0287cae92231e30ee4a01c3057953c810349e4fdbfede7729d9d6a132b0407",
+      "size": 16543
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/rewriting-playbook.md",
+      "sha256": "7d971030630db120dbfd83b59874b9a88f484c6dec372972f34574730e17da5f",
+      "size": 16731
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/roles/diagnostician.md",
+      "sha256": "71f0c634caf0319bdcd86fd268afcc8c647ffc019393ed731b8d9bd77b0e6ee5",
+      "size": 895
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/roles/finalizer.md",
+      "sha256": "98cd32d6426fb4849743217b33c8a01d72210f8d2ab1cb594b53b6d35323de64",
+      "size": 1588
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/roles/monolith.md",
+      "sha256": "d6425429df28d5fb1c0064cf343e8174d179ab41ba2997bb5b2fa410ec8407ff",
+      "size": 1038
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/scholarship.md",
+      "sha256": "e83346a5b0147a923b725295cbee6b7fa3b22020840b5eee95c35f615b182e64",
+      "size": 35541
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/taxonomy-candidates.md",
+      "sha256": "a05e0d67f1258fdb34afcc41e7368117530e212753320bcc0b58dd38725ebaa3",
+      "size": 8496
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/references/web-service-spec.md",
+      "sha256": "be887c5e60b9a37e63a4aa8156ada0da4298098a51451925a3a22b9a37e25f6a",
+      "size": 8010
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/scripts/checks.py",
+      "sha256": "5cefd422c2861263b7748ae4afedf86c37d9af4c19c1046947f7bc1bace030ee",
+      "size": 25995
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/scripts/console.py",
+      "sha256": "88615f82f30262a1411ea61ab1ecd29c19b52a841d8fcdcc486c970ec4eb5336",
+      "size": 2378
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/scripts/lexical_layer.py",
+      "sha256": "8dc8bf38d840ff430e5dcf8b31429ee8bad42d6eb26c25350b13cb188e0ea978",
+      "size": 14127
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/scripts/prepare_monolith_input.py",
+      "sha256": "9909186f04dae96f5ba83a43f051a1b21bbb175d04128545e34f1b0a7ba627d3",
+      "size": 46796
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/scripts/reassemble_chunks.py",
+      "sha256": "e9d9ed31a910b613d37e173f54bee4f57492e4b58bf2855710eb3c640900a953",
+      "size": 7208
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/scripts/restore_modality.py",
+      "sha256": "247ec569a0a811ba569fb28b4cc0ad9853d359e6c147cfb75f4f66edc473f009",
+      "size": 15066
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/scripts/sanitize_text.py",
+      "sha256": "5b7b93d6c5655db31bf489af835575aa12cf8149410d66f604186457ce78dabb",
+      "size": 11519
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/scripts/strip_injected_commas.py",
+      "sha256": "469e6da0ad3acc24d742ee4d2ec0f9d4d55bd50e6dc87dbce279b75f5854ec44",
+      "size": 6511
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/scripts/verify_change_rate.py",
+      "sha256": "262b300389afd3d9a33170886b2728cda41c934932417c8b41f91dfc886be523",
+      "size": 4447
+    },
+    {
+      "path": "plugins/SimonKCore/skills/humanize-korean/scripts/verify_gates.py",
+      "sha256": "8d1055b47199ff0f658d88b94e9e8f205f0b4c7faf0012b3c8f845f3860fb5dd",
+      "size": 23794
     },
     {
       "path": "plugins/SimonKCore/skills/json-canvas/SKILL.md",
@@ -1914,7 +2109,7 @@
     },
     {
       "path": "plugins/SimonKDesign/.codex-plugin/plugin.json",
-      "sha256": "af58e9c7b0bafaa81b98a95b6d1357ae7acedd68659aff827b68dfa13b8ddaae",
+      "sha256": "cc0f556ebf9d744e650d0e7da5d33175e9095b332b93886375803a71ba5a72cb",
       "size": 817
     },
     {
@@ -1964,8 +2159,8 @@
     },
     {
       "path": "plugins/SimonKDesign/.simonk-source-attribution/LICENSE",
-      "sha256": "bdc15cc2cff054a70363d7e87be71b00ba8959f91e3e698b40a3b9e7fc5e6b7d",
-      "size": 10643
+      "sha256": "4964eac31ba80f7de6bd68cbb0d4fbf37bac94b62825545850fa0aaa6032ea59",
+      "size": 10877
     },
     {
       "path": "plugins/SimonKDesign/.simonk-source-attribution/NOTICE",
@@ -1974,8 +2169,8 @@
     },
     {
       "path": "plugins/SimonKDesign/.simonk-source-attribution/VENDORED.md",
-      "sha256": "f069b944908927acc9d4c1240c7f5cf8792f0796b76503dc90a7a6fb2d3da520",
-      "size": 3858
+      "sha256": "fa805ff898ee426d213f25d01a0f0075104684bfff37c547b482497a8eab20e3",
+      "size": 5090
     },
     {
       "path": "plugins/SimonKDesign/CHANGELOG.md",
@@ -2414,7 +2609,7 @@
     },
     {
       "path": "plugins/SimonKMarket/.codex-plugin/plugin.json",
-      "sha256": "31ce99602b63d6e71bb84682476149c0705d6ed912feeee0ec3c8f4d2cfeaa70",
+      "sha256": "8841705f8c1b4b0c95c4d0a231ee9bac082b3197b2a05984abe260014c63c73e",
       "size": 862
     },
     {
@@ -2464,8 +2659,8 @@
     },
     {
       "path": "plugins/SimonKMarket/.simonk-source-attribution/LICENSE",
-      "sha256": "bdc15cc2cff054a70363d7e87be71b00ba8959f91e3e698b40a3b9e7fc5e6b7d",
-      "size": 10643
+      "sha256": "4964eac31ba80f7de6bd68cbb0d4fbf37bac94b62825545850fa0aaa6032ea59",
+      "size": 10877
     },
     {
       "path": "plugins/SimonKMarket/.simonk-source-attribution/NOTICE",
@@ -2474,8 +2669,8 @@
     },
     {
       "path": "plugins/SimonKMarket/.simonk-source-attribution/VENDORED.md",
-      "sha256": "f069b944908927acc9d4c1240c7f5cf8792f0796b76503dc90a7a6fb2d3da520",
-      "size": 3858
+      "sha256": "fa805ff898ee426d213f25d01a0f0075104684bfff37c547b482497a8eab20e3",
+      "size": 5090
     },
     {
       "path": "plugins/SimonKMarket/CHANGELOG.md",
@@ -3034,7 +3229,7 @@
     },
     {
       "path": "plugins/SimonKStack/.codex-plugin/plugin.json",
-      "sha256": "cee9ef091598fbf430ac1766b906a6146eea2eed8912923d3abefc78a1650094",
+      "sha256": "1af503fbc2bb2393d9ba21b72d9963472ac462c230f337bab40150bacabe07ed",
       "size": 1080
     },
     {
@@ -3064,8 +3259,8 @@
     },
     {
       "path": "plugins/SimonKStack/.simonk-source-attribution/LICENSE",
-      "sha256": "bdc15cc2cff054a70363d7e87be71b00ba8959f91e3e698b40a3b9e7fc5e6b7d",
-      "size": 10643
+      "sha256": "4964eac31ba80f7de6bd68cbb0d4fbf37bac94b62825545850fa0aaa6032ea59",
+      "size": 10877
     },
     {
       "path": "plugins/SimonKStack/.simonk-source-attribution/NOTICE",
@@ -3074,8 +3269,8 @@
     },
     {
       "path": "plugins/SimonKStack/.simonk-source-attribution/VENDORED.md",
-      "sha256": "f069b944908927acc9d4c1240c7f5cf8792f0796b76503dc90a7a6fb2d3da520",
-      "size": 3858
+      "sha256": "fa805ff898ee426d213f25d01a0f0075104684bfff37c547b482497a8eab20e3",
+      "size": 5090
     },
     {
       "path": "plugins/SimonKStack/LICENSE",
@@ -4484,23 +4679,23 @@
   ],
   "replaced_members": [
     {
-      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAiU2ltb25LIO2UjOufrOq3uOyduCDqs7XsnKAg7J247ZSE6528ICjsnITsnoTCt+uqqOuNuOudvOyasO2MhcK366mU66qo66aswrfsp4Dsi53rj4TqtazCt+2OmOultOyGjOuCmOqygOymncK37JmE66OM67O06rOgKS4gY2FyZWZ1bCDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBCYXNowrdQb3dlclNoZWxsIOuqheugueydhCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iLAogICJpbnRlcmZhY2UiOiB7CiAgICAiY2FwYWJpbGl0aWVzIjogW10sCiAgICAiY2F0ZWdvcnkiOiAiUHJvZHVjdGl2aXR5IiwKICAgICJkZWZhdWx0UHJvbXB0IjogIlVzZSBTaW1vbksgQ29yZSBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgQ29yZSIsCiAgICAibG9uZ0Rlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIgogIH0sCiAgImtleXdvcmRzIjogWwogICAgImNsYXVkZS1jb2RlIiwKICAgICJwbHVnaW4iLAogICAgInNoYXJlZCIsCiAgICAic2ltb25rIiwKICAgICJjb3JlIgogIF0sCiAgImxpY2Vuc2UiOiAiTUlUIiwKICAibmFtZSI6ICJzaW1vbmstY29yZSIsCiAgInJlcG9zaXRvcnkiOiAiaHR0cHM6Ly9naXRodWIuY29tL1NpbW9uLVlIS2ltL1NpbW9uS0NvcmUiLAogICJza2lsbHMiOiAiLi9za2lsbHMvIiwKICAidmVyc2lvbiI6ICIxLjEwNjQuMCIKfQo=",
-      "original_sha256": "a5a72f248d65e5ed06a70190d4e12858efc6abcbe453ddb11508834e2debc751",
+      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAiU2ltb25LIO2UjOufrOq3uOyduCDqs7XsnKAg7J247ZSE6528ICjsnITsnoTCt+uqqOuNuOudvOyasO2MhcK366mU66qo66aswrfsp4Dsi53rj4TqtazCt+2OmOultOyGjOuCmOqygOymncK37JmE66OM67O06rOgKS4gY2FyZWZ1bCDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBCYXNowrdQb3dlclNoZWxsIOuqheugueydhCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iLAogICJpbnRlcmZhY2UiOiB7CiAgICAiY2FwYWJpbGl0aWVzIjogW10sCiAgICAiY2F0ZWdvcnkiOiAiUHJvZHVjdGl2aXR5IiwKICAgICJkZWZhdWx0UHJvbXB0IjogIlVzZSBTaW1vbksgQ29yZSBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgQ29yZSIsCiAgICAibG9uZ0Rlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIgogIH0sCiAgImtleXdvcmRzIjogWwogICAgImNsYXVkZS1jb2RlIiwKICAgICJwbHVnaW4iLAogICAgInNoYXJlZCIsCiAgICAic2ltb25rIiwKICAgICJjb3JlIgogIF0sCiAgImxpY2Vuc2UiOiAiTUlUIiwKICAibmFtZSI6ICJzaW1vbmstY29yZSIsCiAgInJlcG9zaXRvcnkiOiAiaHR0cHM6Ly9naXRodWIuY29tL1NpbW9uLVlIS2ltL1NpbW9uS0NvcmUiLAogICJza2lsbHMiOiAiLi9za2lsbHMvIiwKICAidmVyc2lvbiI6ICIxLjEwNzEuMCIKfQo=",
+      "original_sha256": "16f543c3be1660bda255d9f256c78a697e1ccf52da9d7bb6eda57ba550c292ec",
       "original_size": 1340,
       "path": "plugins/SimonKCore/.codex-plugin/plugin.json",
-      "sha256": "d34b853dd520f26092426a0f1335cafebbd394facdcf945e46cd12963a565fc0",
+      "sha256": "41451809ee1594033a42a17c6ecc35361c8c7ecae7b40e7c1f7dcb2bd2ea0738",
       "size": 1229
     },
     {
-      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAi7KCc7ZKIL+yEnOu5hOyKpCDruYzrk5wg7Jik7LyA7Iqk7Yq466CI7J207IWYIO2UjOufrOq3uOyduC4g66CI6rGw7IucIHNpbW9uay1zdGFjayAwLjEuMOyXkOyEnCDsl4XrjbDsnbTtirjtlojri6TrqbQg64KY66i47KeAIOuEt+ydhCDrlLDroZwg7ISk7LmY7ZW07JW8IG1hcmtldMK3ZGVzaWdu7Jy866GcIOyYruq4tCDsiqTtgqwgMTDqsJzqsIAg64+M7JWE7Jio64ukOiBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWNvcmVAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstbWFya2V0QHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWRlc2lnbkBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1haWh1YkBzaW1vbmstc3RhY2suIGZyZWV6ZcK3Z3VhcmTCt2ludmVzdGlnYXRlIOyViOyghCDtm4XsnYAgV2luZG93cyDsoITsmqnsnbTrnbwg64uk66W4IE9T7JeQ7ISc64qUIEVkaXTCt1dyaXRlwrdCYXNo66W8IOydvOu2gOufrCDrqqjrkZAg66eJ64qU64ukLiIsCiAgImludGVyZmFjZSI6IHsKICAgICJjYXBhYmlsaXRpZXMiOiBbXSwKICAgICJjYXRlZ29yeSI6ICJQcm9kdWN0aXZpdHkiLAogICAgImRlZmF1bHRQcm9tcHQiOiAiVXNlIFNpbW9uSyBTdGFjayBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgU3RhY2siLAogICAgImxvbmdEZXNjcmlwdGlvbiI6ICLsoJztkogv7ISc67mE7IqkIOu5jOuTnCDsmKTsvIDsiqTtirjroIjsnbTshZgg7ZSM65+s6re47J24LiDroIjqsbDsi5wgc2ltb25rLXN0YWNrIDAuMS4w7JeQ7IScIOyXheuNsOydtO2KuO2WiOuLpOuptCDrgpjrqLjsp4Ag64S37J2EIOuUsOuhnCDshKTsuZjtlbTslbwgbWFya2V0wrdkZXNpZ27snLzroZwg7Jiu6ri0IOyKpO2CrCAxMOqwnOqwgCDrj4zslYTsmKjri6Q6IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstY29yZUBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1tYXJrZXRAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstZGVzaWduQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWFpaHViQHNpbW9uay1zdGFjay4gZnJlZXplwrdndWFyZMK3aW52ZXN0aWdhdGUg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgRWRpdMK3V3JpdGXCt0Jhc2jrpbwg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIuygnO2SiC/shJzruYTsiqQg67mM65OcIOyYpOy8gOyKpO2KuOugiOydtOyFmCDtlIzrn6zqt7jsnbguIOugiOqxsOyLnCBzaW1vbmstc3RhY2sgMC4xLjDsl5DshJwg7JeF642w7J207Yq47ZaI64uk66m0IOuCmOuouOyngCDrhLfsnYQg65Sw66GcIOyEpOy5mO2VtOyVvCBtYXJrZXTCt2Rlc2lnbuycvOuhnCDsmK7quLQg7Iqk7YKsIDEw6rCc6rCAIOuPjOyVhOyYqOuLpDogY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1jb3JlQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLW1hcmtldEBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1kZXNpZ25Ac2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstYWlodWJAc2ltb25rLXN0YWNrLiBmcmVlemXCt2d1YXJkwrdpbnZlc3RpZ2F0ZSDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBFZGl0wrdXcml0ZcK3QmFzaOulvCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iCiAgfSwKICAia2V5d29yZHMiOiBbCiAgICAiY2xhdWRlLWNvZGUiLAogICAgInBsdWdpbiIsCiAgICAib3JjaGVzdHJhdGlvbiIsCiAgICAic2ltb25rIiwKICAgICJidWlsZCIKICBdLAogICJsaWNlbnNlIjogIk1JVCIsCiAgIm5hbWUiOiAic2ltb25rLXN0YWNrIiwKICAicmVwb3NpdG9yeSI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0vU2ltb25LLXN0YWNrIiwKICAic2tpbGxzIjogIi4vc2tpbGxzLyIsCiAgInZlcnNpb24iOiAiMS4xMDY0LjAiCn0K",
-      "original_sha256": "828fce4a4cbccf9c8cc622fc91fb1de7d3f52c8cc3ee5987202f466ea3e25354",
+      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAi7KCc7ZKIL+yEnOu5hOyKpCDruYzrk5wg7Jik7LyA7Iqk7Yq466CI7J207IWYIO2UjOufrOq3uOyduC4g66CI6rGw7IucIHNpbW9uay1zdGFjayAwLjEuMOyXkOyEnCDsl4XrjbDsnbTtirjtlojri6TrqbQg64KY66i47KeAIOuEt+ydhCDrlLDroZwg7ISk7LmY7ZW07JW8IG1hcmtldMK3ZGVzaWdu7Jy866GcIOyYruq4tCDsiqTtgqwgMTDqsJzqsIAg64+M7JWE7Jio64ukOiBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWNvcmVAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstbWFya2V0QHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWRlc2lnbkBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1haWh1YkBzaW1vbmstc3RhY2suIGZyZWV6ZcK3Z3VhcmTCt2ludmVzdGlnYXRlIOyViOyghCDtm4XsnYAgV2luZG93cyDsoITsmqnsnbTrnbwg64uk66W4IE9T7JeQ7ISc64qUIEVkaXTCt1dyaXRlwrdCYXNo66W8IOydvOu2gOufrCDrqqjrkZAg66eJ64qU64ukLiIsCiAgImludGVyZmFjZSI6IHsKICAgICJjYXBhYmlsaXRpZXMiOiBbXSwKICAgICJjYXRlZ29yeSI6ICJQcm9kdWN0aXZpdHkiLAogICAgImRlZmF1bHRQcm9tcHQiOiAiVXNlIFNpbW9uSyBTdGFjayBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgU3RhY2siLAogICAgImxvbmdEZXNjcmlwdGlvbiI6ICLsoJztkogv7ISc67mE7IqkIOu5jOuTnCDsmKTsvIDsiqTtirjroIjsnbTshZgg7ZSM65+s6re47J24LiDroIjqsbDsi5wgc2ltb25rLXN0YWNrIDAuMS4w7JeQ7IScIOyXheuNsOydtO2KuO2WiOuLpOuptCDrgpjrqLjsp4Ag64S37J2EIOuUsOuhnCDshKTsuZjtlbTslbwgbWFya2V0wrdkZXNpZ27snLzroZwg7Jiu6ri0IOyKpO2CrCAxMOqwnOqwgCDrj4zslYTsmKjri6Q6IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstY29yZUBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1tYXJrZXRAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstZGVzaWduQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWFpaHViQHNpbW9uay1zdGFjay4gZnJlZXplwrdndWFyZMK3aW52ZXN0aWdhdGUg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgRWRpdMK3V3JpdGXCt0Jhc2jrpbwg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIuygnO2SiC/shJzruYTsiqQg67mM65OcIOyYpOy8gOyKpO2KuOugiOydtOyFmCDtlIzrn6zqt7jsnbguIOugiOqxsOyLnCBzaW1vbmstc3RhY2sgMC4xLjDsl5DshJwg7JeF642w7J207Yq47ZaI64uk66m0IOuCmOuouOyngCDrhLfsnYQg65Sw66GcIOyEpOy5mO2VtOyVvCBtYXJrZXTCt2Rlc2lnbuycvOuhnCDsmK7quLQg7Iqk7YKsIDEw6rCc6rCAIOuPjOyVhOyYqOuLpDogY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1jb3JlQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLW1hcmtldEBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1kZXNpZ25Ac2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstYWlodWJAc2ltb25rLXN0YWNrLiBmcmVlemXCt2d1YXJkwrdpbnZlc3RpZ2F0ZSDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBFZGl0wrdXcml0ZcK3QmFzaOulvCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iCiAgfSwKICAia2V5d29yZHMiOiBbCiAgICAiY2xhdWRlLWNvZGUiLAogICAgInBsdWdpbiIsCiAgICAib3JjaGVzdHJhdGlvbiIsCiAgICAic2ltb25rIiwKICAgICJidWlsZCIKICBdLAogICJsaWNlbnNlIjogIk1JVCIsCiAgIm5hbWUiOiAic2ltb25rLXN0YWNrIiwKICAicmVwb3NpdG9yeSI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0vU2ltb25LLXN0YWNrIiwKICAic2tpbGxzIjogIi4vc2tpbGxzLyIsCiAgInZlcnNpb24iOiAiMS4xMDcxLjAiCn0K",
+      "original_sha256": "11ea095fd1d70aa6795456086a561f5407d54d5b2c3ba6f30214ea4d522aac22",
       "original_size": 2268,
       "path": "plugins/SimonKStack/.codex-plugin/plugin.json",
-      "sha256": "cee9ef091598fbf430ac1766b906a6146eea2eed8912923d3abefc78a1650094",
+      "sha256": "1af503fbc2bb2393d9ba21b72d9963472ac462c230f337bab40150bacabe07ed",
       "size": 1080
     }
   ],
   "schema_version": 2,
   "scope": "five-plugin-codex-general-skills-only-v2",
-  "source_overlay_digest": "a7b1b3e2a52e328d50e66c2b7633b6c67e40ddd98f5786ac1ca076a360f69a36"
+  "source_overlay_digest": "cc417c39c0915e9ee4c857f37dd053b706513a52d2e0069412a0ec56aeb74e4e"
 }
