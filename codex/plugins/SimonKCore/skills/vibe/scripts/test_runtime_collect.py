@@ -393,7 +393,7 @@ class RuntimeCollectionTests(unittest.TestCase):
 
     def agy_prose_raw(self, family=0.95, gemini=0.8, family_bucket=True):
         raw = agy_raw()
-        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-carbon-medium"]
+        raw["_agy_models"] = ["gemini-4-neon-xhigh", "gemini-4-carbon-high"]
         groups = raw["command"]["data"]["groups"]
         groups[0]["buckets"] = [{"id": "gemini-weekly", "window": "weekly", "remaining_fraction": gemini,
                                  "reset_time": "2026-09-26T00:48:24Z"},
@@ -409,26 +409,26 @@ class RuntimeCollectionTests(unittest.TestCase):
         # An agy install that still reports the separate Argon window (D-126 shape) must not make
         # Neon unknown: the window is a known, inapplicable family (Codex review, PR #217).
         raw = self.agy_prose_raw(family_bucket=False)
-        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-hydrogen-low"]
+        raw["_agy_models"] = ["gemini-4-neon-xhigh", "gemini-4-hydrogen-xhigh"]
         raw["command"]["data"]["groups"].append({"name": "Gemini 4 Argon", "buckets": [
             {"id": "gemini-argon-wtu-weekly", "window": "weekly", "remaining_fraction": 0.1,
              "reset_time": "2026-09-26T00:48:24Z"}]})
         obs = self.parse("antigravity", raw)
         self.assertIn("gemini-argon-wtu-weekly", [w["bucket"] for w in obs["quota_windows"]])
-        tool = self.m.agy_prose_tool(obs, "gemini-4-neon-medium")
+        tool = self.m.agy_prose_tool(obs, "gemini-4-neon-xhigh")
         self.assertAlmostEqual(tool["quota"]["used_pct"], 20, places=3)
         self.assertEqual(tool["quota"]["bucket"], "gemini-5h,gemini-weekly")
         import agy_lanes
         self.assertFalse(agy_lanes.unknown_bucket("gemini-argon-wtu-weekly"))
-        self.assertFalse(agy_lanes.applicable_bucket("gemini-argon-wtu-weekly", "gemini-4-neon-medium"))
+        self.assertFalse(agy_lanes.applicable_bucket("gemini-argon-wtu-weekly", "gemini-4-neon-xhigh"))
         self.assertTrue(agy_lanes.unknown_bucket("gemini-new-pool"))
 
     def test_d131_other_family_and_unknown_window_cannot_open_a_lane(self):
         raw = self.agy_prose_raw()
         obs = self.parse("antigravity", raw)
         obs["quota_windows"] = [w for w in obs["quota_windows"] if "carbon" in w["bucket"]]
-        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-neon-medium"))
-        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-hydrogen-low"))
+        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-neon-xhigh"))
+        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-hydrogen-xhigh"))
         obs = self.parse("antigravity", raw)
         self.assertIsNone(self.m.agy_prose_tool(dict(obs, agy_model_slugs=[])))
         obs["quota_windows"].append({"bucket": "gemini-new-pool", "used_pct": None})
@@ -436,10 +436,10 @@ class RuntimeCollectionTests(unittest.TestCase):
 
     def test_agy_prose_tool_uses_the_family_bucket_and_the_usage_gate_fields(self):
         # D-126: Pro plans reported a separate family bucket (Argon then, Carbon since D-133); it is the usage.
-        tool = self.m.agy_prose_tool(self.parse("antigravity", self.agy_prose_raw(family=0.95, gemini=0.2)), "gemini-4-carbon-medium")
-        self.assertEqual(tool["id"], "agy:gemini-4-carbon-medium")
+        tool = self.m.agy_prose_tool(self.parse("antigravity", self.agy_prose_raw(family=0.95, gemini=0.2)), "gemini-4-carbon-high")
+        self.assertEqual(tool["id"], "agy:gemini-4-carbon-high")
         self.assertEqual((tool["surface"], tool["transport"], tool["tool_ref"]),
-                         ("antigravity", "agy-prose", "gemini-4-carbon-medium"))
+                         ("antigravity", "agy-prose", "gemini-4-carbon-high"))
         self.assertAlmostEqual(tool["quota"]["used_pct"], 80, places=3)
         self.assertEqual(tool["quota"]["bucket"], "gemini-5h,gemini-carbon-wtu-weekly,gemini-weekly")
         self.assertEqual(tool["billing"]["auth_method"], "google-account")
@@ -452,12 +452,12 @@ class RuntimeCollectionTests(unittest.TestCase):
         # The snapshot carries it for the planner.
         snap = self.m.snapshot([self.parse("antigravity", self.agy_prose_raw())], NOW,
                                {"models": [], "sources": {}})
-        self.assertEqual([t["id"] for t in snap["prose_tools"]], ["agy:gemini-4-carbon-medium", "agy:gemini-4-neon-medium"])
+        self.assertEqual([t["id"] for t in snap["prose_tools"]], ["agy:gemini-4-neon-xhigh"])
 
     def test_agy_prose_tool_needs_zero_token_usage_and_measured_windows(self):
         raw = self.agy_prose_raw()
         raw["command"]["data"]["groups"][-1]["buckets"][0]["remaining_fraction"] = None
-        unknown = self.m.agy_prose_tool(self.parse("antigravity", raw), "gemini-4-carbon-medium")
+        unknown = self.m.agy_prose_tool(self.parse("antigravity", raw), "gemini-4-carbon-high")
         self.assertIsNone(unknown["quota"]["used_pct"])  # The planner and the runner refuse None.
         for broken in ({"surface": "codex"}, {"state": "error"}, {"collection": {"zero_token_verified": None}},
                        {"profile_ref": None}, {"quota_windows": []}):

@@ -75,6 +75,13 @@ SIMPLE_RULES = (
     "Touch only what the task needs, match the existing style and file layout, remove only what your own "
     "change left unused, and report unrelated mess instead of fixing it.",
     "Turn the task into a check you can run (a failing test first for a bug) and stop when it passes.",
+    "Write code a person can read and debug quickly: plain names and plain control flow, and no comment "
+    "that only restates the code.",
+)
+# Hub D-143 (Simon 2026-12-13): wide or unclear coding work asks the hard-reasoning route first.
+ESCALATE_RULES = (
+    "If the change spreads across many files or modules, or the right direction is unclear, ask the "
+    "REASONING_ABSTRACT route for direction before editing; follow its answer and cite it in the result.",
 )
 CLEANUP_RULES = (
     "Simple is the best: leave the code plainer than you found it without changing what it does.",
@@ -92,9 +99,39 @@ REVIEW_RULES = (
     "deep nesting, misplaced files and lines that do not trace to the task.",
     "Ask for a separate CODE_CLEANUP step for structural debt instead of widening the change under review.",
 )
-TASK_PRINCIPLES = {"CODE_COMPLEX": SIMPLE_RULES, "CODE_SIMPLE": SIMPLE_RULES, "CODE_NEW": SIMPLE_RULES,
-                   "CODE_FIX": SIMPLE_RULES, "CODE_CLEANUP": CLEANUP_RULES, "CODE_REVIEW": REVIEW_RULES,
-                   "CODE_REVIEW_FINAL": REVIEW_RULES}
+# Hub D-143 (Simon 2026-12-13): rules for the planning, review, research, design and report steps.
+PANEL_RULES = (
+    "Every ranked vendor whose measured usage admits it works on the same question independently; "
+    "the host merges the results, settles disagreements in a debate and records one conclusion.",
+)
+PLAN_RULES = (
+    "Set the direction, intent, purpose and structure: what the work is for, its parts and how they "
+    "connect, and what done means.",
+    "Leave implementation detail to the coding steps; name each decision and its trade-off instead.",
+)
+REVIEW_PANEL_RULES = REVIEW_RULES + PANEL_RULES + (
+    "End with the follow-up steps the conclusion orders (fix, cleanup or none), each as its own node.",
+)
+RESEARCH_RULES = PANEL_RULES + (
+    "Collect as many references as you can: shipped technology, apps, websites, trends, community "
+    "opinion and success cases, each with its source link and date.",
+)
+DESIGN_RULES = RESEARCH_RULES + (
+    "Design only after the references are collected, and tie each design choice to a reference.",
+)
+REPORT_RULES = (
+    "An HTML report shows the before-and-after history and a to-do list and keeps both up to date.",
+    "Explain with structured diagrams, images and motion graphics wherever they help understanding; "
+    "honor prefers-reduced-motion.",
+    "Write an easy version and an expert version, switched with a toggle button.",
+    "When the user must decide, say what is being decided and offer the choices as buttons; assemble "
+    "every choice into one prompt the user can copy.",
+)
+TASK_PRINCIPLES = {"CODE_COMPLEX": SIMPLE_RULES + ESCALATE_RULES, "CODE_SIMPLE": SIMPLE_RULES,
+                   "CODE_NEW": SIMPLE_RULES, "CODE_FIX": SIMPLE_RULES,
+                   "CODE_CLEANUP": CLEANUP_RULES + ESCALATE_RULES, "CODE_REVIEW": REVIEW_PANEL_RULES,
+                   "CODE_REVIEW_FINAL": REVIEW_RULES, "PLAN_ARCHITECTURE": PLAN_RULES,
+                   "RESEARCH": RESEARCH_RULES, "DESIGN_UI": DESIGN_RULES, "KOREAN_DOC": REPORT_RULES}
 # Hub D-106 (2026-10-18, owner directive): complex coding runs on claude-opus-5-5 at xhigh.
 # Dispatched transports (cli, orca) are held to it; a host session's own effort is not.
 OWNER_TASK_EFFORTS = {"CODE_COMPLEX": {"claude-opus-5-5": "xhigh"}}

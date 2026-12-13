@@ -1,8 +1,8 @@
 ---
 name: vibe
-description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan from a per-task model ranking, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon within included usage, and reports blocked coding routes; executes only with verified $0 subscription coverage and checks CLI/API/MCP before vibe-bot (Grok Bot) handoff, with local Playwright/Chrome/Computer Use only when the Bot is blocked.'
+description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan for an orchestration: this session splits the outcome into steps, routes each by Simon''s per-task model ranking to Codex, agy, Claude or Orca workers under measured included usage, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon, then merges and verifies the results; executes only with verified $0 subscription coverage and checks CLI/API/MCP before any screen step or vibe-bot handoff.'
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.34.0
+version: 2.35.0
 author: simon-stack
 ---
 
@@ -12,6 +12,10 @@ Simon supplies an outcome. Own skill selection, software selection, model and
 reasoning allocation, execution, verification and reporting until that outcome
 is met. Use Claude, Codex (GPT), Antigravity (Gemini), Grok and Grok Bot as five
 execution surfaces, not five independent model vendors.
+
+/vibe is an orchestration (D-143): this session splits the outcome into steps, sends each to the worker Simon's ranking
+picks (Codex CLI, agy, the Claude host, Orca), then merges and verifies. Measured included usage and capability decide each
+route at plan time and skipped ranks are recorded; never assume a model is usable or unusable.
 
 ## Entry points
 
@@ -132,29 +136,29 @@ budget and parallel cap. Accept GPT output after independent vendor review or re
 When selecting a model or changing rank, inspect X and AI 활용 갤러리 reports on the actual task. When ambiguous,
 follow applicable user experience and record disagreements and inaccessible sources within the prospective 24-hour window.
 
-<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 2aa735fcffff by scripts/sync_task_ranking.py; edit the JSON, not this table -->
+<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 a2356c83571d by scripts/sync_task_ranking.py; edit the JSON, not this table -->
 | Task type | Default order (first = rank 1) | Every ranked route blocked |
 | --- | --- | --- |
-| `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `gemini-4-neon` = `claude-opus-5-5` → `gemini-4-carbon` → `claude-fable-5-2` | situational |
-| `CODE_COMPLEX` | `gpt-6.3-astra` @xhigh = `gemini-4-neon` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
-| `CODE_SIMPLE` | `gpt-6.2-sol` = `claude-sonnet-5-5` → `claude-opus-5-5` | situational |
-| `WRITING` | `gpt-6.2-sol` = `claude-opus-5-5` → `claude-sonnet-5-5` | situational |
-| `CODE_NEW` | `gpt-6.2-sol` = `gemini-4-neon` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
-| `CODE_FIX` | `gpt-6.2-sol` = `gemini-4-neon` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
-| `CODE_CLEANUP` | `gpt-6.2-sol` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
-| `CODE_REVIEW` | `gpt-6.2-sol` = `gemini-4-hydrogen` → `gemini-4-neon` = `claude-fable-5-2` → `claude-opus-5-5` | situational |
-| `CODE_REVIEW_FINAL` | `gpt-6.3-astra` @xhigh = `gemini-4-carbon` = `claude-fable-5-2` = `claude-opus-5-5` | situational |
-| `RESEARCH` | `gpt-6.3-astra` @xhigh → `claude-fable-5-2` → `claude-opus-5-5` | situational |
-| `AGENTIC` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` = `claude-opus-5-5` | situational |
-| `COMPUTER_USE` | Grok Bot (vibe-bot) → local Playwright headless → local Claude in Chrome → local Computer Use | wait for the Bot or Simon |
-| `DESIGN_UI` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` | situational |
-| `KOREAN_DOC` | `gpt-6.2-sol` = `gemini-4-neon` = `claude-opus-5-5` → `claude-sonnet-5-5` | situational |
-| `BULK_LIGHT` | `gemini-4-hydrogen` = `gpt-6.2-sol` = `claude-haiku-5-5` → `claude-sonnet-5-5` → `claude-opus-5-5` | situational |
-| `REASONING_ABSTRACT` | `gpt-6.3-astra` @xhigh = `gemini-4-carbon` = `claude-fable-5-2` = `claude-opus-5-5` | situational |
-| `VISION` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` | situational |
+| `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh | situational |
+| `CODE_COMPLEX` | `claude-opus-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `CODE_SIMPLE` | `gpt-6.2-sol` @xhigh = `claude-sonnet-5-5` @xhigh → `gemini-4-hydrogen` @xhigh | situational |
+| `WRITING` | `gemini-4-neon` @xhigh → `gpt-6.3-astra` @xhigh | situational |
+| `CODE_NEW` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `CODE_FIX` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `CODE_CLEANUP` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `CODE_REVIEW` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `CODE_REVIEW_FINAL` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high | situational |
+| `RESEARCH` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `AGENTIC` | `gpt-6.2-sol` → `claude-opus-5-5` | situational |
+| `COMPUTER_USE` | local Playwright headless → local Computer Use | wait for the Bot or Simon |
+| `DESIGN_UI` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-carbon` @high | situational |
+| `KOREAN_DOC` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh | situational |
+| `BULK_LIGHT` | `claude-sonnet-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-hydrogen` @xhigh | situational |
+| `REASONING_ABSTRACT` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `claude-sonnet-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
+| `VISION` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh → `gpt-6.3-astra` @xhigh | situational |
 | `IMAGE_GENERATION` | Codex `image_gen` → host image adapter | situational |
-| `KOREAN_PROSE` | Neon @medium via agy → Carbon @medium via agy | replan as `KOREAN_DOC` |
-Valid 2026-12-13T11:14:40+09:00 to 2026-12-20T11:14:40+09:00 (`2026-12-13-rank.1`); outside that window every type is situational.
+| `KOREAN_PROSE` | Neon @xhigh via agy | replan as `KOREAN_DOC` |
+Valid 2026-12-13T14:03:49+09:00 to 2026-12-20T14:03:49+09:00 (`2026-12-13-rank.2`); outside that window every type is situational.
 <!-- TASK-RANKING:END -->
 
 Judge the situation only when `selection.mode` is `situational`: the type is not ranked, the table is outside its
@@ -165,7 +169,9 @@ run-state. Gates never relax in this mode. Recent X discourse has no task type: 
 browsing, corroborated with primary sources.
 
 Coding nodes carry `principles` (D-128: simple is the best, adapted from the Karpathy guidelines): obey them and pass them
-unchanged to workers. Tangled code or file layout is its own reviewed `CODE_CLEANUP` node that preserves behavior on the
+unchanged to workers. D-143 adds Simon's rules (readable code; ask `REASONING_ABSTRACT` before a wide `CODE_COMPLEX` or
+`CODE_CLEANUP` change; direction-only planning; `CODE_REVIEW`/`RESEARCH`/`DESIGN_UI` panels that end in one conclusion;
+`KOREAN_DOC` reports with history, to-do, easy/expert views and decision buttons), detailed in the reference below. Tangled code or file layout is its own reviewed `CODE_CLEANUP` node that preserves behavior on the
 run's changed files (Anthropic code-simplifier pattern); add one after each `scale: large` coding node. Any rename, move
 or deletion it reports stops automatic merging. See [coding principles](references/orchestration.md#coding-principles-and-cleanup-d-128).
 
@@ -175,17 +181,15 @@ to `kind=image`, never text-model `VISION`. D-121 (Simon, 2026-10-24): it runs o
 the D-74 usage gate only (ChatGPT login, verified account, fresh `codex` usage under 85 percent, no reached limit).
 Run `python scripts/execute_codex_image.py --prompt-file <brief> --out <absolute .png>` (`--transparent` for alpha):
 one `codex exec`, PNG from the rollout, a receipt beside it, no retry. Exit 3 is a usage refusal; never switch to a
-paid image API; the D-32 `host-image` adapter stays optional. `KOREAN_PROSE` (D-126) is `kind=prose`: one Neon (fallback Carbon, D-133) `agy --print` under the same gate, then a required review step fact-checks it. See
+paid image API; the D-32 `host-image` adapter stays optional. `KOREAN_PROSE` (D-126) is `kind=prose`: one Neon xhigh (D-143) `agy --print` under the same gate, then a required review step fact-checks it. See
 [orchestration](references/orchestration.md).
 
-At invocation, use the [model-release watch](references/model-release-watch.md)
-to refresh official-release evidence without model calls. A Friday local check
-and subsequent pending checks only create candidates and unreviewed public-post captures; they do not alter a
-route. For a newly released model, require a prospective 24-hour public
-feedback window, exact subscription/effort evidence and same-task host tests
-before updating the routing policy. A `review_ready` watch record is not a
-validated model, installation or merge authorization. Existing work continues
-on verified routes while a new model is pending.
+At invocation, use the [model-release watch](references/model-release-watch.md) to refresh official-release evidence
+without model calls. A Friday local check and subsequent pending checks only create candidates and unreviewed
+public-post captures; they do not alter a route. For a newly released model, require a prospective 24-hour public
+feedback window, exact subscription/effort evidence and same-task host tests before updating the routing policy. A
+`review_ready` watch record is not a validated model, installation or merge authorization. Existing work continues on
+verified routes while a new model is pending.
 
 Validate with:
 ```text
@@ -193,57 +197,44 @@ python -B "<skill>/scripts/orchestrate.py" plan --input request.json --runtime r
 python -B "<skill>/scripts/orchestrate.py" ready --input plan.json --events events.json
 ```
 
-A PROTOCOL §35 decision record must come from `/ai-debate` >= 0.2.0, which
-seats all four vendors (Claude, Codex, Grok, Gemini via Antigravity) and records
-absent seats instead of simulating them; an older `/ai-debate` may simulate
-positions in one host and does not qualify. The planner's five-node `debate`
-graph is an execution contract, not a record: distinct LLM step IDs `proposer`,
-`challenger`, `proposer_rebuttal`, `challenger_rebuttal`, `judge`; rebuttals
-depend on both openings, the judge on both rebuttals. Openings need different
-vendors and the same question, evidence and rubric; each rebuttal keeps its
-opening surface/account; the judge is a separate invocation. Feed verified
-outputs forward; record dispatch identities, minority view and judge verdict.
-Missing subscription-safe execution blocks the node; never relabel a single-host simulation or borrow another vendor's quota.
+A PROTOCOL §35 decision record must come from `/ai-debate` >= 0.2.0, which seats all four vendors (Claude, Codex, Grok,
+Gemini via Antigravity) and records absent seats instead of simulating them; an older `/ai-debate` may simulate
+positions in one host and does not qualify. The planner's five-node `debate` graph is an execution contract, not a
+record: distinct LLM step IDs `proposer`, `challenger`, `proposer_rebuttal`, `challenger_rebuttal`, `judge`; rebuttals
+depend on both openings, the judge on both rebuttals. Openings need different vendors and the same question, evidence
+and rubric; each rebuttal keeps its opening surface/account; the judge is a separate invocation. Feed verified outputs
+forward; record dispatch identities, minority view and judge verdict. Missing subscription-safe execution blocks the
+node; never relabel a single-host simulation or borrow another vendor's quota.
 
 The output is a preflight decision, not proof of dispatch. Refresh runtime and
 budget immediately before external execution. Reserve the entire run's upper
 estimate, including attempts, reviews, coordinator calls and Bot work, before
 starting a paid wave. Only one coordinator may own a run's budget.
 
-Unknown price, billing mode or exhausted/stale quota excludes that route.
-Subscription usage is not free: report included quota separately from extra
-money. Zero incremental spend is valid when the exact resolved LLM model (or
-provider-managed Bot usage) is included in the subscription, API fallback is
-verified disabled, and included usage is fresh and under 85 percent with no
-reached rate limit or spend control. For every vendor, judge by included usage:
-a purchased-credit balance or overage setting never blocks a route or prompts
-the user while usage remains (D-74).
-For Antigravity and xAI, bind quota evidence to the exact surface,
-transport and account. A reset clock or the other surface's quota cannot lift a
-hold; reobserve the selected account and bucket before planning.
-Unknown is blocked. Do not silently fall back to an API key, paid overage or
-a new subscription.
-With the default USD 0 grant, API/metered model routes stay blocked even when
-a quote claims zero cost; this user's route is subscription usage only.
+Unknown price, billing mode or exhausted/stale quota excludes that route. Subscription usage is not free: report
+included quota separately from extra money. Zero incremental spend is valid when the exact resolved LLM model (or
+provider-managed Bot usage) is included in the subscription, API fallback is verified disabled, and included usage is
+fresh and under 85 percent with no reached rate limit or spend control. For every vendor, judge by included usage: a
+purchased-credit balance or overage setting never blocks a route or prompts the user while usage remains (D-74). For
+Antigravity and xAI, bind quota evidence to the exact surface, transport and account. A reset clock or the other
+surface's quota cannot lift a hold; reobserve the selected account and bucket before planning. Unknown is blocked. Do
+not silently fall back to an API key, paid overage or a new subscription. With the default USD 0 grant, API/metered
+model routes stay blocked even when a quote claims zero cost; this user's route is subscription usage only.
 
 Choose among routes that meet the quality/capability floor, then minimize
 incremental cost and quota pressure. Lower unnecessary effort, trim context,
 reuse verified results, limit parallelism and cap retries before dropping
 quality. Never remove required verification to reduce cost.
 
-Before a Codex worker start, run `python -B scripts/check_tooling.py --local-codex`.
-It checks the PATH-selected CLI against its adjacent stable npm package, or
-recognizes the default Windows x64 standalone layout without registry/Orca access.
-The standalone branch discovers metadata before execution, locks the image,
-metadata and path components against writes/replacement, then verifies cached
-OS Authenticode trust and the OpenAI signer before one exact `--version` call.
-Rejected layout/signature or changes detected before invocation request no
-version process; a failed version call remains unknown. Exit 0 proves
-only npm non-staleness or that local signed standalone identity/version; it does
-not prove latest release, fresh revocation, whole-payload integrity, account,
-subscription or model availability. Exit 1 means stale and exit 2 unknown; both
-hold the worker. Unsupported standalone layouts/runtimes stay unknown. Legacy npm version probing
-is unchanged. The full report queries npm/Orca and cannot replace local G11.
+Before a Codex worker start, run `python -B scripts/check_tooling.py --local-codex`. It checks the PATH-selected CLI
+against its adjacent stable npm package, or recognizes the default Windows x64 standalone layout without registry/Orca
+access. The standalone branch discovers metadata before execution, locks the image, metadata and path components
+against writes/replacement, then verifies cached OS Authenticode trust and the OpenAI signer before one exact
+`--version` call. Rejected layout/signature or changes detected before invocation request no version process; a failed
+version call remains unknown. Exit 0 proves only npm non-staleness or that local signed standalone identity/version; it
+does not prove latest release, fresh revocation, whole-payload integrity, account, subscription or model availability.
+Exit 1 means stale and exit 2 unknown; both hold the worker. Unsupported standalone layouts/runtimes stay unknown.
+Legacy npm version probing is unchanged. The full report queries npm/Orca and cannot replace local G11.
 
 The full Orca skills report stores snapshots in external user state
 (`LOCALAPPDATA/SimonKStack/vibe` on Windows), never the receipt-bound skill.
@@ -324,8 +315,8 @@ result_checks_passed is structural evidence only: inspect actual screenshots and
 cost evidence, then observe/settle/verify through the Store. Required reviews still apply. No automatic completion,
 login/payment/Submit authorization, settlement or provider-model selection.
 
-When every Bot candidate is blocked (D-129), the planner falls back to this host's GUI tools in table order (Playwright
-headless, Claude in Chrome, Computer Use) observed by `scripts/collect_gui_tools.py` (`--install` adds a missing
+When every Bot candidate is blocked (D-129), the planner uses this host's GUI tools in Simon's order (D-143: Playwright
+headless, then Computer Use; Claude in Chrome is out) observed by `scripts/collect_gui_tools.py` (`--install` adds a missing
 pointer-lock guard or Chromium). Login and payment stay Bot-only; confirm each submit/publish/delete/settings change
 with Simon. See [local GUI fallback](references/orchestration.md#local-gui-fallback-d-129).
 

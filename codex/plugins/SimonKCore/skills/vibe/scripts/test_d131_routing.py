@@ -13,9 +13,9 @@ def inputs():
     now = (datetime.fromisoformat(orchestrate.load_task_fit_policy()["checked_at"]) + timedelta(minutes=1)).isoformat()
     raw = dict(agy_raw(), _agy_models=list(agy_lanes.MODELS))
     runtime = runtime_collect.snapshot([runtime_collect.normalize("antigravity", raw, now, "/fixture/agy")], now)
-    for model, effort, surface, transport in (("gpt-6.2-sol", "high", "codex", "host"),
+    for model, effort, surface, transport in (("gpt-6.2-sol", "xhigh", "codex", "host"),
                                               ("gpt-6.3-astra", "xhigh", "codex", "cli"),
-                                              ("claude-opus-5-5", "high", "claude", "host")):
+                                              ("claude-opus-5-5", "xhigh", "claude", "host")):
         c = candidate(model, surface=surface, model=model, transport=transport, quality_tier=3, observed_at=now,
                       effective_effort=effort, effort_by_demand=dict.fromkeys(orchestrate.DEMAND_TIER, effort))
         c["quota"]["observed_at"] = now
@@ -43,8 +43,11 @@ class D131Routes(unittest.TestCase):
         self.assertEqual(plan["status"], "ready", [(s["id"], s["errors"]) for s in plan["steps"]])
         routes = {s["id"]: s["route"]["model"] for s in plan["steps"]}
         self.assertEqual([routes[key] for key in ("implement", "research", "design", "batch", "opinion", "draft")],
-                         ["gpt-6.2-sol", "gpt-6.3-astra", agy_lanes.NEON, agy_lanes.HYDROGEN,
+                         ["gpt-6.2-sol", "gpt-6.3-astra", agy_lanes.CARBON, agy_lanes.HYDROGEN,
                           agy_lanes.CARBON, agy_lanes.NEON])
+        # D-143: Carbon runs at high, the Neon and Hydrogen lanes at xhigh.
+        self.assertEqual([s["route"]["requested_effort"] for s in plan["steps"] if s["id"] in ("design", "batch", "draft")],
+                         ["high", "xhigh", "xhigh"])
         self.assertEqual(orchestrate.ready_steps(plan, [], now)[:2], ["implement", "research"])
 
     def test_ineligible_orca_writer_does_not_mask_eligible_sol_host(self):
@@ -57,11 +60,15 @@ class D131Routes(unittest.TestCase):
         self.assertTrue(any(c["candidate_id"] == native["id"] and "ORCA_CODING_LANE_NOT_ALLOWED" in c["reasons"]
                             for c in step["rejected_candidates"]))
 
-    def test_model_specific_prose_fallback_and_shared_ceiling(self):
+    def test_prose_draft_uses_neon_xhigh_and_the_usage_ceiling_blocks_it(self):
         req, runtime, now = inputs()
-        runtime["prose_tools"][1]["quota"]["used_pct"] = 85
+        self.assertEqual([t["tool_ref"] for t in runtime["prose_tools"]], ["gemini-4-neon-xhigh"])
         draft = next(s for s in orchestrate.make_plan(req, {}, runtime, now)["steps"] if s["id"] == "draft")
-        self.assertEqual((draft["route"]["model"], draft["selection"]["rank"]), (agy_lanes.CARBON, 1))
+        self.assertEqual((draft["route"]["model"], draft["selection"]["rank"]), (agy_lanes.NEON, 0))
+        runtime["prose_tools"][0]["quota"]["used_pct"] = 85
+        draft = next(s for s in orchestrate.make_plan(req, {}, runtime, now)["steps"] if s["id"] == "draft")
+        self.assertIsNone(draft["route"])
+        self.assertEqual(draft["errors"], ["KOREAN_PROSE_REQUIRES_VERIFIED_TOOL"])
         runtime["prose_tools"][0]["quota"]["used_pct"] = None
         draft = next(s for s in orchestrate.make_plan(req, {}, runtime, now)["steps"] if s["id"] == "draft")
         self.assertIsNone(draft["route"])
