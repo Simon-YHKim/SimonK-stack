@@ -90,3 +90,22 @@ the upstream router skill and its upgrade skill, and `spec` (the SimonK plugins
 already ship their own `spec`).
 
 **Total**: 43 vendored
+
+## Source: [epoko77-ai/im-not-ai](https://github.com/epoko77-ai/im-not-ai) v2.5.4 (MIT)
+
+Vendored on 2026-12-13 at commit `06e8c3d63007343b04bc2640420b551dce3d27c0`:
+
+- `humanize-korean` — Korean AI-tell rewriting (Simon 2026-12-13). Upstream git
+  blobs copied byte for byte in the upstream copy-install layout: the skill
+  folder, the ten runtime scripts in `scripts/`, the four Claude subagents in
+  `claude-agents/` (installed to `~/.claude/agents/`), the Codex edition in
+  `codex/` (`SKILL.codex.md` is installed as the Codex `SKILL.md`) and the
+  upstream `LICENSE`. `UPSTREAM.json` pins the tag, commit and the SHA-256 of
+  every file, and records the two local patches (a `Use when` lead sentence in
+  the description for the W006 gate, one reference-to-reference link turned
+  into a code span for E012). Not carried over: the `humanize`,
+  `humanize-scan` and `humanize-redo` wrapper skills, Codex launcher scripts,
+  dev, web app, Gemini extension and installer files. Not a gstack skill: the
+  runtime overlay skips it (no upstream folder of that name).
+
+**Total**: 1 vendored
