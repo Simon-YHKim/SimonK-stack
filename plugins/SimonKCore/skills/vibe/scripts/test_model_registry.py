@@ -582,12 +582,13 @@ class ModelRegistryTests(unittest.TestCase):
         self.assertIn("run_0a369252175f", " ".join(section.split()))
 
     def test_task_fit_policy_owner_ranking(self):
-        # D-143 (2026-12-13, Simon's ranking editor) and D-150 (rank.5, Simon's picks from the D-147 report):
+        # D-143 (2026-12-13, Simon's ranking editor), D-150 (rank.5, Simon's picks from the D-147 report) and
+        # D-151 (rank.6: Sol low -> medium on CODE_SIMPLE and CODE_FIX, where low sat under the quality floor):
         # Simon chose every rank and effort. The table orders candidates only; measured included usage and
         # measured capability decide at plan time, so the notes state the orchestration structure and make no
         # availability claims.
         policy = json.loads((REFERENCES / "task-fit-policy.json").read_text(encoding="utf-8"))
-        self.assertEqual(policy["version"], "2026-12-13-rank.5")
+        self.assertEqual(policy["version"], "2026-12-14-rank.6")
         start, end = (datetime.fromisoformat(policy[k]) for k in ("checked_at", "valid_until"))
         self.assertEqual(end - start, timedelta(days=7))
         self.assertFalse([row for rows in profiles_of(policy) for row in rows if "argon" in str(row)])
@@ -607,9 +608,9 @@ class ModelRegistryTests(unittest.TestCase):
             "REASONING_ABSTRACT": [[astra + "@xhigh", carbon + "@high"], [fable + "@high"], [neon + "@high", opus + "@xhigh"]],
             "CODE_COMPLEX": [[opus + "@xhigh"], [astra + "@xhigh"], [fable + "@high", neon + "@high"]],
             "CODE_NEW": [[astra + "@xhigh"], [sonnet + "@xhigh"], [sol + "@medium"]],
-            "CODE_FIX": [[astra + "@xhigh", opus + "@high"], [sol + "@low"], [neon + "@high"]],
+            "CODE_FIX": [[astra + "@xhigh", opus + "@high"], [sol + "@medium"], [neon + "@high"]],
             "CODE_CLEANUP": [[astra + "@high", sonnet + "@high"], [sol + "@high"], [hydrogen + "@medium"]],
-            "CODE_SIMPLE": [[sonnet + "@medium", sol + "@low"], [hydrogen + "@medium"], [haiku + "@medium"]],
+            "CODE_SIMPLE": [[sonnet + "@medium", sol + "@medium"], [hydrogen + "@medium"], [haiku + "@medium"]],
             "CODE_REVIEW": [[sol + "@high", neon + "@high"], [opus + "@high"], [hydrogen + "@medium"]],
             "CODE_REVIEW_FINAL": [[astra + "@xhigh", carbon + "@high"], [opus + "@xhigh"], [fable + "@high"]],
             "RESEARCH": [[opus + "@high"], [fable + "@high"], [sonnet + "@medium"]],

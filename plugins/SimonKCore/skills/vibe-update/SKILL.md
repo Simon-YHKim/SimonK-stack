@@ -1,7 +1,7 @@
 ---
 name: vibe-update
 description: "Use when \"vibe 업데이트\", \"스택 업데이트 확인\" or \"vibe-update\" asks what changed on this PC for SimonK-stack, gstack, Orca, CLIs, models or plugins. Produces a Korean per-area summary and vibe-update.json; apply is limited to official installers and link repair."
-version: 0.1.0
+version: 0.1.1
 allowed-tools:
   - Bash
   - Read
@@ -28,7 +28,7 @@ python -B "<skill>/scripts/vibe_update.py" apply
 
 | Area | Source of truth | Reported as changed when |
 |---|---|---|
-| SimonK-stack | the clone's `update-local.ps1` preview, run from the fetched origin/main bytes with `-NoFetch`; CI check runs on that commit through `gh` | main is ahead of the installed commit, a physical copy differs, or verification finds a problem |
+| SimonK-stack | the clone's `update-local.ps1` preview, run from the fetched origin/main bytes with `-NoFetch`; CI check runs on that commit through `gh` | main is ahead of the installed commit, a physical copy differs, verification finds a problem, or agy's links or `skills.json` entry are missing |
 | gstack | the clone's `RUNTIME.json` pin at origin/main (the `install_runtime.py --pin` default), upstream releases and tags | a newer stable release exists, or the installed runtime differs from the pin |
 | Orca | `orca --version`, `orca skills update --all --dry-run --json`, `check_tooling.py --json` | the version moved, an Orca skill update is planned, or the Orca skill list has unreviewed changes |
 | Models | `model_registry.py --check`, `sync_task_ranking.py --check`, `model_watch.py status`, `runtime_collect.py` (Codex, Grok), `agy models` | the ranking window or a routing fact expires within 48 hours, a catalog lists a model the registry does not know, a routed model left its catalog, or a model notice is ready for review. agy's `gemini-pro-orchestrator*` entries are planner+executor modes, not models: they are listed apart (`agy 전용 모드`) because /vibe is the orchestrator and agy lanes are read-only briefs, and never count as a change |
@@ -45,7 +45,7 @@ Claude Code has no model-list command, so the Claude catalog is out of scope; Cl
 
 `apply` runs the same check first, then only these actions:
 
-1. `update-local.ps1 -Apply -Selftest` from the same reviewed main bytes, when its preview has work or a `~/.claude/skills` copy drifted, and every check run on that main commit is green. Drifted names are added to `-PhysicalSkills` together with update-local's defaults, so the official installer replaces them and archives the old copies.
+1. `update-local.ps1 -Apply -Selftest` from the same reviewed main bytes, when its preview has work, a `~/.claude/skills` copy drifted or agy's setup is pending, and every check run on that main commit is green. Drifted names are added to `-PhysicalSkills` together with update-local's defaults, so the official installer replaces them and archives the old copies.
 2. `orca_skills.py --orca <exe> --sync`, when Orca's dry-run plans an update. It updates only unmodified Orca skills.
 3. insane-search links, without asking: point the stable junction `~/.simonk/outside/insane-search` at the highest cache version folder (compared as versions) that holds `skills/insane-search/SKILL.md`, then recreate each missing or broken vendor link on the stable junction where its parent `skills` folder exists: `~/.agents/skills` (symbolic link, junction when symlinks are not allowed), `~/.grok/skills`, `~/.gemini/skills`, `~/.gemini/antigravity/skills`. `~/.codex/skills` gets no link because Codex loads the enabled plugin. Only the link itself is removed, never recursively; a real folder at any of these paths is refused and left as it is.
 

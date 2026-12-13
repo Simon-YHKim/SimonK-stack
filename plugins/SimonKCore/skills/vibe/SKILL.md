@@ -2,7 +2,7 @@
 name: vibe
 description: "Use when \"/vibe\" routes SimonKStack work to skills/models, \"바이브로 알아서\" or Play Console GUI work. Produces a verified routing plan, merges and verifies results; executes only with verified $0 subscription coverage, checking CLI/API/MCP before any screen step or vibe-bot handoff."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.44.1
+version: 2.45.0
 author: simon-stack
 ---
 
@@ -106,15 +106,15 @@ routes and records `selection`: `mode: ranked`, the rank, and each skipped highe
 rank, D-141 vendor balance drops routes over 10 points above the least-used one (`usage_balance`); then `scale: small`
 prefers the current session and `scale: large` a worker (Orca, then CLI). Rank beats quota pressure below the ceiling.
 
-<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 35f879ed4415 by scripts/sync_task_ranking.py; edit the JSON, not this table -->
+<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 d8333ec4254e by scripts/sync_task_ranking.py; edit the JSON, not this table -->
 | Task type | Default order (first = rank 1) | Every ranked route blocked | Read first |
 | --- | --- | --- | --- |
 | `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `gemini-4-carbon` @high → `claude-fable-5-2` @high → `claude-opus-5-5` @xhigh = `gemini-4-neon` @high | situational | `plan-eng-review`, `autoplan` |
 | `CODE_COMPLEX` | `claude-opus-5-5` @xhigh → `gpt-6.3-astra` @xhigh → `claude-fable-5-2` @high = `gemini-4-neon` @high | situational | `karpathy-guidelines`, `simon-tdd` |
-| `CODE_SIMPLE` | `claude-sonnet-5-5` @medium = `gpt-6.2-sol` @low → `gemini-4-hydrogen` @medium → `claude-haiku-5-5` @medium | situational | `karpathy-guidelines` |
+| `CODE_SIMPLE` | `claude-sonnet-5-5` @medium = `gpt-6.2-sol` @medium → `gemini-4-hydrogen` @medium → `claude-haiku-5-5` @medium | situational | `karpathy-guidelines` |
 | `WRITING` | `gemini-4-neon` @medium → `gpt-6.3-astra` @medium | situational | `document-generate`, `make-pdf` |
 | `CODE_NEW` | `gpt-6.3-astra` @xhigh → `claude-sonnet-5-5` @xhigh → `gpt-6.2-sol` @medium | situational | `karpathy-guidelines`, `simon-tdd` |
-| `CODE_FIX` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @high → `gpt-6.2-sol` @low → `gemini-4-neon` @high | situational | `investigate`, `debug`, `simon-tdd` |
+| `CODE_FIX` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @high → `gpt-6.2-sol` @medium → `gemini-4-neon` @high | situational | `investigate`, `debug`, `simon-tdd` |
 | `CODE_CLEANUP` | `gpt-6.3-astra` @high = `claude-sonnet-5-5` @high → `gpt-6.2-sol` @high → `gemini-4-hydrogen` @medium | situational | `refactor`, `code-health-guard`, `deslop-shared-libs` |
 | `CODE_REVIEW` | `gpt-6.2-sol` @high = `gemini-4-neon` @high → `claude-opus-5-5` @high → `gemini-4-hydrogen` @medium | situational | `pr-review` |
 | `CODE_REVIEW_FINAL` | `gpt-6.3-astra` @xhigh = `gemini-4-carbon` @high → `claude-opus-5-5` @xhigh → `claude-fable-5-2` @high | situational | `pr-review`, `cso` |
@@ -128,7 +128,7 @@ prefers the current session and `scale: large` a worker (Orca, then CLI). Rank b
 | `VISION` | `claude-opus-5-5` @medium → `claude-fable-5-2` @high → `claude-haiku-5-5` @medium | situational | `qa-only`, `browse` |
 | `IMAGE_GENERATION` | ChatGPT web, GPT-6 Pro (`chatgpt-asset-chats`) → Codex `image_gen` (only when named) → host image adapter | ask Simon | `chatgpt-asset-chats` |
 | `KOREAN_PROSE` | Neon @medium via agy → Carbon @medium via agy → `claude-opus-5-5` @medium | replan as `KOREAN_DOC` | `humanize-korean` |
-Valid 2026-12-13T22:54:17+09:00 to 2026-12-20T22:54:17+09:00 (`2026-12-13-rank.5`); outside that window every type is situational.
+Valid 2026-12-14T00:34:25+09:00 to 2026-12-21T00:34:25+09:00 (`2026-12-14-rank.6`); outside that window every type is situational.
 <!-- TASK-RANKING:END -->
 
 Judge the situation only when `selection.mode` is `situational`: the type is not ranked, the table is outside its
