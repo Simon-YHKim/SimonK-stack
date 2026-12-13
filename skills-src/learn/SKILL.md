@@ -2,7 +2,7 @@
 name: learn
 preamble-tier: 2
 version: 1.1.0
-description: "Use when asked to \"what have we learned\", \"show learnings\", \"prune stale learnings\", or \"export learnings\". Proactively suggest when the user asks about past patterns or wonders \"didn't we fix this before?\". Manage project learnings. Review, search, prune, and export what the agent has learned across sessions"
+description: "Use when reviewing what the agent has learned in this project — \"show learnings\", \"what have we learned\", \"didn't we fix this before?\", \"배운 것 정리\". Produces searchable project learnings with prune and export."
 triggers:
   - show learnings
   - what have we learned

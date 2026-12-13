@@ -1,6 +1,6 @@
 ---
 name: release-notes
-description: "Use when the user ships an update and needs to write release notes, patch notes, or announcement copy—triggers \"릴리즈 노트\", \"패치 노트\", \"업데이트 공지\", \"플레이스토어 업데이트 내용\", \"앱스토어 업데이트 노트\", \"changelog 정리\", \"공지 작성\", \"release notes\", \"patch notes\", \"app store update copy\", \"what's new copy\". Produces TWO separated artifacts in one pass: (1) developer-facing notes (CHANGELOG.md entry, GitHub release body, PR body — detailed, technical, links commits/issues) and (2) user-facing copy (Play Store/App Store/in-app banner — short, benefit-led, no jargon, max 500 chars, plain human voice). Pulls the actual diff and commit log to avoid hallucination, separates internal-only changes from user-visible ones, and runs each output through the human-voice-guard heuristics."
+description: "Use when an update ships and needs notes — \"릴리즈 노트\", \"패치 노트\", \"업데이트 공지\", \"release notes\". Produces developer notes (CHANGELOG, GitHub release, PR body) and short user-facing store copy from the real diff."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon-stack

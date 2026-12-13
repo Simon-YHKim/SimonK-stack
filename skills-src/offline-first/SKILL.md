@@ -1,6 +1,6 @@
 ---
 name: offline-first
-description: "Use when building for low-income, emerging-market (SEA/rural), or low-end-device users on metered, intermittent, slow networks — triggers \"오프라인\", \"offline-first\", \"저대역폭\", \"low bandwidth\", \"2G\", \"3G\", \"데이터 절약\", \"save-data\", \"약한 네트워크\", \"intermittent connection\", \"feature phone\", \"emerging market\", \"오프라인 우선\". Produces an offline-first architecture (service worker / Workbox 7 cache strategy or Expo SQLite + TanStack Query persist) plus optimistic UI + background sync, a payload-budget checklist (JS/image/initial-load targets per network class), Save-Data + adaptive-loading code, an image strategy (responsive AVIF/WebP, lazy), a low-end-device test matrix, and graceful-degradation rules. Writes config, code, and a budget table — does not silently degrade UX."
+description: "Use when users have slow, metered or flaky networks or low-end devices — \"오프라인 우선\", \"저대역폭\", \"offline-first\". Produces offline architecture, sync, payload budgets and a low-end test matrix."
 version: 0.1.0
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 author: simon-stack

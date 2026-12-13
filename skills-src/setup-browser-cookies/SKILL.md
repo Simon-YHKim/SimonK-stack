@@ -2,7 +2,7 @@
 name: setup-browser-cookies
 preamble-tier: 1
 version: 1.1.0
-description: "Use when asked to: \"import cookies\", \"login to the site\", or \"authenticate the browser\".. Import cookies from your real Chromium browser into the headless browse session. Opens an interactive picker UI where you select which cookie domains to import. Use before QA testing authenticated pages. Produces authenticated browser sessions via imported cookies."
+description: "Use when the headless browser must be logged in — \"import cookies\", \"login to the site\", \"쿠키 가져와\". Produces an authenticated browse session from cookies picked in the real Chromium browser."
 triggers:
   - import browser cookies
   - login to test site

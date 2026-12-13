@@ -1,6 +1,6 @@
 ---
 name: app-dev-orchestrator
-description: Use when the user asks to build a new app from scratch—"새 앱 만들자", "MVP 기획", "scaffold a new project", "처음부터 만들어줘", "let's build X"—and delegate the 21-stage pipeline (office-hours → research → plan → design → TDD → security → ship → deploy → retro → instincts) to SimonK-stack skills. Produces a populated repo with CLAUDE.md, tests, security audit, and an authorization-gated deployment plan. Do NOT use for bug fixes, refactors, or improving existing code—delegate to simon-tdd, investigate, or refactor instead.
+description: "Use when building a new app from scratch — \"새 앱 만들자\", \"MVP 기획\", \"scaffold a new project\". Produces a repo through the 21-stage SimonK pipeline: CLAUDE.md, tests, security audit, gated deploy plan. Existing code: dev-orchestrator."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.1.1
 author: simon

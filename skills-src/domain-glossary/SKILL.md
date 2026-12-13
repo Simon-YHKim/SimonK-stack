@@ -1,15 +1,6 @@
 ---
 name: domain-glossary
-description: >
-  Use when the user wants a shared project-domain vocabulary that reduces
-  verbosity across agent sessions — triggers "도메인 용어 정리", "프로젝트 용어집",
-  "CONTEXT.md 만들어줘", "용어 통일", "domain glossary", "ubiquitous language",
-  "build a CONTEXT.md", "project terminology", or "/domain-glossary". Produces
-  and maintains a project-root CONTEXT.md as a pure glossary (no
-  implementation details, no specs) following the ubiquitous-language pattern
-  from Domain-Driven Design and mattpocock/skills grill-with-docs. Separates
-  cleanly from instincts/ (which logs Claude mistakes) and project-context-md
-  (which lists verification tools) — this is the domain language layer.
+description: "Use when a project needs a shared domain vocabulary — \"도메인 용어 정리\", \"CONTEXT.md 만들어줘\", \"domain glossary\". Produces a project-root CONTEXT.md that holds only the glossary, no specs or implementation."
 version: 1.0.0
 author: simon-stack
 ---

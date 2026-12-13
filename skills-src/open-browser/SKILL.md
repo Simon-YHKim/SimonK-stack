@@ -2,7 +2,7 @@
 name: open-browser
 preamble-tier: 1
 version: 0.3.0
-description: "Use when asked to: \"open AI browser\", \"launch browser\", \"connect chrome\", \"open chrome\", \"real browser\", \"launch chrome\", \"side panel\", or \"control my browser\". Voice triggers (speech-to-text aliases): \"show me the browser\". Launch the visible AI-controlled browser — AI-controlled Chromium with the sidebar extension baked in. Opens a visible browser window where you can watch every action in real time. The sidebar shows a live activity feed and chat. Anti-bot stealth built in. Produces a controlled Chromium window with live sidebar feed."
+description: "Use when a visible AI-controlled Chrome should open — \"open AI browser\", \"launch chrome\", \"control my browser\", \"브라우저 띄워줘\". Produces a watchable Chromium window with a live sidebar activity feed and chat."
 triggers:
   - launch chromium
   - show me the browser

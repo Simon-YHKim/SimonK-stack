@@ -2,7 +2,7 @@
 name: benchmark
 preamble-tier: 1
 version: 1.1.0
-description: "Use when: \"performance\", \"benchmark\", \"page speed\", \"lighthouse\", \"web vitals\", \"bundle size\", \"load time\". Voice triggers (speech-to-text aliases): \"speed test\", \"check performance\". Performance regression detection using the browse daemon. Establishes baselines for page load times, Core Web Vitals, and resource sizes. Compares before/after on every PR. Tracks performance trends over time. Produces performance baselines and before/after comparison reports."
+description: "Use when measuring web performance — \"benchmark\", \"page speed\", \"web vitals\", \"성능 측정\". Produces load-time, Core Web Vitals and resource-size baselines with before/after comparison reports from the browse daemon."
 triggers:
   - performance benchmark
   - check page speed

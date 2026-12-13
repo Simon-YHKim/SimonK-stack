@@ -1,6 +1,6 @@
 ---
 name: revenue-scenario-tester
-description: "Use when the user asks to test monetization flows end-to-end, verify payment/subscription/ad scenarios, or run revenue system integration tests—triggers \"수익화 테스트\", \"결제 시나리오 검증\", \"구독 테스트 돌려줘\", \"광고 동작 확인\", \"test payments\", \"verify subscription flow\", \"revenue QA\", \"billing test\". Produces comprehensive scenario testing via 7 specialized agents (Payment/Subscription/Ad/Analytics/Store/Security/KR-Compliance) running 80+ scenarios across Happy/Sad/Bad/Race/Boundary/Permission/State categories. Generates revenue-test-report with PASS/FAIL per scenario and auto-fix loop for failures."
+description: "Use when monetization flows need end-to-end tests — \"수익화 테스트\", \"결제 시나리오 검증\", \"revenue QA\". Produces per-scenario PASS/FAIL across payment, subscription, ad, analytics, store, security and Korean compliance, with an optional auto-fix loop for failures."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch, Agent
 version: 1.0.0
 author: simon-stack

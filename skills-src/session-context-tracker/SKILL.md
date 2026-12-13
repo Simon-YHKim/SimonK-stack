@@ -1,6 +1,6 @@
 ---
 name: session-context-tracker
-description: "Use when a Claude Code session is getting long, slow, or near its context limit, or when deciding how to continue after a response — triggers \"세션 관리\", \"컨텍스트 정리\", \"세션 끊을 때\", \"rewind 할까\", \"compact 해줘\", \"session management\", \"context running out\", \"clear or compact\". Produces a 5-option decision (continue / rewind / clear / compact / subagent) with the matching tactic, a proactive-compact hint, and a subagent delegation check. Use proactively whenever a session crosses a context threshold so context rot never sets in."
+description: "Use when a session gets long or nears its context limit — \"컨텍스트 정리\", \"compact 해줘\", \"rewind 할까\", \"context running out\". Produces a continue, rewind, clear, compact or subagent decision with the matching tactic."
 allowed-tools: Read, Grep, Glob
 version: 1.0.0
 author: simon-stack

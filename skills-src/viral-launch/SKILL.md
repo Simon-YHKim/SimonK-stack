@@ -1,6 +1,6 @@
 ---
 name: viral-launch
-description: "Use when the user wants to brainstorm or execute viral marketing for an app launch or update—triggers \"바이럴 어떻게 하지\", \"홍보 아이디어\", \"인스타 마케팅\", \"커뮤니티 홍보\", \"앱 내 공유 기능\", \"입소문 만들기\", \"viral marketing\", \"how to go viral\", \"organic growth tactics\", \"instagram launch\", \"community launch\", \"share feature design\". Different from aarrr-growth-planner (which is a framework analysis) and growth-engine (which sets up infrastructure like push/email): this skill produces a CHANNEL-BY-CHANNEL viral playbook — in-app share mechanics, Instagram post sequence, Korean community thread templates (Reddit/Disquiet/긱뉴스/뽐뿌), word-of-mouth seed list, and launch-day timeline. Each tactic has a concrete artifact (post draft, screenshot spec, share-button copy) not just abstract advice."
+description: "Use when planning viral marketing for a launch — \"바이럴 어떻게 하지\", \"커뮤니티 홍보\", \"viral marketing\". Produces a channel-by-channel playbook: share mechanics, Instagram and Korean community drafts, launch-day timeline."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 version: 1.0.0
 author: simon-stack

@@ -1,7 +1,6 @@
 ---
 name: scientific-paper
-description: >-
-  Use when the user wants to write an academic paper in LaTeX — triggers "논문 작성", "LaTeX 수식", "학술 시각화", "BibTeX 인용", "arXiv 제출", "IEEE 논문", "peer review 형식", "scientific paper", "latex equations", "academic figures", "bibtex citations", "arxiv submission", or /scientific-paper. Produces a reproducible LaTeX project — document class choice (article / IEEEtran / acmart / Nature templates), sectioning, math via amsmath/amssymb, BibTeX or biblatex+biber citation workflow, vector figures exported from matplotlib/plotly (PDF/SVG), booktabs tables, a latexmk build, and an arXiv-ready tarball. Different from /document-generate (general docs) and /office-docs (Office formats) — this is academic-format specific.
+description: "Use when writing an academic paper in LaTeX — \"논문 작성\", \"LaTeX 수식\", \"arXiv 제출\", \"scientific paper\". Produces a reproducible LaTeX project: citations, vector figures, tables, latexmk build and an arXiv tarball."
 version: 1.0.0
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch
 compatibility: [claude-code]

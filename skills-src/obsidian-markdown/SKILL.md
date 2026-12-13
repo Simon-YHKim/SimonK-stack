@@ -1,12 +1,6 @@
 ---
 name: obsidian-markdown
-description: >-
-  Use when working with .md files in Obsidian, or when the user mentions
-  wikilinks, callouts, frontmatter, tags, embeds, or Obsidian notes. Triggers
-  on "wikilink", "callout", "Obsidian note", "위키링크", "옵시디언 마크다운". Creates
-  and edits Obsidian Flavored Markdown, producing valid Obsidian-specific
-  syntax — wikilinks, embeds, callouts, properties, and comments — on top of
-  CommonMark and GFM.
+description: "Use when writing Obsidian notes — \"wikilink\", \"callout\", \"위키링크\", \"옵시디언 마크다운\". Produces valid Obsidian Flavored Markdown: wikilinks, embeds, callouts, properties and comments."
 version: 1.0.0
 ---
 
