@@ -42,6 +42,105 @@ class PluginBundleTests(unittest.TestCase):
             "plugins/SimonKStack/skills/freeze/bin/safety_runtime.py",
     }
 
+    @classmethod
+    def setUpClass(cls):
+        # Every test starts from the same disposable Git fixture, so it is built
+        # once per class (about 25 git processes) and each test gets a private
+        # byte copy. Git repos (objects, refs, index) and staged packages hold no
+        # absolute paths, so the copy is equivalent to building it again.
+        cls.template = tempfile.TemporaryDirectory(prefix="vibe-plugin-template-")
+        cls.addClassCleanup(cls.template.cleanup)
+        cls.fixtures, cls.candidates = {}, {}
+        cls.fixtures["pristine"] = cls.make_pristine(Path(cls.template.name) / "pristine")
+
+    @classmethod
+    def make_pristine(cls, base):
+        repo, plugins = base / "source", base / "bases"
+        repo.mkdir(parents=True); plugins.mkdir()
+        config = {"schema_version": 1, "scope": release.SCOPE,
+                  "owners": {"alpha": "SimonKCore", "beta": "SimonKStack"},
+                  "development_only": [], "preserve_unowned": True,
+                  "plugin_only_out_of_scope": [], "external_dependencies": []}
+        inputs = {"schema_version": 1, "plugins": {}}
+        for owner in sorted(release.OWNERS):
+            root = plugins / owner
+            root.mkdir()
+            name = "simonk-" + owner.removeprefix("SimonK").lower()
+            extra = "extra-" + name
+            config["plugin_only_out_of_scope"].append(extra)
+            cls.put(root, f"skills/{extra}/SKILL.md", f"---\nname: {extra}\ndescription: fixture\n---\nExtra\n")
+            names = [extra]
+            for skill, home in config["owners"].items():
+                if home == owner:
+                    names.append(skill)
+                    cls.put(root, f"skills/{skill}/SKILL.md", f"---\nname: {skill}\ndescription: old\n---\nOld\n")
+            manifest = {"name": name, "version": "1.2.3", "description": "fixture plugin",
+                        "author": {"name": "Fixture"}, "license": "MIT",
+                        "skills": [f"./skills/{s}/" for s in sorted(names)]}
+            cls.put(root, ".claude-plugin/plugin.json", json.dumps(manifest))
+            cls.put(root, ".claude-plugin/marketplace.json", json.dumps({
+                "name": name, "owner": {"name": "Fixture"}, "version": "1.2.3",
+                "plugins": [{"name": name, "source": "./", "version": "1.2.3"}]}))
+            cls.put(root, "LICENSE", "Original license\n")
+            cls.put(root, "NOTICE", "Original notice\n")
+            cls.put(root, "agents/.gitkeep", "")
+            cls.put(root, "commands/inspect.md", "Fixture command, never executed\n")
+            cls.git(root, "init", "-q")
+            cls.commit(root)
+            sha = cls.git(root, "rev-parse", "HEAD").strip()
+            inputs["plugins"][owner] = {"name": name, "commit": sha}
+        for skill in config["owners"]:
+            policy = "disable-model-invocation: true\n" if skill == "beta" else ""
+            cls.put(repo, f"skills-src/{skill}/SKILL.md",
+                    f"---\nname: {skill}\ndescription: new fixture\n{policy}---\nNew\n")
+        cls.put(repo, "skills-src/alpha/scripts/helper.py", "print('fixture only')\n")
+        cls.put(repo, "skills-src/VENDORED.md", "Source attribution\n")
+        cls.put(repo, "LICENSE", "Source license\n")
+        cls.put(repo, "NOTICE", "Source notice\n")
+        cls.git(repo, "init", "-q")
+        cls.git(repo, "add", ".")
+        cls.git(repo, "update-index", "--chmod=+x", "skills-src/alpha/scripts/helper.py")
+        source_digest = release.build_release(repo, config, base / "source-package")["release_digest"]
+        return base, (config, inputs, source_digest)
+
+    @classmethod
+    def make_safety(cls, base):
+        """Add the reviewed real safety sources to a copy of the alpha/beta fixture."""
+        template, state = cls.fixtures["pristine"]
+        shutil.copytree(template, base)
+        repo, plugins = base / "source", base / "bases"
+        config, inputs, _ = copy.deepcopy(state)
+        config["owners"].update(cls.SAFETY_OWNERS)
+        for skill in cls.SAFETY_OWNERS:
+            shutil.copytree(ROOT / "skills-src" / skill,
+                            repo / "skills-src" / skill, dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+
+        for owner in ("SimonKCore", "SimonKStack"):
+            plugin = plugins / owner
+            manifest_path = plugin / ".claude-plugin/plugin.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            for skill, home in cls.SAFETY_OWNERS.items():
+                if home != owner:
+                    continue
+                cls.put(plugin, f"skills/{skill}/SKILL.md",
+                        f"---\nname: {skill}\ndescription: old fixture\n---\nOld\n")
+                manifest["skills"].append(f"./skills/{skill}/")
+            manifest["skills"] = sorted(manifest["skills"])
+            cls.put(plugin, ".claude-plugin/plugin.json", json.dumps(manifest))
+            cls.commit(plugin)
+            inputs["plugins"][owner]["commit"] = cls.git(plugin, "rev-parse", "HEAD").strip()
+
+        cls.git(repo, "add", ".")
+        for source_path in cls.SAFETY_RESOURCES.values():
+            # package path plugins/<owner>/skills/... maps back to skills-src/...
+            source_relative = Path("skills-src", *Path(source_path).parts[3:])
+            tracked = cls.git(ROOT, "ls-files", "-s", "--", source_relative.as_posix()).strip()
+            if tracked.startswith("100755 "):
+                cls.git(repo, "update-index", "--chmod=+x", source_relative.as_posix())
+        source_digest = release.build_release(repo, config, base / "safety-source-package")["release_digest"]
+        return base, (config, inputs, source_digest)
+
     def setUp(self):
         helper = ROOT / "scripts/plugin_bundle.py"
         self.assertTrue(helper.is_file(), "Five-plugin candidate builder is not implemented")
@@ -51,61 +150,25 @@ class PluginBundleTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="vibe-plugin-test-")
         self.addCleanup(self.temp.cleanup)
         self.base = Path(self.temp.name)
-        self.repo, self.plugins = self.base / "source", self.base / "bases"
-        self.repo.mkdir(); self.plugins.mkdir()
-        self.config = {"schema_version": 1, "scope": release.SCOPE,
-                       "owners": {"alpha": "SimonKCore", "beta": "SimonKStack"},
-                       "development_only": [], "preserve_unowned": True,
-                       "plugin_only_out_of_scope": [], "external_dependencies": []}
-        self.inputs = {"schema_version": 1, "plugins": {}}
-        for owner in sorted(release.OWNERS):
-            root = self.plugins / owner
-            root.mkdir()
-            name = "simonk-" + owner.removeprefix("SimonK").lower()
-            extra = "extra-" + name
-            self.config["plugin_only_out_of_scope"].append(extra)
-            self.put(root, f"skills/{extra}/SKILL.md", f"---\nname: {extra}\ndescription: fixture\n---\nExtra\n")
-            names = [extra]
-            for skill, home in self.config["owners"].items():
-                if home == owner:
-                    names.append(skill)
-                    self.put(root, f"skills/{skill}/SKILL.md", f"---\nname: {skill}\ndescription: old\n---\nOld\n")
-            manifest = {"name": name, "version": "1.2.3", "description": "fixture plugin",
-                        "author": {"name": "Fixture"}, "license": "MIT",
-                        "skills": [f"./skills/{s}/" for s in sorted(names)]}
-            self.put(root, ".claude-plugin/plugin.json", json.dumps(manifest))
-            self.put(root, ".claude-plugin/marketplace.json", json.dumps({
-                "name": name, "owner": {"name": "Fixture"}, "version": "1.2.3",
-                "plugins": [{"name": name, "source": "./", "version": "1.2.3"}]}))
-            self.put(root, "LICENSE", "Original license\n")
-            self.put(root, "NOTICE", "Original notice\n")
-            self.put(root, "agents/.gitkeep", "")
-            self.put(root, "commands/inspect.md", "Fixture command, never executed\n")
-            self.git(root, "init", "-q")
-            self.commit(root)
-            sha = self.git(root, "rev-parse", "HEAD").strip()
-            self.inputs["plugins"][owner] = {"name": name, "commit": sha}
-        for skill in self.config["owners"]:
-            policy = "disable-model-invocation: true\n" if skill == "beta" else ""
-            self.put(self.repo, f"skills-src/{skill}/SKILL.md",
-                     f"---\nname: {skill}\ndescription: new fixture\n{policy}---\nNew\n")
-        self.put(self.repo, "skills-src/alpha/scripts/helper.py", "print('fixture only')\n")
-        self.put(self.repo, "skills-src/VENDORED.md", "Source attribution\n")
-        self.put(self.repo, "LICENSE", "Source license\n")
-        self.put(self.repo, "NOTICE", "Source notice\n")
-        self.git(self.repo, "init", "-q")
-        self.git(self.repo, "add", ".")
-        self.git(self.repo, "update-index", "--chmod=+x", "skills-src/alpha/scripts/helper.py")
+        self.use_fixture("pristine", self.base)
         self.source = self.base / "source-package"
-        self.source_digest = release.build_release(self.repo, self.config, self.source)["release_digest"]
         self.output = self.base / "candidate"
 
-    def put(self, root, path, value):
+    def use_fixture(self, name, root):
+        template, state = self.fixtures[name]
+        shutil.copytree(template, root, dirs_exist_ok=True)
+        self.fixture = name
+        self.repo, self.plugins = root / "source", root / "bases"
+        self.config, self.inputs, self.source_digest = copy.deepcopy(state)
+
+    @staticmethod
+    def put(root, path, value):
         p = root / path
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(value, encoding="utf-8", newline="\n")
 
-    def git(self, root, *args):
+    @staticmethod
+    def git(root, *args):
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
         env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_SYSTEM="NUL",
                    GIT_CONFIG_GLOBAL="NUL", GIT_TERMINAL_PROMPT="0")
@@ -115,48 +178,49 @@ class PluginBundleTests(unittest.TestCase):
         return subprocess.check_output(command, text=True, encoding="utf-8",
                                        stderr=subprocess.PIPE, timeout=15, env=env)
 
-    def commit(self, root):
-        self.git(root, "add", ".")
-        self.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-                 "commit", "-qm", "test: fixture")
+    @classmethod
+    def commit(cls, root):
+        cls.git(root, "add", ".")
+        cls.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                "commit", "-qm", "test: fixture")
 
     def build(self, output=None):
         return self.m.build_bundle(self.source, self.source_digest, self.plugins,
                                    self.inputs, output or self.output)
 
+    def candidate(self, kind, output=None):
+        """A private copy of the `kind` candidate of this test's unchanged fixture.
+
+        For tests that inspect, tamper with or run a finished candidate. Each
+        (fixture, kind) is built once per class, by the first test that asks;
+        build_bundle output is byte-identical for identical inputs, which the
+        repeated-build and content-identity tests still check with real builds.
+        """
+        self.assertEqual((self.config, self.inputs, self.source_digest), self.fixtures[self.fixture][1],
+                         "candidate() needs this test's fixture unchanged")
+        key = (self.fixture, kind)
+        if key not in self.candidates:
+            store = Path(self.template.name, "candidates", "-".join(key))
+            store.parent.mkdir(exist_ok=True)
+            build = {"plain": self.build, "safety": self.build_safety,
+                     "release": lambda target: self.build_release("2.7.0", target)}[kind]
+            self.candidates[key] = store, build(store)
+        store, result = self.candidates[key]
+        target = Path(output or self.output)
+        shutil.copytree(store, target)
+        result = copy.deepcopy(result)
+        result["path"] = str(release.canonical_directory(target.parent) / target.name)  # as build reports it
+        return result
+
     def enable_safety_fixture(self):
-        """Add the reviewed real safety sources to the disposable alpha/beta fixture."""
+        """Switch this test to a private copy of the safety-enabled fixture."""
         runtime = ROOT / "skills-src/freeze/bin/safety_runtime.py"
         self.assertTrue(runtime.is_file(), "Unit16 safety_runtime.py is not implemented")
-        self.config["owners"].update(self.SAFETY_OWNERS)
-        for skill in self.SAFETY_OWNERS:
-            shutil.copytree(ROOT / "skills-src" / skill,
-                            self.repo / "skills-src" / skill, dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-
-        for owner in ("SimonKCore", "SimonKStack"):
-            plugin = self.plugins / owner
-            manifest_path = plugin / ".claude-plugin/plugin.json"
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            for skill, home in self.SAFETY_OWNERS.items():
-                if home != owner:
-                    continue
-                self.put(plugin, f"skills/{skill}/SKILL.md",
-                         f"---\nname: {skill}\ndescription: old fixture\n---\nOld\n")
-                manifest["skills"].append(f"./skills/{skill}/")
-            manifest["skills"] = sorted(manifest["skills"])
-            self.put(plugin, ".claude-plugin/plugin.json", json.dumps(manifest))
-            self.repin(owner)
-
-        self.git(self.repo, "add", ".")
-        for source_path in self.SAFETY_RESOURCES.values():
-            # package path plugins/<owner>/skills/... maps back to skills-src/...
-            source_relative = Path("skills-src", *Path(source_path).parts[3:])
-            tracked = self.git(ROOT, "ls-files", "-s", "--", source_relative.as_posix()).strip()
-            if tracked.startswith("100755 "):
-                self.git(self.repo, "update-index", "--chmod=+x", source_relative.as_posix())
-        self.source = self.base / "safety-source-package"
-        self.source_digest = release.build_release(self.repo, self.config, self.source)["release_digest"]
+        if "safety" not in self.fixtures:
+            self.fixtures["safety"] = self.make_safety(Path(self.template.name) / "safety")
+        root = self.base / "safety-fixture"
+        self.use_fixture("safety", root)
+        self.source = root / "safety-source-package"
         self.output = self.base / "safety-candidate"
 
     def build_safety(self, output=None):
@@ -180,7 +244,7 @@ class PluginBundleTests(unittest.TestCase):
         self.inputs["plugins"][owner]["commit"] = self.git(root, "rev-parse", "HEAD").strip()
 
     def forge(self, change):
-        result = self.build()
+        result = self.candidate("plain")
         receipt = self.m.verify_bundle(self.output, result["bundle_digest"])
         change(receipt)
         data = release.encoded(receipt)
@@ -189,7 +253,7 @@ class PluginBundleTests(unittest.TestCase):
             self.m.verify_bundle(self.output, release.digest(data))
 
     def test_real_five_plugin_union_preserves_source_extras_and_components(self):
-        result = self.build()
+        result = self.candidate("plain")
         receipt = self.m.verify_bundle(self.output, result["bundle_digest"])
         self.assertEqual(result["plugins"], 5)
         self.assertEqual(result["skills"], 7)
@@ -229,13 +293,13 @@ class PluginBundleTests(unittest.TestCase):
     def test_safety_adapter_is_explicit_v2_opt_in(self):
         self.enable_safety_fixture()
         v1_output = self.base / "plain-candidate"
-        v1 = self.build(v1_output)
+        v1 = self.candidate("plain", v1_output)
         v1_receipt = self.m.verify_bundle(v1_output, v1["bundle_digest"])
         self.assertEqual(v1_receipt["schema_version"], 1)
         self.assertEqual(v1_receipt["scope"], "five-plugin-candidate-v1")
         self.assertNotIn("safety_projection", v1_receipt)
 
-        v2 = self.build_safety()
+        v2 = self.candidate("safety")
         receipt = self.m.verify_bundle(self.output, v2["bundle_digest"])
         self.assertEqual(receipt["schema_version"], 2)
         self.assertEqual(receipt["scope"], "five-plugin-candidate-safety-v2")
@@ -268,7 +332,7 @@ class PluginBundleTests(unittest.TestCase):
                                    output or self.output, safety_adapter=safety, release_version=version)
 
     def test_release_version_replaces_the_candidate_marker_in_all_five(self):
-        result = self.build_release("2.7.0")
+        result = self.candidate("release")
         receipt = self.m.verify_bundle(self.output, result["bundle_digest"])
         self.assertEqual(result["release_version"], "2.7.0")
         self.assertEqual(receipt["release"], {"version": "2.7.0", "content_digest": result["content_digest"]})
@@ -280,16 +344,16 @@ class PluginBundleTests(unittest.TestCase):
             self.assertEqual(manifest["version"], "2.7.0")
             self.assertEqual((market["version"], market["plugins"][0]["version"]), ("2.7.0", "2.7.0"))
         legacy_output = self.base / "legacy-candidate"
-        legacy = self.build(legacy_output)
+        legacy = self.candidate("plain", legacy_output)
         self.assertNotIn("release", self.m.verify_bundle(legacy_output, legacy["bundle_digest"]))
         self.assertNotIn("release_version", legacy)
 
     def test_stack_and_core_descriptions_carry_the_migration_and_windows_notices(self):
         # D-76 step 4: `plugin update` of the legacy root plugin installs none of the
         # other four, so the SimonKStack description names all four install commands.
-        result = self.build_release("2.7.0")
+        result = self.candidate("release")
         receipt = self.m.verify_bundle(self.output, result["bundle_digest"])
-        plain = self.build(self.base / "plain-candidate")
+        plain = self.candidate("plain", self.base / "plain-candidate")
         self.assertEqual(result["skills"], plain["skills"])
         for owner in self.inputs["plugins"]:
             manifest = json.loads((self.output / "plugins" / owner / ".claude-plugin/plugin.json")
@@ -308,7 +372,7 @@ class PluginBundleTests(unittest.TestCase):
         self.assertEqual(set(self.m.DESCRIPTION_NOTICES), {"SimonKCore", "SimonKStack"})
 
     def test_content_identity_ignores_the_version_but_not_pins(self):
-        a = self.build_release("2.7.0", self.base / "a")
+        a = self.candidate("release", self.base / "a")  # a real 2.7.0 build, cached per class
         b = self.build_release("2.8.0", self.base / "b")
         self.assertEqual(a["content_digest"], b["content_digest"])
         self.assertNotEqual(a["bundle_digest"], b["bundle_digest"])
@@ -333,7 +397,7 @@ class PluginBundleTests(unittest.TestCase):
             self.assertFalse(rejected.exists())
 
     def test_forged_release_identity_cannot_verify(self):
-        result = self.build_release("2.7.0")
+        result = self.candidate("release")
         original = (self.output / "bundle.json").read_bytes()
         changes = (lambda m: m["release"].update(content_digest="0" * 64),
                    lambda m: m["release"].update(version="2.8.0"),
@@ -360,9 +424,9 @@ class PluginBundleTests(unittest.TestCase):
     def test_safety_projection_is_exact_and_changes_only_reviewed_members(self):
         self.enable_safety_fixture()
         plain_output = self.base / "plain-candidate"
-        plain = self.build(plain_output)
+        plain = self.candidate("plain", plain_output)
         plain_receipt = self.m.verify_bundle(plain_output, plain["bundle_digest"])
-        result = self.build_safety()
+        result = self.candidate("safety")
         receipt = self.m.verify_bundle(self.output, result["bundle_digest"])
 
         expected_inputs = self.SAFETY_DOCS | set(self.SAFETY_RESOURCES.values())
@@ -395,7 +459,7 @@ class PluginBundleTests(unittest.TestCase):
 
     def test_projected_hooks_and_setup_commands_have_fixed_host_placeholders(self):
         self.enable_safety_fixture()
-        result = self.build_safety()
+        result = self.candidate("safety")
         self.m.verify_bundle(self.output, result["bundle_digest"])
         runtime = "${CLAUDE_PLUGIN_ROOT}/.simonk-runtime/safety_runtime.py"
         expected = {
@@ -439,7 +503,7 @@ class PluginBundleTests(unittest.TestCase):
         for kind in ("document", "runtime"):
             with self.subTest(kind=kind):
                 output = self.base / ("safety-candidate-" + kind)
-                result = self.build_safety(output)
+                result = self.candidate("safety", output)
                 receipt = self.m.verify_bundle(output, result["bundle_digest"])
                 path = ("plugins/SimonKStack/skills/guard/SKILL.md" if kind == "document" else
                         "plugins/SimonKCore/.simonk-runtime/careful/bin/check-careful.sh")
@@ -455,7 +519,7 @@ class PluginBundleTests(unittest.TestCase):
 
     def test_rederived_projection_rejects_repinned_original_provenance(self):
         self.enable_safety_fixture()
-        result = self.build_safety()
+        result = self.candidate("safety")
         receipt = self.m.verify_bundle(self.output, result["bundle_digest"])
         path = "plugins/SimonKCore/skills/careful/SKILL.md"
         raw = base64.b64decode(receipt["safety_projection"]["originals"][path], validate=True)
@@ -679,7 +743,7 @@ class PluginBundleTests(unittest.TestCase):
 
     def test_actual_candidate_runtime_shares_state_across_core_and_stack(self):
         self.enable_safety_fixture()
-        result = self.build_safety()
+        result = self.candidate("safety")
         self.m.verify_bundle(self.output, result["bundle_digest"])
         bash = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Git/bin/bash.exe"
         if not bash.is_file():
@@ -806,7 +870,7 @@ class PluginBundleTests(unittest.TestCase):
         for kind in ("tampered", "missing", "extra"):
             with self.subTest(kind=kind):
                 output = self.base / kind
-                result = self.build(output)
+                result = self.candidate("plain", output)
                 p = output / "plugins/SimonKCore/commands/inspect.md"
                 if kind == "tampered":
                     p.write_bytes(b"changed")
@@ -818,7 +882,7 @@ class PluginBundleTests(unittest.TestCase):
                     self.m.verify_bundle(output, result["bundle_digest"])
 
     def test_overlay_exception_requires_exact_declared_members_and_original_bytes(self):
-        result = self.build()
+        result = self.candidate("plain")
         base_path = "plugins/SimonKCore/commands/inspect.md"
         base_file = self.output / base_path
         original = base_file.read_bytes()

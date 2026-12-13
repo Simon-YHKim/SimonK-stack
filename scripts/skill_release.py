@@ -42,6 +42,7 @@ if os.name == "nt":
     _KERNEL.GetFileType.argtypes = [wintypes.HANDLE]
     _KERNEL.ReadFile.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, ctypes.c_void_p]
     _KERNEL.SetFilePointerEx.argtypes = [wintypes.HANDLE, ctypes.c_longlong, ctypes.c_void_p, wintypes.DWORD]
+    _KERNEL.GetFileSizeEx.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
     _KERNEL.SetFileInformationByHandle.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
     _KERNEL.GetFinalPathNameByHandleW.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
     _KERNEL.GetFinalPathNameByHandleW.restype = wintypes.DWORD
@@ -167,11 +168,19 @@ def read_file(path, limit=MAX_FILE):
     with pinned(path) as handle:
         if not _KERNEL.SetFilePointerEx(handle, 0, None, 0):
             raise ctypes.WinError(ctypes.get_last_error())
-        buffer = ctypes.create_string_buffer(limit + 1)
-        count = wintypes.DWORD()
-        if not _KERNEL.ReadFile(handle, buffer, limit + 1, ctypes.byref(count), None):
+        size = ctypes.c_longlong()
+        if not _KERNEL.GetFileSizeEx(handle, ctypes.byref(size)):
             raise ctypes.WinError(ctypes.get_last_error())
-        data = buffer.raw[:count.value]
+        # Size the buffer to the pinned file, never past limit + 1: allocating,
+        # zeroing and copying a full MAX_FILE buffer cost ~4 ms per small file.
+        capacity = min(max(size.value, 0), limit) + 1
+        buffer = ctypes.create_string_buffer(capacity)
+        count = wintypes.DWORD()
+        if not _KERNEL.ReadFile(handle, buffer, capacity, ctypes.byref(count), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if count.value == capacity and capacity <= limit:
+            raise ValueError("Package member changed while it was read")
+        data = ctypes.string_at(buffer, count.value)
     if len(data) > limit:
         raise ValueError("Package member exceeds byte limit")
     return data
