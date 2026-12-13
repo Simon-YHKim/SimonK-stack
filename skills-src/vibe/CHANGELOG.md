@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.37.0 — 2026-12-13 (D-143)
+
+- Claude subagents: `--host claude` now also offers Opus 5.5, Sonnet 5.5 and Fable 5.2 as `transport=host-subagent` candidates. The host session runs them through its Agent tool with the handoff's `agent: {model, effort}`, on the same login and usage limits, so Simon's ranked Sonnet and Fable seats are reachable from an Opus session.
+- Inclusion facts re-read 2026-12-13: Sonnet 5.5 draws the shared plan limits (code.claude.com errors); Fable 5.2 is included on Max and Ultra up to 50% of the weekly limit (support article 15424964), so it counts only while `seven_day` is below 50 and only in an attended session. The old "Fable and Sonnet stay out" notes are gone.
+
 ## 2.36.0 — 2026-12-13 (D-143, D-144)
 
 - Panels: `CODE_REVIEW`, `RESEARCH` and `DESIGN_UI` steps now carry `panel` routes, the best ranked admitted route of every other vendor, and a `handoff.panel` rule (same question in parallel, merge, debate disagreements, one conclusion). Simon asked that every vendor take part in reviews, research and design references.

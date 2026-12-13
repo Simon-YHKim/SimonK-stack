@@ -542,10 +542,18 @@ the planner has no Claude route and reports `NOT_OFFERED`. Nothing is generated 
   `ANTHROPIC_BASE_URL`, `AWS_BEARER_TOKEN_BEDROCK`, `ANTHROPIC_PROFILE`, `ANTHROPIC_FEDERATION_RULE_ID`,
   `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY` is set (names only) or
   the user settings carry `apiKeyHelper`.
-- Inclusion: `claude_host.INCLUDED_MODELS`, each fact with its source and a 7-day expiry. As of
-  2026-12-05 only Opus 5.5 is listed (the default model on Pro, Max, Ultra, Team and Enterprise). Fable
-  5.2 stays out because its separate weekly limit on Max and Ultra is not in `rate_limits`; Sonnet 5.5
-  and Haiku 5.5 stay out until a plan page states their inclusion.
+- Inclusion: `claude_host.INCLUDED_MODELS`, each fact with its source and a 7-day expiry (read
+  2026-12-13). Opus 5.5 (model-config) and Sonnet 5.5 (errors: session and weekly limits are shared across
+  all models) on Pro, Max, Ultra, Team and Enterprise. Fable 5.2 on Max and Ultra (support article 15424964:
+  included up to 50% of the weekly limit, usage credits past that): the bridge's `seven_day` counts every
+  model, so Fable counts as included only while `seven_day` is below 50 and only in an attended session
+  (`cli`, `claude-desktop`); an unobserved `seven_day` or an Orca tab leaves it out. Haiku 5.5 has no fact.
+- Subagents (D-143): `subagent_candidates()` offers Opus, Sonnet and Fable as `transport=host-subagent`
+  (`claude:subagent:<model>`), same `host_ref`, account and usage evidence as the host (subagent requests
+  count toward the same limits, code.claude.com sub-agents), efforts from the Agent tool (`low` to `max`),
+  every demand at `xhigh` as Simon ranks them. The planner orders them right after the host for small
+  steps. Its handoff carries `agent: {model, effort}`: this session runs the node through its Agent tool
+  with exactly that `model` alias and `effort`, and records the model from the subagent transcript as proof.
 - Errors such as `host-not-interactive`, `host-turn-stale` or `host-effort-mismatch` give no candidate
   and exit 2, like a failed surface. A host candidate is valid only in the session that collected it.
 

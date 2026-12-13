@@ -156,7 +156,7 @@ OWNER_TASK_EFFORTS = {"CODE_COMPLEX": {"claude-opus-5-5": "xhigh"}}
 OWNER_LANE_TASKS = {}  # D-131 retires the D-130 exception.
 ORCHESTRATORS = {"vibe", "simonk", "app-dev-orchestrator", "dev-orchestrator"}
 # Hosts can prefix exports per bash block; Orca worker-start cannot pass env.
-GSTACK_ISOLATION = {"host": "required", "orca": "best-effort"}
+GSTACK_ISOLATION = {"host": "required", "host-subagent": "required", "orca": "best-effort"}
 SCRIPT_ROOT = Path(__file__).resolve().parent
 TASK_FIT_PATH = SCRIPT_ROOT.parent / "references" / "task-fit-policy.json"
 DEFAULT_TTL = 900  # Refresh availability, price quotes and quota before dispatch.
@@ -207,7 +207,8 @@ AGY_PROSE_MODEL = agy_lanes.PROSE_MODELS[0]
 # default order among gated candidates. Within one rank the least-used vendors stay in play
 # (D-141, below), then a small step prefers the current session and a large one a worker.
 # Tool task types rank tool transports.
-SCALES = {"small": ("host", "cli", "agy-brief", "orca"), "large": ("orca", "agy-brief", "cli", "host")}
+SCALES = {"small": ("host", "host-subagent", "cli", "agy-brief", "orca"),
+          "large": ("orca", "agy-brief", "cli", "host-subagent", "host")}
 # Hub D-141 (Simon 2026-12-06: "벤더별로 사용량이 비슷하게 사용될수 있도록 밸런스 맞춰서"): inside the
 # chosen rank, and among the generic score's cheapest routes, only candidates whose observed included
 # usage is within this many points of the least-used one stay in play; the scale order and the score
@@ -1480,11 +1481,14 @@ def assess_candidate(c, step, policy, now, producer_vendor=None, debate=None):
             errors.append("BOT_INACTIVE")
         effort = None  # Grok Bot has no verified model/effort control surface.
     else:
-        if surface == "grok-bot" or c.get("transport") not in ("host", "cli", "orca", "agy-brief"):
+        if surface == "grok-bot" or c.get("transport") not in ("host", "host-subagent", "cli", "orca", "agy-brief"):
             errors.append("TRANSPORT_MISMATCH")
         if c.get("transport") in {"cli", "orca"} and (
                 surface, c.get("transport")) not in GUARDED_EXECUTION_ADAPTERS:
             errors.append("EXECUTION_ADAPTER_UNAVAILABLE")
+        if c.get("transport") == "host-subagent" and (
+                surface != "claude" or c.get("agent_model") not in {"opus", "sonnet", "fable", "haiku"}):
+            errors.append("SUBAGENT_UNSUPPORTED")
         if c.get("transport") == "agy-brief":
             slug = c.get("tool_ref")
             if (surface != "antigravity" or step.get("writes") is not False or step.get("skills")
@@ -2112,6 +2116,9 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                 if c.get("model") in {"gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol"}:
                     s["handoff"]["acceptance_rule"] = ("Verify each requirement with test evidence or independent vendor "
                                                        "review. Check for stubs, invented facts and unrelated edits.")
+                if c["transport"] == "host-subagent":
+                    # D-143: this session runs the node through its Agent tool on the same login and limits.
+                    s["handoff"]["agent"] = {"model": c["agent_model"], "effort": effort}
                 if c["transport"] == "agy-brief":
                     s["handoff"].update(runner="scripts/execute_agy_prose.py", task_type=s["task_type"],
                                         model=c["tool_ref"], expected_profile=c["billing"]["account_ref"], one_send=True, requires_nonconfidential_brief=True)

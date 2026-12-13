@@ -2,7 +2,7 @@
 name: vibe
 description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan for an orchestration: this session splits the outcome into steps, routes each by Simon''s per-task model ranking to Codex, agy, Claude or Orca workers under measured included usage, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon, then merges and verifies the results; executes only with verified $0 subscription coverage and checks CLI/API/MCP before any screen step or vibe-bot handoff.'
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.36.0
+version: 2.37.0
 author: simon-stack
 ---
 
@@ -103,7 +103,8 @@ Supply a runtime snapshot from observed local catalogs and transport probes. Mod
 transport-supported efforts, billing mode, quota, lifecycle and observation evidence are data, not guesses. Use
 `scripts/runtime_collect.py --surface <name>` for one-shot CLI metadata; repeat `--surface` for other providers, and
 inside a Claude Code terminal, desktop or Orca chat session add `--host claude` to offer it as a `transport=host` candidate
-from its own evidence (D-138/D-139; without it every Claude route is `NOT_OFFERED`). Read the runtime snapshot section of
+from its own evidence (D-138/D-139; without it every Claude route is `NOT_OFFERED`) and its Opus, Sonnet and Fable as
+`host-subagent` candidates run by the Agent tool with the handoff's `agent` model and effort (D-143). Read the runtime snapshot section of
 the orchestration contract for safety boundaries. If a surface fails (exit 2), name it and its `error_code` in the
 report's first line (recovery: same section). Metadata-only candidates stay unavailable until generation, billing,
 model-to-quota and task-policy evidence is verified; the collector never dispatches, changes payment settings or proves
