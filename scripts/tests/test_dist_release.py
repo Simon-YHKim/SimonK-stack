@@ -503,16 +503,17 @@ class PublishWorkflowTests(unittest.TestCase):
         # D-147 (2026-12-13): 143 skill descriptions shortened to 31,365 chars for the listing budget, boundaries kept (PR build run 49093638803).
         # D-148 (2026-12-13): vibe 2.42.0 skill cards and generated skill registry (P1) (PR build run 49096073105).
         # D-147 (2026-12-13): test repairs and suite speed-up; app-dev-orchestrator deployment wording restored (W1-C) (PR build run 49101530343).
+        # D-149 (2026-12-13): ChatGPT web image lane and chatgpt-asset-chats skill, vibe 2.43.0 (PR build run 49106309949).
         # D-135 follow-up (2026-11-29): vibe 2.30.3 (failed runtime surface on the report's first line; PR build run 46206803157).
         allow = dist.validate_allow(json.loads((ROOT / dist.ALLOW).read_text(encoding="utf-8")))
         self.assertEqual(allow["schema_version"], 2)
         self.assertEqual(allow["scope"], "five-plugin-dist-v1")
-        self.assertEqual(allow["decision"], "D-147")
-        self.assertEqual(allow["source_commit"], "bb6016c3bc4c813415aa89f983b5edac681a43e0")
+        self.assertEqual(allow["decision"], "D-149")
+        self.assertEqual(allow["source_commit"], "099a95e96bedcd7adae7180693496366c8388a4d")
         self.assertEqual(allow["content_digest"],
-                         "5bad8dca25e661155888cfc435418914d707d720f1ef96ce572c387fcb77f236")
+                         "3fae3fcf76123fae25d4588892f5f86f3b5b13f8434e969363ae4069529878de")
         self.assertEqual(allow["codex_content_digest"],
-                         "e63581d6de18be62f738f9b94d913b7cdc1295b5cf53a8f87351fcd6cc5a478a")
+                         "9d31e0c7303d0bb0a8a228bfa299bdf223bdcea5fc5f30ef03f4457c3236d332")
 
 
 class StageTests(unittest.TestCase):
