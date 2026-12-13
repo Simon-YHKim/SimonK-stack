@@ -15,7 +15,7 @@ param(
     [string] $CodexHome,
     [string] $PluginPins,
     [string] $Tag,
-    [string[]] $PhysicalSkills = @('ai-debate', 'careful', 'freeze', 'guard', 'unfreeze'),
+    [string[]] $PhysicalSkills = @('ai-debate', 'careful', 'freeze', 'guard', 'unfreeze', 'vibe-update'),
     [double] $MinFreeMemoryGB = 3,
     [switch] $NoFetch,
     [switch] $Selftest,
