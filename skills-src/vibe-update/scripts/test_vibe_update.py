@@ -1,0 +1,643 @@
+"""Offline tests for vibe_update.py. Every child process is faked."""
+from __future__ import annotations
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import json  # noqa: E402
+import os  # noqa: E402
+import tempfile  # noqa: E402
+import unittest  # noqa: E402
+from datetime import datetime, timedelta  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vibe_update as vu  # noqa: E402
+
+MAIN = "a" * 40
+INSTALLED = "b" * 40
+NOW = datetime(2026, 12, 13, 15, 0, tzinfo=vu.KST)
+TOOLS = {"git", "gh", "pwsh", "orca", "claude", "codex", "agy", "grok"}
+DEFAULTS_PS1 = "[string[]] $PhysicalSkills = @('ai-debate', 'careful', 'freeze', 'guard', 'unfreeze'),\n"
+
+
+def ok(payload="", rc=0):
+    if not isinstance(payload, (bytes, str)):
+        payload = json.dumps(payload)
+    return vu.Result(rc, payload.encode("utf-8") if isinstance(payload, str) else payload, b"")
+
+
+class FakeRunner:
+    """Routes each argv to the first handler whose predicate matches; records every call."""
+
+    def __init__(self, handlers=(), tools=TOOLS):
+        self.handlers = list(handlers)
+        self.tools = set(tools)
+        self.calls = []
+
+    def which(self, name):
+        return "/fake/bin/" + name if name in self.tools else None
+
+    def run(self, argv, cwd=None, timeout=120):
+        argv = [str(a) for a in argv]
+        self.calls.append(argv)
+        for predicate, result in self.handlers:
+            if predicate(argv):
+                return result(argv) if callable(result) else result
+        return vu.Result(1, b"", b"unhandled")
+
+
+def has(*parts):
+    return lambda argv: all(any(p == a or p in a for a in argv) for p in parts)
+
+
+def git_handlers(update_local_report=None, rev_count="3", ancestor=0, tree=b"", blobs=None):
+    blobs = dict(blobs or {})
+    blobs.setdefault("scripts/windows/update-local.ps1", DEFAULTS_PS1.encode())
+    blobs.setdefault("scripts/windows/SimonKLocalInstall.psm1", b"# module\n")
+
+    def cat(argv):
+        spec = argv[-1]
+        path = spec.split(":", 1)[1]
+        return ok(blobs[path]) if path in blobs else vu.Result(128, b"", b"missing")
+
+    return [
+        (has("fetch"), ok()),
+        (has("rev-parse"), ok(MAIN + "\n")),
+        (has("remote", "get-url"), ok("https://github.com/owner/repo.git\n")),
+        (has("cat-file"), cat),
+        (has("rev-list", "--count"), ok(rev_count + "\n")),
+        (has("merge-base"), vu.Result(ancestor, b"", b"")),
+        (has("ls-tree"), ok(tree)),
+        (has("check-runs"), ok({"check_runs": [{"name": "ci", "status": "completed", "conclusion": "success"}]})),
+        (has("-File", "update-local.ps1"), ok(update_local_report or {})),
+    ]
+
+
+def context(runner, tmp, **kw):
+    kw.setdefault("repo", tmp)
+    kw.setdefault("home", tmp)
+    kw.setdefault("vibe_dir", Path(tmp) / "vibe")
+    kw.setdefault("now", NOW)
+    return vu.Context(runner, **kw)
+
+
+def preview_report(status="preview", installed=INSTALLED, would=None, problems=()):
+    return {"status": status, "installed": {"state": "junction", "tag": "old-tag", "main": installed},
+            "would": would if would is not None else ["build candidate new from aaaaaaa",
+                                                      "verify: vibe + vibe-bot selftests"],
+            "verify": {"ok": not problems, "problems": list(problems)}, "agy": {"absent": [], "other": []}}
+
+
+class HelperTests(unittest.TestCase):
+    def test_child_env_forces_agy_no_update(self):
+        runner = vu.Runner(env={"AGY_CLI_DISABLE_AUTO_UPDATE": "false", "PATH": "x"})
+        self.assertEqual(runner.env["AGY_CLI_DISABLE_AUTO_UPDATE"], "true")
+        self.assertEqual(runner.env["PYTHONDONTWRITEBYTECODE"], "1")
+
+    def test_vtuple_orders_numerically(self):
+        self.assertGreater(vu.vtuple("v1.111.0.0"), vu.vtuple("1.91.9.0"))
+        self.assertEqual(vu.vtuple("no version"), ())
+
+    def test_git_blob_id_matches_git(self):
+        # `printf 'hello\n' | git hash-object --stdin`
+        self.assertEqual(vu.git_blob_id(b"hello\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
+
+    def test_default_physical_skills_from_script(self):
+        self.assertEqual(vu.default_physical_skills(DEFAULTS_PS1),
+                         ["ai-debate", "careful", "freeze", "guard", "unfreeze"])
+        self.assertIsNone(vu.default_physical_skills("param()"))
+
+    def test_github_slug_accepts_https_and_ssh(self):
+        self.assertEqual(vu.github_slug("https://github.com/a/b.git"), ("a", "b"))
+        self.assertEqual(vu.github_slug("git@github.com:a/b.git"), ("a", "b"))
+        self.assertIsNone(vu.github_slug("https://example.com/a/b"))
+
+
+class PinTests(unittest.TestCase):
+    def test_vendor_pin_json(self):
+        doc = {"schema": "simonk-vendor-pin/v1", "upstream": {
+            "repo": "https://github.com/epoko77-ai/im-not-ai", "tag": "v2.5.4", "commit": "0" * 40}}
+        pin = vu.parse_pin(json.dumps(doc).encode())
+        self.assertEqual(pin, {"repo": "https://github.com/epoko77-ai/im-not-ai", "tag": "v2.5.4",
+                               "commit": "0" * 40})
+
+    def test_key_value_text(self):
+        pin = vu.parse_pin(b"repository: https://github.com/a/b\nversion: 1.2.3  # pinned\n")
+        self.assertEqual((pin["repo"], pin["tag"], pin["commit"]), ("https://github.com/a/b", "1.2.3", None))
+
+    def test_without_repo_or_ref_is_none(self):
+        self.assertIsNone(vu.parse_pin(b'{"tag": "v1.0.0"}'))
+        self.assertIsNone(vu.parse_pin(b'{"repo": "https://github.com/a/b"}'))
+
+
+class UpstreamTests(unittest.TestCase):
+    TAGS = ("1" * 40 + "\trefs/tags/v1.2.0\n" + "2" * 40 + "\trefs/tags/v1.10.0\n"
+            + "3" * 40 + "\trefs/tags/v1.10.0^{}\n" + "4" * 40 + "\trefs/tags/v2.0.0-rc1\n")
+
+    def test_tag_fallback_without_gh_picks_highest_stable_and_peels(self):
+        runner = FakeRunner([(has("ls-remote"), ok(self.TAGS))], tools={"git"})
+        ctx = context(runner, ".")
+        latest = vu.latest_release(ctx, "https://github.com/o/r")
+        self.assertEqual((latest["tag"], latest["source"], latest["commit"]), ("v1.10.0", "tags", "3" * 40))
+
+    def test_github_release_preferred_unless_prerelease(self):
+        runner = FakeRunner([(has("ls-remote"), ok(self.TAGS)),
+                             (has("releases/latest"), ok({"tag_name": "v2.0.0-rc1", "prerelease": True}))])
+        self.assertEqual(vu.latest_release(context(runner, "."), "https://github.com/o/r")["tag"], "v1.10.0")
+        runner = FakeRunner([(has("ls-remote"), ok(self.TAGS)), (has("releases/latest"), ok({"tag_name": "v1.2.0"}))])
+        self.assertEqual(vu.latest_release(context(runner, "."), "https://github.com/o/r")["source"], "github-release")
+
+    def test_ci_state(self):
+        def state(runs):
+            runner = FakeRunner([(has("check-runs"), ok({"check_runs": runs}))])
+            return vu.ci_state(context(runner, "."), ("o", "r"), MAIN)["state"]
+        good = {"name": "a", "status": "completed", "conclusion": "success"}
+        self.assertEqual(state([good, dict(good, conclusion="skipped")]), "green")
+        self.assertEqual(state([good, dict(good, conclusion="failure")]), "failed")
+        self.assertEqual(state([good, {"name": "b", "status": "in_progress"}]), "pending")
+        self.assertEqual(state([]), "unknown")
+
+
+class StackTests(unittest.TestCase):
+    def run_stack(self, report, rev_count="3"):
+        with tempfile.TemporaryDirectory() as tmp:
+            runner = FakeRunner(git_handlers(report, rev_count))
+            ctx = context(runner, tmp)
+            try:
+                return vu.check_simonk_stack(ctx), runner
+            finally:
+                ctx.close()
+
+    def test_main_ahead_is_changed(self):
+        area, runner = self.run_stack(preview_report())
+        self.assertEqual(area["status"], "changed")
+        self.assertIn("3커밋 앞섬", area["changes"][0])
+        self.assertFalse(any("verify:" in c for c in area["changes"]))
+        preview = [c for c in runner.calls if "-File" in c][0]
+        self.assertIn("-NoFetch", preview)
+        self.assertNotIn("-Apply", preview)
+        self.assertEqual(preview[preview.index("-Ref") + 1], MAIN)
+
+    def test_current_is_same(self):
+        area, _ = self.run_stack(preview_report(status="current", installed=MAIN, would=[]))
+        self.assertEqual(area["status"], "same")
+
+    def test_verify_problem_is_changed(self):
+        area, _ = self.run_stack(preview_report(status="current", installed=MAIN, would=[],
+                                                problems=["physical careful is differs"]))
+        self.assertEqual(area["status"], "changed")
+
+    def test_blocked_and_garbage_are_unknown(self):
+        blocked, _ = self.run_stack({"status": "blocked", "error": "LOCKED"})
+        self.assertEqual(blocked["status"], "unknown")
+        with tempfile.TemporaryDirectory() as tmp:
+            handlers = git_handlers()
+            handlers[-1] = (has("-File"), ok("not json"))
+            ctx = context(FakeRunner(handlers), tmp)
+            self.assertEqual(vu.check_simonk_stack(ctx)["status"], "unknown")
+            ctx.close()
+
+    def test_no_pwsh_is_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = context(FakeRunner(git_handlers(preview_report()), tools=TOOLS - {"pwsh"}), tmp)
+            self.assertEqual(vu.check_simonk_stack(ctx)["status"], "unknown")
+
+
+class GstackTests(unittest.TestCase):
+    PIN = {"upstream": "https://github.com/garrytan/gstack", "upstream_commit": "c" * 40,
+           "upstream_version": "1.91.9.0"}
+
+    def run_gstack(self, installed_version, release="v1.111.0.0"):
+        with tempfile.TemporaryDirectory() as tmp:
+            if installed_version:
+                marker = Path(tmp) / ".simonk" / "runtime"
+                marker.mkdir(parents=True)
+                (marker / "VERSION").write_text(installed_version + "\n", encoding="utf-8")
+            tags = "".join("%s\trefs/tags/%s\n" % (str(i) * 40, t)
+                           for i, t in enumerate(["v1.91.9.0", "v1.100.0.0", release]))
+            handlers = git_handlers(blobs={"runtime/RUNTIME.json": json.dumps(self.PIN).encode()})
+            handlers.insert(0, (has("ls-remote"), ok(tags)))
+            handlers.insert(0, (has("releases/latest"), ok({"tag_name": release})))
+            handlers.insert(0, (has("compare"), ok("1445\n")))
+            return vu.check_gstack(context(FakeRunner(handlers), tmp))
+
+    def test_newer_release_is_changed_with_counts(self):
+        area = self.run_gstack("1.91.9.0")
+        self.assertEqual(area["status"], "changed")
+        self.assertIn("v1.111.0.0", area["changes"][0])
+        self.assertIn("1445", area["changes"][0])
+        self.assertEqual(area["details"]["newer_tags"], 2)
+
+    def test_same_release_is_same(self):
+        self.assertEqual(self.run_gstack("1.91.9.0", release="v1.91.9.0")["status"], "same")
+
+    def test_missing_runtime_is_unknown(self):
+        area = self.run_gstack(None, release="v1.91.9.0")
+        self.assertEqual(area["status"], "unknown")
+
+
+def write_vibe(tmp, valid_until="2026-12-20T11:14:40+09:00", checked="2026-12-13T10:00:00+09:00"):
+    vibe = Path(tmp) / "vibe"
+    (vibe / "references").mkdir(parents=True)
+    (vibe / "scripts").mkdir(parents=True)
+    registry = {"version": "r1", "checked_at": checked, "models": [
+        {"id": "gpt-6.3-astra", "surface": "codex", "routing_checked_at": checked},
+        {"id": "gpt-6.2-sol", "surface": "codex", "routing_checked_at": checked},
+        {"id": "gemini-4-neon", "surface": "antigravity", "routing_checked_at": checked},
+        {"id": "grok-4.7", "surface": "grok", "routing_checked_at": checked}]}
+    policy = {"version": "p1", "valid_until": valid_until, "profiles": {
+        "CODING": [{"model": "gpt-6.3-astra", "rank": 0, "efforts": ["xhigh"]},
+                   {"model": "gpt-6.2-sol", "rank": 1}],
+        "KOREAN_PROSE": [{"model": "gemini-4-neon", "rank": 0, "efforts": ["xhigh"]}],
+        "GUI": [{"tool": "playwright", "rank": 0}]}}
+    (vibe / "references" / "model-registry.json").write_text(json.dumps(registry), encoding="utf-8")
+    (vibe / "references" / "task-fit-policy.json").write_text(json.dumps(policy), encoding="utf-8")
+    (vibe / "scripts" / "claude_host.py").write_text(
+        "FACT_TTL_DAYS = 7\nINCLUDED_MODELS = {'opus': {'checked_at': %r}}\n" % checked, encoding="utf-8")
+    (vibe / "scripts" / "runtime_collect.py").write_text("AGY_USAGE_VERSIONS = ('1.5.30',)\n", encoding="utf-8")
+    return vibe
+
+
+def model_handlers(codex=("gpt-6.3-astra", "gpt-6.2-sol"), agy=("gemini-4-neon-xhigh",), ranking_rc=0,
+                   watch=None):
+    observations = [
+        {"surface": "codex", "state": "ok", "models": [{"model": m} for m in codex]},
+        {"surface": "grok", "state": "ok", "models": [{"model": "grok-4.7"}]}]
+    agy_text = "Fetching available models...\n" + "".join("%s\tDisplay\n" % m for m in agy)
+    return [
+        (has("model_registry.py"), ok({"valid": True, "version": "r1"})),
+        (has("sync_task_ranking.py"), vu.Result(ranking_rc, b"", b"")),
+        (has("model_watch.py"), ok({"candidates": watch or {}})),
+        (has("runtime_collect.py"), ok({"observations": observations})),
+        (lambda a: a[0].endswith("agy") and a[1:] == ["models"], ok(agy_text)),
+    ]
+
+
+class ModelTests(unittest.TestCase):
+    def run_models(self, handlers=None, now=NOW, previous=None, **vibe_kw):
+        with tempfile.TemporaryDirectory() as tmp:
+            vibe = write_vibe(tmp, **vibe_kw)
+            runner = FakeRunner(handlers or model_handlers())
+            ctx = context(runner, tmp, vibe_dir=vibe, now=now, previous=previous)
+            return vu.check_models(ctx), runner
+
+    def test_clean_catalogs_are_same(self):
+        area, runner = self.run_models()
+        self.assertEqual(area["status"], "same", area)
+        self.assertTrue(all("/usage" not in " ".join(c) for c in runner.calls))
+        collect = [c for c in runner.calls if any("runtime_collect" in a for a in c)][0]
+        self.assertNotIn("antigravity", collect)
+
+    def test_unknown_model_and_missing_routed_model(self):
+        area, _ = self.run_models(model_handlers(codex=("gpt-6.3-astra", "gpt-7-nova")))
+        text = " ".join(area["changes"])
+        self.assertIn("codex:gpt-7-nova", text)
+        self.assertIn("codex:gpt-6.2-sol", text)
+
+    def test_agy_effort_variant_missing(self):
+        area, _ = self.run_models(model_handlers(agy=("gemini-4-neon-high",)))
+        self.assertIn("antigravity:gemini-4-neon-xhigh", " ".join(area["changes"]))
+
+    def test_expired_ranking_window(self):
+        area, _ = self.run_models(valid_until="2026-12-12T00:00:00+09:00")
+        self.assertIn("만료", " ".join(area["changes"]))
+
+    def test_registry_fact_expiring_soon(self):
+        area, _ = self.run_models(now=NOW, checked="2026-12-07T00:00:00+09:00")
+        self.assertIn("곧 만료", " ".join(area["changes"]))
+
+    def test_stale_registry_fact(self):
+        area, _ = self.run_models(now=NOW + timedelta(days=8))
+        self.assertIn("REGISTRY_STALE", " ".join(area["changes"]))
+
+    def test_catalog_error_is_unknown_not_same(self):
+        handlers = model_handlers()
+        handlers[3] = (has("runtime_collect.py"), ok({"observations": [
+            {"surface": "codex", "state": "error", "error_code": "auth-missing"}]}))
+        area, _ = self.run_models(handlers)
+        self.assertEqual(area["status"], "unknown")
+        self.assertIn("auth-missing", " ".join(area["unknown"]))
+
+    def test_ranking_mismatch_and_review_ready(self):
+        area, _ = self.run_models(model_handlers(ranking_rc=1, watch={"x": "review_ready"}))
+        text = " ".join(area["changes"])
+        self.assertIn("순위표", text)
+        self.assertIn("검토 준비 1건", text)
+
+    def test_vanished_model_against_previous_run(self):
+        previous = {"snapshot": {"catalogs": {"grok": ["grok-4.7", "grok-4.6"]}}}
+        area, _ = self.run_models(previous=previous)
+        self.assertIn("grok:grok-4.6", " ".join(area["changes"]))
+
+
+class VendorTests(unittest.TestCase):
+    def run_vendor(self, versions, previous=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            vibe = write_vibe(tmp)
+            handlers = [(lambda a, n=n: a[0].endswith("/" + n) and a[-1] == "--version", ok("%s %s\n" % (n, v)))
+                        for n, v in versions.items()]
+            handlers.append((has("check_tooling.py"), ok({"clis": [{"tool": "codex", "state": "최신"}]})))
+            runner = FakeRunner(handlers)
+            (vibe / "scripts" / "check_tooling.py").write_text("", encoding="utf-8")
+            return vu.check_vendor_cli(context(runner, tmp, vibe_dir=vibe, previous=previous)), runner
+
+    VERSIONS = {"claude": "2.1.346", "codex": "0.177.4", "agy": "1.5.30", "grok": "1.0.112"}
+
+    def test_known_versions_are_same_and_grok_never_updates(self):
+        area, runner = self.run_vendor(self.VERSIONS)
+        self.assertEqual(area["status"], "same", area)
+        grok = [c for c in runner.calls if c[0].endswith("/grok")][0]
+        self.assertIn("--no-auto-update", grok)
+
+    def test_agy_outside_usage_contract(self):
+        area, _ = self.run_vendor(dict(self.VERSIONS, agy="1.5.31"))
+        self.assertIn("agy 1.5.31", " ".join(area["changes"]))
+
+    def test_version_moved_since_last_run(self):
+        area, _ = self.run_vendor(self.VERSIONS, previous={"snapshot": {"vendor_versions": {"claude": "2.1.300"}}})
+        self.assertIn("claude 2.1.300 → 2.1.346", area["changes"])
+
+
+class OrcaTests(unittest.TestCase):
+    def run_orca(self, kinds, skills):
+        with tempfile.TemporaryDirectory() as tmp:
+            vibe = write_vibe(tmp)
+            (vibe / "scripts" / "check_tooling.py").write_text("", encoding="utf-8")
+            plan = {"plan": {"skills": [{"ops": [{"kind": k}]} for k in kinds]}}
+            handlers = [(has("--dry-run"), ok(plan)), (has("--version"), ok("1.4.290\n")),
+                        (has("check_tooling.py"), ok({"clis": [], "orca_skills": skills}))]
+            return vu.check_orca(context(FakeRunner(handlers), tmp, vibe_dir=vibe))
+
+    def test_all_keep_is_same(self):
+        area = self.run_orca(["keep", "keep"], {"state": "변경 없음", "pending": False})
+        self.assertEqual(area["status"], "same", area)
+
+    def test_planned_update_and_unreviewed_list(self):
+        area = self.run_orca(["keep", "update"], {"state": "미확인 변경", "pending": True, "added": ["x"],
+                                                  "removed": [], "changed": [], "pending_digest": "d"})
+        self.assertEqual(area["status"], "changed")
+        self.assertEqual(len(area["changes"]), 2)
+
+
+class CopyTests(unittest.TestCase):
+    def make(self, root, files):
+        for rel, data in files.items():
+            path = Path(root) / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+
+    def test_compare_copy_states(self):
+        want = {"SKILL.md": vu.git_blob_id(b"a\n"), "scripts/x.py": vu.git_blob_id(b"b\n")}
+        with tempfile.TemporaryDirectory() as tmp:
+            self.make(tmp, {"SKILL.md": b"a\n", "scripts/x.py": b"b\n", "scripts/__pycache__/x.cpython-312.pyc": b"\0"})
+            self.assertEqual(vu.compare_copy(Path(tmp), want)["state"], "same")
+            self.make(tmp, {"SKILL.md": b"a\r\n"})
+            result = vu.compare_copy(Path(tmp), want)
+            self.assertEqual((result["state"], result["changed"], result["eol"]), ("differs", [], ["SKILL.md"]))
+            self.make(tmp, {"SKILL.md": b"z\r\n"})
+            result = vu.compare_copy(Path(tmp), want)
+            self.assertEqual((result["changed"], result["eol"]), (["SKILL.md"], []))
+            self.make(tmp, {"SKILL.md": b"a\n", "extra.txt": b"x"})
+            self.assertEqual(vu.compare_copy(Path(tmp), want)["extra"], ["extra.txt"])
+        self.assertEqual(vu.compare_copy(Path("."), {".simonk-no-install": "0" * 40})["state"], "no-install")
+
+    def test_scan_skips_unknown_dot_and_link_names(self):
+        index = {"alpha": {"SKILL.md": vu.git_blob_id(b"new\n")}}
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / ".claude" / "skills"
+            self.make(base, {"alpha/SKILL.md": b"old\n", "other/SKILL.md": b"x", ".hidden/SKILL.md": b"x"})
+            report = vu.scan_copies(tmp, index)
+            self.assertEqual(list(report[".claude/skills"]), ["alpha"])
+            self.assertEqual(report[".claude/skills"]["alpha"]["state"], "differs")
+            original = vu.is_link_like
+            vu.is_link_like = lambda p: Path(p).name == "alpha"
+            try:
+                self.assertEqual(vu.scan_copies(tmp, index)[".claude/skills"], {})
+            finally:
+                vu.is_link_like = original
+
+    def test_area_uses_installed_commit_tree_and_splits_line_endings(self):
+        oid = vu.git_blob_id(b"new\n").encode()
+        tree = (b"100644 blob " + oid + b"\tskills-src/alpha/SKILL.md\0"
+                + b"100644 blob " + oid + b"\tskills-src/beta/SKILL.md\0")
+        with tempfile.TemporaryDirectory() as tmp:
+            self.make(Path(tmp) / ".claude" / "skills", {"alpha/SKILL.md": b"old\n", "beta/SKILL.md": b"new\r\n"})
+            runner = FakeRunner(git_handlers(tree=tree))
+            ctx = context(runner, tmp)
+            ctx.cache["installed_commit"] = MAIN
+            area = vu.check_skill_copies(ctx)
+            self.assertEqual(area["status"], "changed")
+            self.assertEqual(sorted(area["details"]["drift"][".claude/skills"]), ["alpha", "beta"])
+            self.assertIn("내용 1개(alpha) · 줄끝(CRLF)만 1개", area["changes"][0])
+            listed = [c for c in runner.calls if "ls-tree" in c][0]
+            self.assertIn(MAIN, listed)
+
+
+KEY = "insane-search@gptaku-plugins"
+CODEX_ON = '[mcp_servers.x]\napi_key = "sk-secret-value"\n\n[plugins."%s"]\nenabled = true\n' % KEY
+
+
+class PluginTests(unittest.TestCase):
+    def run_plugins(self, installed="0.19.1", release="v0.19.1", codex=CODEX_ON, link=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            plugins = home / ".claude" / "plugins"
+            plugins.mkdir(parents=True)
+            doc = {"version": 2, "plugins": {KEY: [{"scope": "user", "version": installed}] if installed else []}}
+            (plugins / "installed_plugins.json").write_text(json.dumps(doc), encoding="utf-8")
+            if codex is not None:
+                (home / ".codex").mkdir()
+                (home / ".codex" / "config.toml").write_text(codex, encoding="utf-8")
+            handlers = [(has("releases/latest"), ok({"tag_name": release})),
+                        (has("ls-remote"), ok("1" * 40 + "\trefs/tags/%s\n" % release))]
+            originals = (vu.is_link_like, vu.link_target)
+            if link is not None:
+                vu.is_link_like = lambda p: Path(p).name == "insane-search"
+                vu.link_target = lambda p: link
+            try:
+                return vu.check_plugins(context(FakeRunner(handlers), tmp))
+            finally:
+                vu.is_link_like, vu.link_target = originals
+
+    def test_current_version_is_same(self):
+        area = self.run_plugins()
+        self.assertEqual(area["status"], "same", area)
+        self.assertTrue(area["details"]["insane-search"]["codex_enabled"])
+        self.assertNotIn("sk-secret-value", json.dumps(area))
+
+    def test_older_install_reports_documented_update_path(self):
+        area = self.run_plugins(installed="0.18.0")
+        self.assertEqual(area["status"], "changed")
+        self.assertIn("0.18.0 < 최신 v0.19.1", area["changes"][0])
+        self.assertIn("claude plugin marketplace update gptaku-plugins", area["changes"][0])
+        self.assertIn("claude plugin update insane-search@gptaku-plugins", area["changes"][0])
+
+    def test_version_compare_is_numeric(self):
+        self.assertEqual(self.run_plugins(installed="0.19.9", release="v0.19.10")["status"], "changed")
+        self.assertEqual(self.run_plugins(installed="0.19.10", release="v0.19.9")["status"], "same")
+        self.assertEqual(self.run_plugins(installed="0.20.0", release="v0.19.1")["status"], "same")
+
+    def test_missing_install_record_is_changed(self):
+        self.assertIn("설치 기록 없음", " ".join(self.run_plugins(installed=None)["changes"]))
+
+    def test_codex_disabled_missing_and_absent(self):
+        off = CODEX_ON.replace("enabled = true", "enabled = false")
+        self.assertIn("꺼짐", " ".join(self.run_plugins(codex=off)["changes"]))
+        self.assertIn("없음", " ".join(self.run_plugins(codex='[plugins."other@x"]\nenabled = true\n')["changes"]))
+        self.assertEqual(self.run_plugins(codex=None)["status"], "unknown")
+
+    def test_codex_fallback_reader_without_valid_toml(self):
+        broken = 'not = valid = toml\n[plugins."%s"]\nenabled = true\n[next]\nenabled = false\n' % KEY
+        self.assertIs(vu.codex_plugin_enabled(broken, KEY), True)
+        self.assertIsNone(vu.codex_plugin_enabled("broken = = x\n", KEY))
+
+    def test_dangling_agents_link_is_reported_not_touched(self):
+        area = self.run_plugins(link="C:/x/cache/gptaku-plugins/insane-search/0.16.0/skills/insane-search")
+        text = " ".join(area["changes"])
+        self.assertIn("지워진 대상(캐시 0.16.0)", text)
+        self.assertIn("보고만", text)
+
+    def test_apply_never_plans_a_plugin_update(self):
+        area = self.run_plugins(installed="0.18.0")
+        ctx = context(FakeRunner(), ".")
+        self.assertEqual(vu.plan_actions(ctx, {"plugins": area}), [])
+
+
+class ApplyTests(unittest.TestCase):
+    def areas(self, ci="green", status="preview", drift=(), would=None, ops=("keep",)):
+        stack = vu.new_area("simonk_stack")
+        stack["details"] = {"main": MAIN, "ci": {"state": ci}, "script": "/tmp/update-local.ps1",
+                            "physical_defaults": ["ai-debate", "careful"], "installed_is_ancestor": True,
+                            "report": {"status": status, "would": would or []}}
+        copies = vu.new_area("skill_copies")
+        copies["details"] = {"drift": {".claude/skills": {n: {} for n in drift}, ".agents/skills": {"zeta": {}}}}
+        orca = vu.new_area("orca")
+        orca["details"] = {"planned_ops": list(ops), "exe": "/fake/orca"}
+        return {"simonk_stack": stack, "skill_copies": copies, "orca": orca}
+
+    def plan(self, **kw):
+        with tempfile.TemporaryDirectory() as tmp:
+            vibe = write_vibe(tmp)
+            (vibe / "scripts" / "orca_skills.py").write_text("", encoding="utf-8")
+            ctx = context(FakeRunner(), tmp, vibe_dir=vibe, plugin_pins="/pins")
+            return vu.plan_actions(ctx, self.areas(**kw))
+
+    def test_green_preview_runs_official_installer(self):
+        action = self.plan()[0]
+        self.assertIsNone(action["refused"])
+        argv = action["argv"]
+        for flag in ("-Apply", "-Selftest", "-NoFetch", "-PluginPins"):
+            self.assertIn(flag, argv)
+        self.assertNotIn("-PhysicalSkills", argv)
+
+    def test_ci_not_green_refuses(self):
+        for state in ("pending", "failed", "unknown"):
+            action = self.plan(ci=state)[0]
+            self.assertIsNone(action["argv"])
+            self.assertIn(state, action["refused"])
+
+    def test_blocked_preview_refuses(self):
+        self.assertIn("LOW_MEMORY", self.plan(would=["BLOCKED now: LOW_MEMORY (1 GB free)"])[0]["refused"])
+
+    def test_drift_on_current_install_adds_only_claude_names(self):
+        argv = self.plan(status="current", drift=("alpha", "careful"))[0]["argv"]
+        physical = argv[argv.index("-PhysicalSkills") + 1]
+        self.assertEqual(physical, "ai-debate,careful,alpha")
+        self.assertNotIn("zeta", physical)
+
+    def test_current_without_drift_does_nothing(self):
+        self.assertEqual(self.plan(status="current"), [])
+
+    def test_orca_sync_only_when_dry_run_plans_update(self):
+        actions = self.plan(status="current", ops=("keep", "update"))
+        self.assertEqual([a["id"] for a in actions], ["orca-skills-sync"])
+        self.assertIn("--sync", actions[0]["argv"])
+
+
+class RunTests(unittest.TestCase):
+    def test_check_mode_never_applies_and_state_round_trips(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vibe = write_vibe(tmp)
+            handlers = git_handlers(preview_report()) + model_handlers()
+            runner = FakeRunner(handlers)
+            ctx = context(runner, tmp, vibe_dir=vibe, mode="check")
+            doc = vu.run(ctx)
+            ctx.close()
+            self.assertEqual(doc["actions"], [])
+            self.assertEqual([a["id"] for a in doc["planned"]], ["update-local"])
+            self.assertIn("apply 하면: update-local -Apply -Selftest", vu.summary(doc, "s.json"))
+            self.assertFalse(any("-Apply" in c or "--sync" in c for c in runner.calls))
+            self.assertTrue(all("/usage" not in " ".join(c) for c in runner.calls))
+            path = Path(tmp) / "state" / "vibe-update.json"
+            vu.write_state(path, doc)
+            raw = path.read_bytes()
+            self.assertNotIn(b"\r\n", raw)
+            self.assertEqual(vu.read_state(path)["mode"], "check")
+            self.assertEqual(set(doc["areas"]), set(vu.AREA_IDS))
+
+    def test_apply_executes_and_rechecks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vibe = write_vibe(tmp)
+            state = {"n": 0}
+
+            def update_local(argv):
+                if "-Apply" in argv:
+                    state["n"] += 1
+                    return ok({"status": "installed"})
+                return ok(preview_report() if state["n"] == 0 else
+                          preview_report(status="current", installed=MAIN, would=[]))
+            handlers = git_handlers() + model_handlers()
+            handlers[8] = (has("-File"), update_local)
+            ctx = context(FakeRunner(handlers), tmp, vibe_dir=vibe, mode="apply", plugin_pins="/pins")
+            doc = vu.run(ctx)
+            ctx.close()
+            action = doc["actions"][0]
+            self.assertEqual((action["id"], action["result"]["ok"]), ("update-local", True))
+            self.assertEqual(doc["areas"]["simonk_stack"]["status"], "same")
+
+    def test_summary_and_exit_codes(self):
+        same, unknown, changed = vu.new_area("orca"), vu.new_area("gstack"), vu.new_area("models")
+        unknown["unknown"].append("gh 없음")
+        changed["changes"].append("x")
+        for area in (same, unknown, changed):
+            vu.settle(area)
+        doc = {"mode": "check", "finished_at": NOW.isoformat(), "actions": [],
+               "areas": {"orca": same, "gstack": unknown, "models": changed}}
+        text = vu.summary(doc, "state.json")
+        self.assertIn("- gstack 업스트림: 확인 불가(gh 없음)", text)
+        self.assertIn("- Orca: 그대로", text)
+        self.assertIn("- 모델·카탈로그: 바뀜(x)", text)
+        self.assertEqual(vu.exit_code(doc), 2)
+        doc["areas"].pop("gstack")
+        self.assertEqual(vu.exit_code(doc), 1)
+        doc["actions"] = [{"id": "orca-skills-sync", "result": {"ok": False}}]
+        self.assertEqual(vu.exit_code(doc), 3)
+
+    def test_linked_worktree_is_refused_before_any_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")
+            state = Path(tmp) / "state.json"
+            with open(os.devnull, "w") as sink:
+                saved, sys.stderr = sys.stderr, sink
+                try:
+                    with self.assertRaises(SystemExit) as caught:
+                        vu.main(["check", "--repo", tmp, "--state", str(state)])
+                finally:
+                    sys.stderr = saved
+            self.assertEqual(caught.exception.code, 2)
+            self.assertFalse(state.exists())
+
+    def test_broken_area_is_unknown(self):
+        original = vu.CHECKS["orca"]
+        vu.CHECKS["orca"] = lambda ctx: 1 / 0
+        try:
+            areas = vu.run_checks(context(FakeRunner(), "."), {"orca"})
+        finally:
+            vu.CHECKS["orca"] = original
+        self.assertEqual(areas["orca"]["status"], "unknown")
+
+
+if __name__ == "__main__":
+    unittest.main()
