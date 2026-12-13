@@ -196,6 +196,9 @@ class StackTests(unittest.TestCase):
         area, _ = self.run_stack(report)
         self.assertEqual(area["status"], "changed")
         self.assertTrue(any(c.startswith("agy 스킬 설정: ") for c in area["changes"]), area["changes"])
+        report["agy"] = {"present": True, "absent": [], "other": [], "outside": ["vibe-bot"], "pending": False}
+        area, _ = self.run_stack(report)
+        self.assertTrue(any("include_only 밖" in c for c in area["changes"]), area["changes"])
 
     def test_blocked_and_garbage_are_unknown(self):
         blocked, _ = self.run_stack({"status": "blocked", "error": "LOCKED"})

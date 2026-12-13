@@ -553,7 +553,7 @@ function Get-SkAgyState([string] $UserHome, [string[]] $Names = $script:AgyLinke
     $dir = Join-Path $root 'skills'
     $claude = Join-Path $UserHome '.claude\skills'
     $result = [ordered]@{ dir = $dir; present = (Test-Path -LiteralPath $root -PathType Container); ok = @(); absent = @(); other = @()
-        skipped = @(); config = [ordered]@{ file = (Join-Path $UserHome '.gemini\config\skills.json'); state = 'skip'; add_exclude = @() }
+        skipped = @(); outside = @(); config = [ordered]@{ file = (Join-Path $UserHome '.gemini\config\skills.json'); state = 'skip'; add_exclude = @() }
         pending = $false; actions = @() }
     if (-not $result.present) { return $result }
     $plan = Get-SkAgyConfigPlan $result.config.file $claude $Names
@@ -562,6 +562,11 @@ function Get-SkAgyState([string] $UserHome, [string[]] $Names = $script:AgyLinke
         $item = Get-Item -LiteralPath (Join-Path $dir $name) -Force -ErrorAction SilentlyContinue
         $expected = Join-Path $claude $name
         if (-not $item) { if ($wanted -contains $name) { $result.absent += $name } else { $result.skipped += $name } }
+        elseif ($wanted -notcontains $name) {
+            # An include_only entry leaves this name out, yet agy reads it here. Reported, never deleted:
+            # whoever made the link owns it.
+            $result.outside += $name
+        }
         elseif ($item.LinkType -eq 'SymbolicLink' -and [string]::Equals([string] ($item.Target -join ''), $expected, [StringComparison]::OrdinalIgnoreCase)) { $result.ok += $name }
         else { $result.other += $name }
     }
@@ -618,27 +623,41 @@ function Sync-SkAgy {
         if ($depthWarning) {
             throw "AGY_CONFIG_UNSUPPORTED: $($plan.file) is too deeply nested to rewrite without loss; add the ~/.claude/skills entry by hand"
         }
-        # Refuse a file that changed since it was read: the user's newer edit must not be lost.
-        $now = if (Test-Path -LiteralPath $plan.file -PathType Leaf) { [IO.File]::ReadAllBytes($plan.file) } else { $null }
-        $same = if ($null -eq $plan.bytes) { $null -eq $now } else { $null -ne $now -and [Convert]::ToBase64String($plan.bytes) -ceq [Convert]::ToBase64String($now) }
-        if (-not $same) { throw "AGY_CONFIG_CHANGED: $($plan.file) changed while the installer ran; rerun" }
+        $bytes = [Text.UTF8Encoding]::new($false).GetBytes($json)
         $folder = Split-Path -Parent $plan.file
-        if ($null -ne $plan.bytes) {
-            if (-not (Test-Path -LiteralPath $ArchiveDir -PathType Container)) { $null = New-Item -ItemType Directory -Path $ArchiveDir }
-            $backup = Get-SkFreePath (Join-Path $ArchiveDir 'gemini-skills.json.before')
-            [IO.File]::WriteAllBytes($backup, [byte[]] $plan.bytes)
-        } elseif (-not (Test-Path -LiteralPath $folder -PathType Container)) {
+        if ($null -eq $plan.bytes -and -not (Test-Path -LiteralPath $folder -PathType Container)) {
             $null = New-Item -ItemType Directory -Force -Path $folder
         }
-        # Write beside the file, then replace it in one step.
-        $temp = Get-SkFreePath (Join-Path $folder ('.skills.json.simonk-' + [Guid]::NewGuid().ToString('N')))
-        [IO.File]::WriteAllText($temp, $json, [Text.UTF8Encoding]::new($false))
-        try { [IO.File]::Move($temp, $plan.file, $true) }
-        catch { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue; throw }
+        # One exclusive handle for the re-check and the write, so no edit can land in between. Writing in
+        # place keeps a symlinked or hard-linked skills.json linked and keeps its ACL. CreateNew refuses a
+        # file that appeared since it was read.
+        $mode = if ($null -eq $plan.bytes) { [IO.FileMode]::CreateNew } else { [IO.FileMode]::Open }
+        try { $stream = [IO.File]::Open($plan.file, $mode, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None) }
+        catch [IO.IOException] { throw "AGY_CONFIG_CHANGED: $($plan.file) appeared or is in use; rerun" }
+        try {
+            $buffer = [IO.MemoryStream]::new()
+            $stream.CopyTo($buffer)
+            $now = $buffer.ToArray()
+            $before = if ($null -eq $plan.bytes) { '' } else { [Convert]::ToBase64String([byte[]] $plan.bytes) }
+            if ([Convert]::ToBase64String($now) -cne $before) {
+                throw "AGY_CONFIG_CHANGED: $($plan.file) changed while the installer ran; rerun"
+            }
+            if ($null -ne $plan.bytes) {
+                if (-not (Test-Path -LiteralPath $ArchiveDir -PathType Container)) { $null = New-Item -ItemType Directory -Path $ArchiveDir }
+                $backup = Get-SkFreePath (Join-Path $ArchiveDir 'gemini-skills.json.before')
+                [IO.File]::WriteAllBytes($backup, $now)
+            }
+            $stream.Position = 0
+            $stream.SetLength(0)
+            $stream.Write($bytes, 0, $bytes.Length)
+            $stream.Flush($true)
+        } finally { $stream.Dispose() }
         $applied.Add("skills.json $($plan.state)")
     }
-    # 2. The missing symlinks, only for names the (possibly include_only) entry allows.
-    $wanted = Get-SkAgyWanted $plan $Names
+    # 2. The missing symlinks, only for names the entry allows as it reads now.
+    $fresh = Get-SkAgyConfigPlan $state.config.file $claude $Names
+    if ($fresh.state -eq 'invalid') { throw "AGY_CONFIG_CHANGED: $($fresh.file) became unreadable ($($fresh.reason)); rerun" }
+    $wanted = Get-SkAgyWanted $fresh $Names
     $absent = @($wanted | Where-Object { -not (Test-SkLexists (Join-Path $state.dir $_)) })
     if ($absent.Count -and -not (Test-Path -LiteralPath $state.dir -PathType Container)) {
         $null = New-Item -ItemType Directory -Path $state.dir

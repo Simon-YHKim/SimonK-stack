@@ -591,6 +591,59 @@ class WindowsUpdateLocalTests(unittest.TestCase):
         self.assertEqual(json.loads(self.agy_config().read_text(encoding="utf-8")), {"entries": []})
         self.assertFalse(self.agy_link("vibe").exists())
 
+    def test_agy_links_outside_a_later_include_only_are_reported_not_removed(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.assertEqual(self.update("-Apply")[0], 0)
+        narrowed = json.dumps({"entries": [{"path": str(self.home / ".claude" / "skills"), "include_only": ["vibe"]}]})
+        self.agy_config().write_text(narrowed, encoding="utf-8")
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["agy"]["ok"], data["agy"]["outside"], data["agy"]["pending"]), (0, ["vibe"], AGY[1:], False), data)
+        self.assertTrue(all(self.agy_link(name).is_symlink() for name in AGY))
+        self.assertEqual(self.agy_config().read_text(encoding="utf-8"), narrowed)
+
+    def test_agy_symlinked_config_is_updated_through_the_link(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        real = self.root / "dotfiles" / "skills.json"
+        real.parent.mkdir()
+        real.write_text(json.dumps({"entries": []}), encoding="utf-8")
+        os.symlink(real, self.agy_config())
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["agy"]["pending"]), (0, False), data)
+        self.assertTrue(self.agy_config().is_symlink())
+        self.assertEqual(json.loads(real.read_text(encoding="utf-8")),
+                         {"entries": [{"path": str(self.home / ".claude" / "skills"), "exclude": AGY}]})
+
+    def test_agy_rewrite_shorter_than_the_original_leaves_no_tail(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        self.agy_config().write_text(json.dumps({"entries": []}, indent=60) + " " * 4000, encoding="utf-8")
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["agy"]["pending"]), (0, False), data)
+        text = self.agy_config().read_text(encoding="utf-8")
+        self.assertLess(len(text), 1000)
+        self.assertEqual(json.loads(text)["entries"][0]["exclude"], AGY)
+
+    def test_agy_links_follow_an_include_only_narrowed_just_before_linking(self):
+        # The second config read (the plan) narrows the list, as if the user saved it right then.
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        claude = str(self.home / ".claude" / "skills")
+        self.agy_config().write_text(json.dumps({"entries": [{"path": claude, "include_only": ["vibe", "vibe-bot"]}]}),
+                                     encoding="utf-8")
+        narrowed = json.dumps({"entries": [{"path": claude, "include_only": ["vibe"]}]}).replace("'", "''")
+        module = str(SCRIPTS / "SimonKLocalInstall.psm1").replace("'", "''")
+        script = (f"$m = Import-Module '{module}' -Force -PassThru; "
+                  "& $m { $script:orig = ${function:Get-SkAgyConfigPlan}; $script:calls = 0; "
+                  "Set-Item function:script:Get-SkAgyConfigPlan { $p = & $script:orig @args; $script:calls++; "
+                  f"if ($script:calls -eq 2) {{ [IO.File]::WriteAllText($args[0], '{narrowed}') }}; $p }} }}; "
+                  f"try {{ Sync-SkAgy -UserHome '{self.home}' -ArchiveDir '{self.root / 'arch'}' -Apply | Out-Null; 'NO-ERROR' }} "
+                  "catch { $_.Exception.Message }")
+        out = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", timeout=120).stdout.strip()
+        self.assertEqual(out, "NO-ERROR")
+        self.assertEqual(sorted(p.name for p in self.agy_link("vibe").parent.iterdir()), ["vibe"])
+
     def test_agy_waits_when_the_current_install_fails_verification(self):
         (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
         self.config.write_bytes(self.config.read_bytes().replace(OLD.encode(), NEW.encode()))

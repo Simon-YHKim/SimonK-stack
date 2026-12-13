@@ -491,6 +491,8 @@ def check_simonk_stack(ctx):
     agy = report.get("agy") or {}
     if agy.get("absent") or agy.get("other"):
         area["changes"].append("agy 스킬 링크 이상: " + clip(list(agy.get("absent") or []) + list(agy.get("other") or [])))
+    if agy.get("outside"):
+        area["changes"].append("agy 링크가 include_only 밖(그대로 둠): " + clip(list(agy["outside"])))
     if agy.get("pending") and not agy.get("absent"):
         area["changes"].append("agy 스킬 설정: " + clip(list(agy.get("actions") or [])))
     if status == "preview":
