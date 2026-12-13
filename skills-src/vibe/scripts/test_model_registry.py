@@ -637,6 +637,8 @@ class ModelRegistryTests(unittest.TestCase):
         # Every Gemini row has an agy lane that takes the task at the ranked effort, and every lane serves a row:
         # the lanes follow the table (D-150), so a lane nobody ranks is dead weight in every snapshot.
         import agy_lanes
+        self.assertFalse([(task, row["model"]) for task, rows in profiles.items() for row in rows
+                          if row.get("model", "").startswith("gemini-") and not row.get("efforts")])
         seats = {(row["model"] + "-" + effort, task) for task, rows in profiles.items() for row in rows
                  if row.get("model", "").startswith("gemini-") for effort in row["efforts"]}
         lanes = {(slug, task) for slug, tasks in agy_lanes.ADVISORY_MODELS.items() for task in tasks}

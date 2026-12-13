@@ -500,7 +500,8 @@ def ranked_subagent_variants(candidates, step, fit_policy, now):
     """
     entries = task_ranking(fit_policy, step.get("task_type"), now)[0] if isinstance(fit_policy, dict) else None
     out = list(candidates)
-    seen = {c.get("id") for c in candidates if isinstance(c, dict)}  # A runtime that already carries a copy keeps one.
+    # A runtime that already carries a copy keeps one.
+    seen = {c["id"] for c in candidates if isinstance(c, dict) and isinstance(c.get("id"), str)}
     for c in candidates:
         if not isinstance(c, dict) or c.get("transport") != "host-subagent" or not isinstance(c.get("id"), str):
             continue

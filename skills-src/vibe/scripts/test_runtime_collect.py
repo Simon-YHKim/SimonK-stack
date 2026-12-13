@@ -987,6 +987,8 @@ class ClaudeHostTests(unittest.TestCase):
             twice = orchestrate.ranked_subagent_variants(once, {"task_type": "BULK_LIGHT"}, policy, NOW)
             self.assertEqual([c["id"] for c in twice], [c["id"] for c in once])
             self.assertEqual(len({c["id"] for c in once}), len(once))
+            odd = [{"id": ["not", "hashable"], "transport": "host-subagent"}, *subs]
+            self.assertEqual(orchestrate.ranked_subagent_variants(odd, {"task_type": "BULK_LIGHT"}, policy, NOW)[0], odd[0])
             # Without a table the runtime is offered unchanged.
             self.assertEqual(orchestrate.ranked_subagent_variants([host, *subs], {"task_type": "BULK_LIGHT"}, None, NOW),
                              [host, *subs])
