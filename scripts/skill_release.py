@@ -171,19 +171,18 @@ def read_file(path, limit=MAX_FILE):
         size = ctypes.c_longlong()
         if not _KERNEL.GetFileSizeEx(handle, ctypes.byref(size)):
             raise ctypes.WinError(ctypes.get_last_error())
-        # Size the buffer to the pinned file, never past limit + 1: allocating,
-        # zeroing and copying a full MAX_FILE buffer cost ~4 ms per small file.
-        capacity = min(max(size.value, 0), limit) + 1
-        buffer = ctypes.create_string_buffer(capacity)
+        if not 0 <= size.value <= limit:
+            raise ValueError("Package member exceeds byte limit")
+        # Size the buffer to the pinned file (a full MAX_FILE buffer cost ~4 ms per
+        # small file). The spare byte exposes growth; any count other than the
+        # measured size means the file changed and is never returned truncated.
+        buffer = ctypes.create_string_buffer(size.value + 1)
         count = wintypes.DWORD()
-        if not _KERNEL.ReadFile(handle, buffer, capacity, ctypes.byref(count), None):
+        if not _KERNEL.ReadFile(handle, buffer, size.value + 1, ctypes.byref(count), None):
             raise ctypes.WinError(ctypes.get_last_error())
-        if count.value == capacity and capacity <= limit:
+        if count.value != size.value:
             raise ValueError("Package member changed while it was read")
-        data = ctypes.string_at(buffer, count.value)
-    if len(data) > limit:
-        raise ValueError("Package member exceeds byte limit")
-    return data
+        return ctypes.string_at(buffer, count.value)
 
 
 def finite_float(value):

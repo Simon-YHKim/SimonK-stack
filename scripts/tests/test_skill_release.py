@@ -466,15 +466,20 @@ class SkillReleaseTests(unittest.TestCase):
             self.assertEqual(self.m.read_file(path), b"x" * size)
         path.write_bytes(b"y" * 10)
         self.assertEqual(self.m.read_file(path, 10), b"y" * 10)
-        with self.assertRaisesRegex(ValueError, "exceeds byte limit"):
+        # An oversized member is refused from its measured size, before any buffer.
+        with patch.object(self.m.ctypes, "create_string_buffer", side_effect=AssertionError("allocated")), \
+                self.assertRaisesRegex(ValueError, "exceeds byte limit"):
             self.m.read_file(path, 9)
 
-        def stale_size(handle, size):  # the handle reports fewer bytes than it then yields
-            size._obj.value = 4
-            return 1
-        with patch.object(self.m._KERNEL, "GetFileSizeEx", stale_size), \
-                self.assertRaisesRegex(ValueError, "changed while it was read"):
-            self.m.read_file(path)
+        # The pinned handle blocks real writers, so simulate a size taken before the
+        # file grew (4 < 10 bytes read) or shrank (12 > 10): neither may return data.
+        for measured in (4, 12):
+            def drifted(handle, size, measured=measured):
+                size._obj.value = measured
+                return 1
+            with self.subTest(measured=measured), patch.object(self.m._KERNEL, "GetFileSizeEx", drifted), \
+                    self.assertRaisesRegex(ValueError, "changed while it was read"):
+                self.m.read_file(path)
 
     def test_manifest_path_tamper_rejected_even_with_new_caller_digest(self):
         self.build()

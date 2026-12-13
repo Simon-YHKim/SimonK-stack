@@ -372,7 +372,7 @@ class PluginBundleTests(unittest.TestCase):
         self.assertEqual(set(self.m.DESCRIPTION_NOTICES), {"SimonKCore", "SimonKStack"})
 
     def test_content_identity_ignores_the_version_but_not_pins(self):
-        a = self.candidate("release", self.base / "a")  # a real 2.7.0 build, cached per class
+        a = self.build_release("2.7.0", self.base / "a")
         b = self.build_release("2.8.0", self.base / "b")
         self.assertEqual(a["content_digest"], b["content_digest"])
         self.assertNotEqual(a["bundle_digest"], b["bundle_digest"])

@@ -24,6 +24,25 @@ function Assert-PlainPath([string] $Path) {
         $cursor = $parent
     }
 }
+function Get-GitText([string] $Git, [string[]] $Arguments) {
+    # Decode git's UTF-8 output directly. A native call decodes it with the console
+    # code page (e.g. 949), which corrupts a non-ASCII path. $null on failure.
+    $info = [Diagnostics.ProcessStartInfo]::new($Git)
+    foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
+    $info.UseShellExecute = $false
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.StandardOutputEncoding = [Text.UTF8Encoding]::new($false)
+    $process = [Diagnostics.Process]::Start($info)
+    try {
+        $errors = $process.StandardError.ReadToEndAsync()
+        $text = $process.StandardOutput.ReadToEnd()
+        $process.WaitForExit()
+        $null = $errors.GetAwaiter().GetResult()
+        if ($process.ExitCode -ne 0) { return $null }
+        return $text.TrimEnd("`r", "`n")
+    } finally { $process.Dispose() }
+}
 function Hash-Bytes([byte[]] $Bytes) {
     $algorithm = [Security.Cryptography.SHA256]::Create()
     try { return [BitConverter]::ToString($algorithm.ComputeHash($Bytes)).Replace('-', '') }
@@ -63,10 +82,9 @@ try {
     }
     Assert-PlainPath (Join-Path $repo '.git')
     $git = Get-Command git -CommandType Application | Select-Object -First 1
-    # --show-cdup is empty only at the work-tree top. Its output is ASCII ('../'
-    # or empty), so a non-ASCII path is not lost to a non-UTF-8 console code page.
-    $cdup = & $git.Source -C $repo rev-parse --show-cdup 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not [string]::IsNullOrEmpty($cdup)) { throw 'REPO_ROOT_REQUIRED' }
+    # Fails for a bare repository; must name exactly this directory.
+    $top = Get-GitText $git.Source @('-C', $repo, 'rev-parse', '--show-toplevel')
+    if ($null -eq $top -or [IO.Path]::GetFullPath($top) -ne $repo) { throw 'REPO_ROOT_REQUIRED' }
     $sourceRoot = Split-Path -Parent $PSScriptRoot
     # This proves selected entry/planner parity, not whole-package integrity.
     foreach ($relative in @('scripts/simonk.ps1', 'skills-src/vibe/scripts/orchestrate.py',

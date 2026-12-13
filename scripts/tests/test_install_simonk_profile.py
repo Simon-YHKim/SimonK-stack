@@ -219,6 +219,13 @@ class ProfileInstallerTests(unittest.TestCase):
         self.assertEqual(rc, 2, result)
         self.assertFalse(self.profile.exists())
 
+    def test_bare_repository_is_never_persisted(self):
+        self.git("config", "core.bare", "true")
+        rc, result = self.run_installer(apply=True)
+        self.assertEqual(rc, 2, result)
+        self.assertEqual((result["error"], result["stage"]), ("PROFILE_INSTALL_BLOCKED", "target"))
+        self.assertFalse(self.profile.exists())
+
     def test_invalid_encoding_is_not_rewritten(self):
         original = b"# profile\n\xff\xfe\xfa"
         self.write_profile(original)

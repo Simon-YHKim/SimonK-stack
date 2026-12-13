@@ -320,7 +320,7 @@ python3 -B -m unittest discover -s scripts/tests -p 'test_*.py'
 (cd skills-src/vibe/scripts && python3 -B -m unittest discover -s . -p 'test_*.py' -q)
 ```
 
-`scripts/run_tests.py`는 `scripts/tests`, `skills-src/*/scripts`, `tests`의 `test_*.py`를 모두 돌리고 파일별 시간과 결과를 느린 순으로 보여 줍니다. 하나라도 실패하거나 시간 제한(`--timeout`, 기본 600초)을 넘으면 0이 아닌 코드로 끝나고 실패한 파일의 출력 끝부분을 보여 줍니다. 병렬 수는 `--jobs N`으로 바꿉니다.
+`scripts/run_tests.py`는 `scripts/tests`, `skills-src/*/scripts`, `tests`의 `test_*.py`를 모두 돌리고 파일별 시간과 결과를 느린 순으로 보여 줍니다. 하나라도 실패하거나, 테스트를 하나도 돌리지 않았거나, 시간 제한(`--timeout`, 기본 600초)을 넘으면 0이 아닌 코드로 끝나고 실패한 파일의 출력 끝부분을 보여 줍니다. 병렬 수는 `--jobs N`으로 바꿉니다. 파일 경로를 주면 그 파일만 돌리고, 없는 파일이면 바로 실패합니다.
 
 ### 릴리스가 사용자에게 가는 길
 
