@@ -1,7 +1,8 @@
 # One command from GitHub main to an installed, verified SimonK-stack user home on Windows.
 # Default: preview. It writes nothing except `git fetch` refreshing remote-tracking refs.
 # -Apply: build (or reuse) the candidate for main, swap the eight /vibe junctions and the
-# Codex config line, replace physical skill copies whose bytes differ from main, verify
+# Codex config line, replace physical skill copies (and their Claude subagent / Codex edition
+# companions) whose bytes differ from main, verify
 # (selftests, config, versions) and roll everything back if verification fails.
 # Prints one JSON report. Exit 0 = preview/current/installed, 2 = blocked or rolled back,
 # 3 = rollback incomplete (inspect the archive paths in the report).
@@ -15,7 +16,7 @@ param(
     [string] $CodexHome,
     [string] $PluginPins,
     [string] $Tag,
-    [string[]] $PhysicalSkills = @('ai-debate', 'careful', 'freeze', 'guard', 'unfreeze'),
+    [string[]] $PhysicalSkills = @('ai-debate', 'careful', 'freeze', 'guard', 'unfreeze', 'humanize-korean'),
     [double] $MinFreeMemoryGB = 3,
     [switch] $NoFetch,
     [switch] $Selftest,
@@ -53,6 +54,12 @@ function Get-UpdateVerification([string] $Repo, [string] $Commit, [string] $User
         $c = Compare-SkSkillTree $Repo $Commit $name (Join-Path $UserHomeDir ".claude\skills\$name")
         $v.physical[$name] = "$($c.state) $(Get-SkFileSkillVersion $c.path)".Trim()
         if ($c.state -notin @('same', 'not-in-main', 'no-install')) { $problems.Add("physical $name is $($c.state)") }
+        # Companions: Claude subagents and the Codex edition shipped inside the skill folder.
+        foreach ($spec in @(Get-SkCompanionSpecs $Repo $Commit $name $UserHomeDir)) {
+            $cc = Compare-SkCompanion $spec
+            $v.physical[$spec.name] = $cc.state
+            if ($cc.state -ne 'same') { $problems.Add("companion $($spec.name) is $($cc.state)") }
+        }
     }
     if ($RunSelftest) {
         $vibeTest = Invoke-SkSelftest (Join-Path $UserHomeDir '.claude\skills\vibe\scripts\selftest.py')
@@ -136,9 +143,10 @@ try {
 
     $archiveTag = (Get-SkKstNow).ToString('yyMMdd-HHmm') + '-' + $sha.Substring(0, 7)
     $physPlan = Invoke-SkPhysicalSync -RepoRoot $repo -Commit $sha -Skills $physical -UserHome $userHomeDir -ArchiveTag $archiveTag
-    $physChanges = @($physPlan.skills | Where-Object { $_.action -ne 'none' })
+    $physChanges = @($physPlan.skills | Where-Object { $_.pending })
     $report.physical = @($physPlan.skills | ForEach-Object {
-        [ordered]@{ skill = $_.skill; state = $_.state; action = $_.action; installed = $_.version_installed; main = $_.version_main } })
+        [ordered]@{ skill = $_.skill; state = $_.state; action = $_.action; installed = $_.version_installed; main = $_.version_main
+            companions = @($_.companions | ForEach-Object { [ordered]@{ name = $_.name; path = $_.path; state = $_.state; action = $_.action } }) } })
     $report.run_guard = Test-SkVibeRunGuard $userHomeDir
     $report.agy = Get-SkAgyLinks $userHomeDir
 
@@ -188,7 +196,12 @@ try {
                 $would.Add("switch $($linked.Count) junctions and the Codex /vibe line from $($installed.tag) to $($candidate.tag)")
                 if ($report.run_guard.blocked) { $would.Add("BLOCKED now: VIBE_RUN_OPEN ($($report.run_guard.reason))") }
             }
-            foreach ($p in $physChanges) { $would.Add("replace physical $($p.skill) ($($p.state): $($p.version_installed) -> $($p.version_main))") }
+            foreach ($p in $physChanges) {
+                if ($p.action -ne 'none') { $would.Add("replace physical $($p.skill) ($($p.state): $($p.version_installed) -> $($p.version_main))") }
+                foreach ($c in @($p.companions | Where-Object { $_.action -ne 'none' })) {
+                    $would.Add("$($c.action) companion $($c.name) at $($c.path) ($($c.state))")
+                }
+            }
             $would.Add('verify: vibe + vibe-bot selftests, Codex config line, versions; roll back on failure')
             $report.status = 'preview'
             $report.would = @($would)
@@ -226,7 +239,8 @@ try {
                 $stage = 'physical'
                 $physApplied = Invoke-SkPhysicalSync -RepoRoot $repo -Commit $sha -Skills @($physChanges | ForEach-Object { $_.skill }) `
                     -UserHome $userHomeDir -ArchiveTag $archiveTag -Apply
-                $report.physical_archives = @($physApplied.skills | ForEach-Object { $_.archive } | Where-Object { $_ })
+                $report.physical_archives = @(@($physApplied.skills | ForEach-Object { $_.archive }) +
+                    @($physApplied.skills | ForEach-Object { $_.companions } | ForEach-Object { $_.archive }) | Where-Object { $_ })
             }
             $stage = 'verify'
             $report.verify = Get-UpdateVerification $repo $sha $userHomeDir $codexDir $physical $true

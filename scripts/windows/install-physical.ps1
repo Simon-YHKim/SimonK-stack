@@ -3,10 +3,12 @@
 # Default: preview (no writes except `git fetch`). -Apply stages the git blobs, verifies
 # their ids, moves the current folder to ~/.claude/flat-link-archive/<name>-<ArchiveTag>
 # (never deletes) and rolls back every replaced skill if any step fails.
+# Companions in a skill folder are synced the same way: claude-agents/*.md to ~/.claude/agents/
+# and codex/SKILL.codex.md (+ shared files) as the Codex edition in ~/.agents/skills/<name>.
 # Use PowerShell 7: pwsh -NoProfile -NonInteractive -File scripts/windows/install-physical.ps1
 [CmdletBinding(PositionalBinding = $false)]
 param(
-    [string[]] $Skills = @('ai-debate', 'careful', 'freeze', 'guard', 'unfreeze'),
+    [string[]] $Skills = @('ai-debate', 'careful', 'freeze', 'guard', 'unfreeze', 'humanize-korean'),
     [string] $RepoRoot,
     [string] $Ref = 'origin/main',
     [string] $UserHome,
