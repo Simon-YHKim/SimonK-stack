@@ -1,13 +1,14 @@
 {
   "schema_version": 2,
-  "version": "2026-12-13-rank.2",
+  "version": "2026-12-13-rank.3",
   "status": "active",
-  "checked_at": "2026-12-13T14:03:49+09:00",
-  "valid_until": "2026-12-20T14:03:49+09:00",
+  "checked_at": "2026-12-13T15:38:33+09:00",
+  "valid_until": "2026-12-20T15:38:33+09:00",
   "notes": [
     "D-143(2026-12-13, Simon 지시 — /vibe 순위표 편집기 변경안): 이 표는 Simon 이 고른 순위다. /vibe 는 오케스트레이션 구조다. 호스트 세션이 작업을 단계로 나눠 계획하고, 각 단계를 이 표의 순위대로 벤더 실행기(Codex CLI·agy·Claude 호스트)에 보내고, 결과를 모아 검증한다.",
     "어떤 모델을 실제로 쓸지는 이 표가 정하지 않는다. 계획기가 실행할 때 읽은 실제 포함 사용량(D-74: 85% 이상이거나 한도 도달이면 제외)과 실측 능력으로 정하고, 건너뛴 순위와 그 이유를 계획의 selection.skipped 에 남긴다. 같은 순위 안에서는 덜 쓴 벤더를 먼저 고른다(D-141).",
-    "effort 가 없는 항목은 effort 를 가리지 않는다. 표의 basis 는 결정 번호(D-n) 또는 sources 키다. 이전 순위표의 근거와 경과는 허브 DECISIONS.md D-127~D-142 에 있다."
+    "effort 가 없는 항목은 effort 를 가리지 않는다. 표의 basis 는 결정 번호(D-n) 또는 sources 키다. 이전 순위표의 근거와 경과는 허브 DECISIONS.md D-127~D-142 에 있다.",
+    "rank.3(vibe 2.38.0): COMPUTER_USE 는 dots(ChatGPT 의 dots 가 자기 컴퓨터에서 끝낼 수 있는 공개 웹·연결된 앱 화면, Simon 이 붙여 넣는 인계 카드) → 로컬 Playwright headless → GPT-6.1 Terra xhigh(Codex Computer Use, 사람이 PC 앞에 있을 때 한 번) → 이 세션의 Opus 5.5 xhigh Computer Use 순서다. KOREAN_PROSE 는 Neon xhigh(agy) → GPT-6.3 Astra high(Codex CLI) → Sonnet 5.5 xhigh(이 세션의 하위 에이전트)이고, 표의 effort 가 상한이며 글이 짧으면 낮춘다(300자 이하 두 단계, 1500자 이하 한 단계)."
   ],
   "sources": {
     "oa_selection": "https://developers.openai.com/api/docs/guides/model-selection",
@@ -37,7 +38,9 @@
     "arena_text": "https://arena.ai/leaderboard/chat/text",
     "arena_creative": "https://arena.ai/leaderboard/text/creative-writing",
     "arena_vision": "https://arena.ai/leaderboard/chat/vision",
-    "arena_search": "https://arena.ai/leaderboard/chat/search"
+    "arena_search": "https://arena.ai/leaderboard/chat/search",
+    "openai_dots": "https://techcrunch.com/2026/12/02/openai-rolls-out-dots-agent-to-chatgpt-plus/",
+    "openai_terra": "https://openai.com/index/introducing-gpt-6-1-terra/"
   },
   "profiles": {
     "PLAN_ARCHITECTURE": [
@@ -105,7 +108,9 @@
       {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-143", "anthropic_opus"], "efforts": ["xhigh"]}
     ],
     "KOREAN_PROSE": [
-      {"tool": "gemini-4-neon-xhigh", "rank": 0, "basis": ["D-143", "google_neon", "antigravity_models"]}
+      {"tool": "gemini-4-neon-xhigh", "rank": 0, "basis": ["D-143", "google_neon", "antigravity_models"]},
+      {"model": "gpt-6.3-astra", "rank": 1, "basis": ["D-143", "openai_astra63"], "efforts": ["high"]},
+      {"model": "claude-sonnet-5-5", "rank": 2, "basis": ["D-143", "anthropic_sonnet"], "efforts": ["xhigh"]}
     ],
     "BULK_LIGHT": [
       {"model": "claude-sonnet-5-5", "rank": 0, "basis": ["D-143", "anthropic_sonnet"], "efforts": ["xhigh"]},
@@ -124,8 +129,10 @@
       {"model": "gpt-6.3-astra", "rank": 1, "basis": ["D-143", "openai_astra63"], "efforts": ["xhigh"]}
     ],
     "COMPUTER_USE": [
-      {"tool": "playwright", "rank": 0, "basis": ["D-143", "D-129"]},
-      {"tool": "computer-use", "rank": 1, "basis": ["D-143", "D-129"]}
+      {"tool": "dots", "rank": 0, "basis": ["D-143", "openai_dots"]},
+      {"tool": "playwright", "rank": 1, "basis": ["D-143", "D-129"]},
+      {"tool": "codex-computer-use", "rank": 2, "basis": ["D-143", "openai_terra"]},
+      {"tool": "computer-use", "rank": 3, "basis": ["D-143", "D-129", "anthropic_opus"]}
     ],
     "IMAGE_GENERATION": [
       {"tool": "codex-image", "rank": 0, "basis": ["D-121"]},

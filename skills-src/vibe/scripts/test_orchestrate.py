@@ -1173,6 +1173,295 @@ class OrchestrationTests(unittest.TestCase):
             for rank, tool in enumerate(("bot", "playwright", "claude-in-chrome", "computer-use"))]}
         return policy
 
+    def d143_screen_ranking(self):
+        """D-143 (Simon 2026-12-13): dots, Playwright, Terra through Codex Computer Use, Opus Computer Use."""
+        policy = self.task_fit_fixture(task_type="COMPUTER_USE")
+        policy["profiles"] = {"COMPUTER_USE": [
+            {"tool": tool, "rank": rank, "basis": ["D-143"]}
+            for rank, tool in enumerate(("dots", "playwright", "codex-computer-use", "computer-use"))]}
+        return policy
+
+    def dots_tool(self, **changes):
+        item = {"id": "chatgpt:dots", "transport": "dots", "tool_ref": "dots", "surface": "chatgpt",
+                "available": True, "observed_at": NOW, "evidence": ["fixture owner-run card"],
+                "host_ref": "fixture-host", "host_surface": "claude", "interactive": True}
+        item.update(changes)
+        return item
+
+    def terra_tool(self, **changes):
+        evidence = ["fixture codex app-server usage"]
+        item = {"id": "codex:computer-use:gpt-6.1-terra", "transport": "codex-computer-use",
+                "tool_ref": "codex-computer-use", "surface": "codex", "host_surface": "codex",
+                "model": "gpt-6.1-terra", "effort": "xhigh", "model_listed": True, "available": True,
+                "observed_at": NOW, "evidence": evidence, "host_ref": "fixture-host", "interactive": True,
+                "reachability": dict.fromkeys(("feature", "plugin", "node_repl", "pipe", "node_runtime"), True),
+                "billing": {"mode": "subscription", "verified": True, "auth_method": "chatgpt",
+                            "account_ref": "fixture-codex", "api_fallback_disabled": True,
+                            "observed_at": NOW, "evidence": evidence},
+                "quota": {"used_pct": 20, "bucket": "codex", "observed_at": NOW, "account_ref": "fixture-codex",
+                          "surface": "codex", "transport": "codex-computer-use", "evidence": evidence}}
+        item.update(changes)
+        return item
+
+    def opus_seat(self, effort="xhigh", **changes):
+        """The Claude session itself on Opus 5.5: D-143 rank 3 runs Computer Use on it."""
+        c = candidate("host-opus", surface="claude", model="claude-opus-5-5", effective_effort=effort,
+                      host_ref="fixture-host", quality_tier=3,
+                      effort_by_demand=dict.fromkeys(("routine", "reasoning", "critical"), effort))
+        c.update(changes)
+        return c
+
+    def screen(self, **changes):
+        s = self.gui(task_type="COMPUTER_USE", skills=[])
+        s.pop("demand")  # COMPUTER_USE sets its own demand floor.
+        s.update(changes)
+        return s
+
+    def test_d143_screen_order_is_dots_playwright_terra_then_opus(self):
+        ranking = self.d143_screen_ranking()
+        public = "https://play.google.com/console"
+        tools = [self.dots_tool(), self.gui_tool(), self.terra_tool(), self.gui_tool("computer-use")]
+        p = self.plan([self.screen(target=public)], [self.opus_seat()], gui_tools=tools, host_ref="fixture-host",
+                      task_fit_policy=ranking)
+        node = p["steps"][0]
+        self.assertEqual(p["status"], "ready", node["errors"])
+        self.assertEqual((node["route"]["transport"], node["selection"]["rank"]), ("dots", 0))
+        # Rank 0 is Simon's own run: a card, nothing sent from here, and the step waits on Simon.
+        handoff = node["handoff"]
+        self.assertEqual((handoff["kind"], handoff["executed_by"], handoff["status_on_dispatch"]),
+                         ("dots-card", "simon", "waiting_external"))
+        card = handoff["card"]
+        self.assertEqual(set(card), {"purpose", "screen", "action", "copy_text", "success_signal", "if_failed"})
+        self.assertIn("미확인", card["screen"])
+        self.assertIn(public, card["copy_text"])
+        self.assertEqual((node["route"]["reserved_upper_usd"], node["route"]["billing"]["mode"]), (0.0, "owner-run"))
+        import run_state
+        run_state.validate_plan(p, NOW)
+        # A local screen is not dots' to open: Playwright headless is next.
+        p = self.plan([self.screen(target="http://localhost:8081")], [self.opus_seat()], gui_tools=tools,
+                      host_ref="fixture-host", task_fit_policy=ranking)
+        node = p["steps"][0]
+        self.assertEqual((node["route"]["transport"], node["selection"]["rank"]), ("playwright", 1))
+        self.assertEqual(node["selection"]["skipped"], [{"rank": 0, "tool": "dots", "reasons": ["GUI_DOTS_SCOPE_LOCAL"]}])
+        # Playwright down: GPT-6.1 Terra at xhigh through Codex Computer Use, attended, one run.
+        down = [tools[0], self.gui_tool(available=False), tools[2], tools[3]]
+        p = self.plan([self.screen(target="Example Console")], [self.opus_seat()], gui_tools=down,
+                      host_ref="fixture-host", task_fit_policy=ranking)
+        node = p["steps"][0]
+        self.assertEqual(p["status"], "ready", node["errors"])
+        self.assertEqual((node["route"]["transport"], node["route"]["model"], node["route"]["requested_effort"],
+                          node["selection"]["rank"]), ("codex-computer-use", "gpt-6.1-terra", "xhigh", 2))
+        argv = node["handoff"]["argv"]
+        self.assertEqual(argv[argv.index("-m") + 1], "gpt-6.1-terra")
+        self.assertIn('model_reasoning_effort="xhigh"', argv)
+        self.assertEqual(argv[argv.index("--enable") + 1], "computer_use")
+        self.assertNotIn("--ignore-user-config", argv)  # The Codex app registers Computer Use in the user config.
+        self.assertTrue(node["handoff"]["attended"] and node["handoff"]["one_send"])
+        self.assertFalse(node["handoff"]["verified_end_to_end"])
+        run_state.validate_plan(p, NOW)
+        # Terra over the usage ceiling: this session's Computer Use on Opus 5.5 xhigh.
+        busy = self.terra_tool(quota=dict(self.terra_tool()["quota"], used_pct=85))
+        p = self.plan([self.screen(target="Example Console")], [self.opus_seat()],
+                      gui_tools=[tools[0], down[1], busy, tools[3]], host_ref="fixture-host", task_fit_policy=ranking)
+        node = p["steps"][0]
+        self.assertEqual(p["status"], "ready", node["errors"])
+        self.assertEqual((node["route"]["transport"], node["route"]["model"], node["route"]["requested_effort"],
+                          node["selection"]["rank"]), ("computer-use", "claude-opus-5-5", "xhigh", 3))
+        self.assertIn("second monitor", " ".join(node["handoff"]["rules"]))
+        skipped = {item["tool"]: item["reasons"] for item in node["selection"]["skipped"]}
+        self.assertEqual(skipped["codex-computer-use"], ["GUI_CODEX_QUOTA_UNVERIFIED"])
+        self.assertIn("GUI_DOTS_SCOPE_LOCAL", skipped["dots"])
+
+    def test_d143_dots_needs_simon_a_public_screen_and_another_vendor(self):
+        public = self.screen(target="https://example.com/admin")
+        runtime = {"host_ref": "fixture-host"}
+        self.assertEqual(self.m.assess_gui_tool(self.dots_tool(), public, runtime, NOW), [])
+        cases = {"GUI_DOTS_NEEDS_SIMON": (self.dots_tool(interactive=False), public),
+                 "GUI_DOTS_SCOPE_LOCAL": (self.dots_tool(), self.screen(target="https://192.168.0.10/")),
+                 "GUI_TOOL_HOST_MISMATCH": (self.dots_tool(host_ref="other"), public),
+                 "GUI_TOOL_STALE": (self.dots_tool(evidence=[]), public),
+                 "GUI_TOOL_UNSUPPORTED": (self.dots_tool(surface="codex"), public),
+                 "SURFACE_MISMATCH": (self.dots_tool(), self.screen(target="https://example.com", surface="codex"))}
+        for reason, (tool, s) in cases.items():
+            with self.subTest(reason=reason):
+                self.assertIn(reason, self.m.assess_gui_tool(tool, s, runtime, NOW))
+        self.assertIn("SAME_VENDOR_REVIEW", self.m.assess_gui_tool(self.dots_tool(), public, runtime, NOW, "openai"))
+        # A connected app is dots' screen even without a URL; an explicit local scope wins over a URL.
+        self.assertEqual(self.m.assess_gui_tool(self.dots_tool(), self.screen(screen_scope="connected-app"),
+                                                runtime, NOW), [])
+        self.assertIn("GUI_DOTS_SCOPE_LOCAL", self.m.assess_gui_tool(
+            self.dots_tool(), self.screen(target="https://example.com", screen_scope="local"), runtime, NOW))
+        for target, scope in (("https://play.google.com/console", "public-web"), ("http://localhost:3000", "local"),
+                              ("https://10.0.0.5/x", "local"), ("Example Console", "local"),
+                              ("https://intra.local/x", "local"), ("file:///C:/x", "local"),
+                              ("https://8.8.8.8/", "public-web")):
+            with self.subTest(target=target):
+                self.assertEqual(self.m.screen_scope({"target": target}), scope)
+        with self.assertRaises(ValueError):
+            self.plan([self.screen(screen_scope="cloud")], [self.opus_seat()], gui_tools=[self.dots_tool()],
+                      host_ref="fixture-host", task_fit_policy=self.d143_screen_ranking())
+        # Login and payment stay with Simon: the card asks before each one.
+        p = self.plan([self.screen(target="https://example.com", screen_actions=["read", "login", "submit"])],
+                      [self.opus_seat()], gui_tools=[self.dots_tool()], host_ref="fixture-host",
+                      task_fit_policy=self.d143_screen_ranking())
+        handoff = p["steps"][0]["handoff"]
+        self.assertEqual(handoff["confirm_each"], ["login", "submit"])
+        self.assertIn("login, submit", handoff["card"]["copy_text"])
+
+    def test_d143_terra_lane_needs_proof_it_is_reachable_and_measured_usage(self):
+        s = self.screen(target="Example Console")
+        runtime = {"host_ref": "fixture-host"}
+        self.assertEqual(self.m.assess_gui_tool(self.terra_tool(), s, runtime, NOW), [])
+        billing, quota = self.terra_tool()["billing"], self.terra_tool()["quota"]
+        cases = {
+            "GUI_CODEX_COMPUTER_USE_UNREACHABLE": [
+                {"reachability": dict(self.terra_tool()["reachability"], **{key: False})}
+                for key in ("feature", "plugin", "node_repl", "pipe", "node_runtime")] + [{"reachability": None}],
+            "GUI_CODEX_TERRA_UNVERIFIED": [{"model_listed": False}, {"effort": "high"}, {"model": "gpt-6.2-sol"}],
+            "GUI_REQUIRES_INTERACTIVE_HOST": [{"interactive": False}],
+            "GUI_TOOL_HOST_MISMATCH": [{"host_ref": "other"}],
+            "GUI_TOOL_UNSUPPORTED": [{"tool_ref": "computer-use"}, {"host_surface": "claude"}],
+            "GUI_CODEX_SUBSCRIPTION_UNVERIFIED": [{"billing": dict(billing, auth_method="apikey")},
+                                                  {"billing": dict(billing, api_fallback_disabled=None)},
+                                                  {"billing": dict(billing, verified=False)}],
+            "GUI_USAGE_LIMIT_REACHED": [{"billing": dict(billing, rate_limit_reached_type="primary")}],
+            "GUI_CODEX_QUOTA_UNVERIFIED": [{"quota": dict(quota, used_pct=85)}, {"quota": dict(quota, used_pct=None)},
+                                           {"quota": dict(quota, transport="codex-image")},
+                                           {"quota": dict(quota, account_ref="other")}],
+        }
+        for reason, changes in cases.items():
+            for change in changes:
+                with self.subTest(reason=reason, change=change):
+                    self.assertIn(reason, self.m.assess_gui_tool(self.terra_tool(**change), s, runtime, NOW))
+        login = self.screen(target="Example Console", screen_actions=["read", "login"])
+        self.assertIn("GUI_ACTION_NEEDS_BOT", self.m.assess_gui_tool(self.terra_tool(), login, runtime, NOW))
+        self.assertIn("SAME_VENDOR_REVIEW", self.m.assess_gui_tool(self.terra_tool(), s, runtime, NOW, "openai"))
+
+    def test_d143_local_computer_use_runs_only_on_opus_xhigh_in_a_claude_session(self):
+        ranking = self.d143_screen_ranking()
+        tools = [self.gui_tool("computer-use")]
+        for seat in (self.opus_seat(effort="high"), self.host_seat()):
+            with self.subTest(seat=seat["model"]):
+                p = self.plan([self.screen()], [seat], gui_tools=tools, host_ref="fixture-host",
+                              task_fit_policy=ranking)
+                self.assertIsNone(p["steps"][0]["route"])
+                self.assertIn("GUI_HOST_MODEL_NOT_RANKED", str(p["steps"][0]["rejected_candidates"]))
+        # A Codex session's own Computer Use is the Terra lane, not rank 3.
+        codex_tool = self.gui_tool("computer-use", host_surface="codex")
+        self.assertIn("GUI_TOOL_HOST_UNSUPPORTED",
+                      self.m.assess_gui_tool(codex_tool, self.screen(), {"host_ref": "fixture-host"}, NOW))
+        p = self.plan([self.screen()], [self.opus_seat()], gui_tools=tools, host_ref="fixture-host",
+                      task_fit_policy=ranking)
+        self.assertEqual((p["steps"][0]["route"]["model"], p["steps"][0]["route"]["host_candidate_id"]),
+                         ("claude-opus-5-5", "host-opus"))
+
+    def prose_ranking(self):
+        """D-143: Neon xhigh via agy, then GPT-6.3 Astra high (Codex CLI), then Sonnet 5.5 xhigh (subagent)."""
+        policy = self.task_fit_fixture(task_type="KOREAN_PROSE")
+        policy["profiles"] = {"KOREAN_PROSE": [
+            {"tool": "gemini-4-neon-xhigh", "rank": 0, "basis": ["D-143"]},
+            {"model": "gpt-6.3-astra", "rank": 1, "basis": ["D-143"], "efforts": ["high"]},
+            {"model": "claude-sonnet-5-5", "rank": 2, "basis": ["D-143"], "efforts": ["xhigh"]}]}
+        policy["fallback_task_types"] = {"KOREAN_PROSE": "KOREAN_DOC"}
+        return policy
+
+    def prose_seats(self, astra_used=10, sonnet_used=10):
+        efforts = ["low", "medium", "high", "xhigh"]
+        astra = candidate("astra", surface="codex", transport="cli", model="gpt-6.3-astra", quality_tier=3,
+                          provider_efforts=efforts, transport_efforts=efforts,
+                          capabilities=["reasoning", "code", "research", "writing"])
+        astra["quota"]["used_pct"] = astra_used
+        sonnet = candidate("sonnet", surface="claude", transport="host-subagent", model="claude-sonnet-5-5",
+                           agent_model="sonnet", quality_tier=3, provider_efforts=efforts, transport_efforts=efforts,
+                           capabilities=["reasoning", "code", "research", "writing"])
+        sonnet["quota"]["used_pct"] = sonnet_used
+        return [astra, sonnet]
+
+    def test_d143_korean_prose_ranks_astra_high_then_sonnet_xhigh_and_effort_follows_length(self):
+        ranking = self.prose_ranking()
+        review = step("check", task="Fact-check numbers, names and claims against the brief",
+                      verify_of="read", depends_on=["read"])
+        reviewer = candidate("reviewer", surface="codex", quality_tier=3)  # Reviews Sonnet's draft (another vendor).
+        busy_neon = [agy_prose_tool(quota=dict(agy_prose_tool()["quota"], used_pct=90))]
+
+        def draft(length=None, **changes):
+            node = self.typed("KOREAN_PROSE", task="Draft a Korean notice from the brief", skills=[],
+                              cli=cli_binding("codex"))
+            node.update(changes)
+            if length is not None:
+                node["length_chars"] = length
+            return node
+
+        def planned(node, seats, tools):
+            p = self.plan([node, review], seats + [reviewer], prose_tools=tools, task_fit_policy=ranking)
+            return p, p["steps"][0]
+
+        p, node = planned(draft(), self.prose_seats(), [agy_prose_tool()])
+        self.assertEqual((node["route"]["transport"], node["selection"]["rank"]), ("agy-prose", 0))
+        # Neon over the ceiling: Astra through the Codex CLI runner, at high or lower for short text.
+        for length, effort in ((None, "high"), (300, "low"), (301, "medium"), (1500, "medium"), (1501, "high")):
+            with self.subTest(length=length):
+                p, node = planned(draft(length), self.prose_seats(), busy_neon)
+                self.assertEqual(p["status"], "ready", [s["errors"] for s in p["steps"]])
+                self.assertEqual((node["route"]["model"], node["route"]["transport"], node["route"]["requested_effort"],
+                                  node["selection"]["rank"]), ("gpt-6.3-astra", "cli", effort, 1))
+                self.assertEqual(node["handoff"]["runner"], "scripts/execute_codex_cli.py")
+                self.assertEqual(node["handoff"]["fact_check"], "host-review-step")
+                self.assertEqual(node["handoff"]["effort_by_length"],
+                                 {"length_chars": length, "ranked_effort": "high", "effort": effort})
+                self.assertEqual(node["principles"], list(self.m.PROSE_RULES))
+        self.assertEqual(node["selection"]["skipped"],
+                         [{"rank": 0, "tool": "gemini-4-neon-xhigh", "reasons": ["PROSE_QUOTA_UNVERIFIED"]}])
+        # Astra busy too: Sonnet 5.5 as a subagent of this session, xhigh for long text.
+        for length, effort in ((5000, "xhigh"), (1000, "high"), (120, "medium")):
+            with self.subTest(sonnet=length):
+                p, node = planned(draft(length), self.prose_seats(astra_used=90), busy_neon)
+                self.assertEqual(p["status"], "ready", [s["errors"] for s in p["steps"]])
+                self.assertEqual((node["route"]["model"], node["route"]["transport"], node["selection"]["rank"]),
+                                 ("claude-sonnet-5-5", "host-subagent", 2))
+                self.assertEqual(node["handoff"]["agent"], {"model": "sonnet", "effort": effort})
+        self.assertIn("INCLUDED_USAGE_CEILING", str(node["selection"]["skipped"]))
+        # The Codex CLI runner takes only a tool-free node with its exact binding; Sonnet takes the rest.
+        p, node = planned(draft(5000, skills=["explain"]), self.prose_seats(), busy_neon)
+        self.assertEqual(node["route"]["model"], "claude-sonnet-5-5")
+        self.assertIn("CLI_NODE_UNSUPPORTED", str(node["rejected_candidates"]))
+        # Every rank blocked: no route, and the fallback task type is named.
+        p, node = planned(draft(), self.prose_seats(astra_used=90, sonnet_used=90), busy_neon)
+        self.assertIsNone(node["route"])
+        self.assertIn("KOREAN_PROSE_REQUIRES_VERIFIED_TOOL", node["errors"])
+        self.assertEqual(node["selection"]["fallback_task_type"], "KOREAN_DOC")
+        self.assertEqual([item["rank"] for item in node["selection"]["skipped"]], [0, 1, 2])
+        for bad in (0, -5, "300", True, 2.5):
+            with self.subTest(length_chars=bad), self.assertRaises(ValueError):
+                self.plan([draft(bad), review], self.prose_seats(), prose_tools=busy_neon, task_fit_policy=ranking)
+
+    def test_d143_prose_effort_ladder_and_the_astra_exception_stay_narrow(self):
+        effort = self.m.prose_effort
+        self.assertEqual([effort("high", n) for n in (None, 1, 300, 301, 1500, 1501)],
+                         ["high", "low", "low", "medium", "medium", "high"])
+        self.assertEqual([effort("xhigh", n) for n in (300, 1500, 1501)], ["medium", "high", "xhigh"])
+        self.assertEqual(effort("low", 10), "low")
+        astra = candidate("astra", transport="cli", model="gpt-6.3-astra")
+        prose, writing = {"task_type": "KOREAN_PROSE"}, {"task_type": "WRITING"}
+        for level in ("low", "medium", "high"):
+            self.assertEqual(self.m.owner_gpt_policy(astra, level, prose), [])
+        self.assertIn("EFFORT_PINNED_BY_OWNER", self.m.owner_gpt_policy(astra, "xhigh", prose))
+        self.assertIn("EFFORT_PINNED_BY_OWNER", self.m.owner_gpt_policy(astra, "high", writing))
+        self.assertEqual(self.m.owner_gpt_policy(astra, "xhigh", writing), [])
+        ranking = self.prose_ranking()
+        self.m.validate_task_fit_policy(ranking)
+        for task, efforts in (("KOREAN_PROSE", ["xhigh"]), ("KOREAN_PROSE", ["max"]), ("WRITING", ["high"])):
+            with self.subTest(task=task, efforts=efforts), self.assertRaises(ValueError):
+                bad = copy.deepcopy(ranking)
+                bad["profiles"][task] = [{"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-143"], "efforts": efforts}]
+                self.m.validate_task_fit_policy(bad)
+        # Only KOREAN_PROSE mixes tools and models; another tool-ranked kind still refuses a model row.
+        bad = copy.deepcopy(ranking)
+        bad["profiles"]["IMAGE_GENERATION"] = [{"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-143"]}]
+        with self.assertRaises(ValueError):
+            self.m.validate_task_fit_policy(bad)
+
+
     def test_gui_uses_the_bot_first_and_local_tools_only_when_it_is_blocked(self):
         # D-129 (Simon 2026-11-16): local tools are the fallback when Grok Bot cannot run.
         tools = [self.gui_tool(), self.gui_tool("claude-in-chrome"), self.gui_tool("computer-use")]
@@ -3449,16 +3738,19 @@ class OrchestrationTests(unittest.TestCase):
         models = {m["id"]: m for m in self.m.load_registry()["models"]}
         # D-129 put COMPUTER_USE in the table too: every task type is ranked.
         self.assertEqual(set(policy["profiles"]), set(self.m.TASK_TYPE_MAP))
-        # D-143: Simon took Grok Bot and Claude in Chrome out of the screen-work order.
-        self.assertEqual([e["tool"] for e in policy["profiles"]["COMPUTER_USE"]], ["playwright", "computer-use"])
+        # D-143: Simon took Grok Bot and Claude in Chrome out of the screen-work order and set this one.
+        self.assertEqual([e["tool"] for e in policy["profiles"]["COMPUTER_USE"]],
+                         ["dots", "playwright", "codex-computer-use", "computer-use"])
         for profile, entries in policy["profiles"].items():
             kind = self.m.TASK_TYPE_MAP[profile]["kind"]
             self.assertEqual([e["rank"] for e in entries], sorted(e["rank"] for e in entries))
             for entry in entries:
                 with self.subTest(profile=profile, entry=entry.get("model") or entry.get("tool")):
-                    if kind in self.m.RANKING_TOOLS:
+                    if kind in self.m.RANKING_TOOLS and "tool" in entry:
                         self.assertIn(entry["tool"], self.m.RANKING_TOOLS[kind])
                         continue
+                    if kind in self.m.RANKING_TOOLS:
+                        self.assertEqual(profile, "KOREAN_PROSE")  # D-143: the only kind that mixes both.
                     model = models[entry["model"]]
                     self.assertIn(model["surface"], {"claude", "codex", "antigravity"})
                     self.assertNotIn("generation", model)
@@ -3564,7 +3856,10 @@ class OrchestrationTests(unittest.TestCase):
                 for withdrawn in ("gpt-6-sol", "gpt-6-luna", "gpt-5.6"):
                     self.assertNotIn(withdrawn, row)
                 self.assertNotIn("gpt-6.1", row)
-                if "gpt-" in row:
+                if row.startswith("| `KOREAN_PROSE`"):
+                    # D-143: Simon ranked Astra @high for Korean prose; shorter text runs lower.
+                    self.assertIn("`gpt-6.3-astra` @high", row)
+                elif "gpt-" in row:
                     self.assertRegex(row, r"gpt-6\.(?:3-astra` @xhigh|2-sol`)")
         self.assertNotIn("shadow-only", text)
         self.assertNotIn("Advisory starting points", text)

@@ -120,6 +120,46 @@ class CodexCliAdapterTests(unittest.TestCase):
         self.assertEqual(self.adapter.dispatch(self.plan, "opening", None)["state"], "succeeded")
         self.assertEqual(len(self.cli.sends), 1)
 
+    def test_d143_korean_prose_draft_runs_on_astra_high_through_the_same_guard(self):
+        # D-143: Simon ranked GPT-6.3 Astra @high for KOREAN_PROSE; the draft is the same tool-free one-send node.
+        efforts = ["low", "medium", "high", "xhigh"]
+        astra = candidate("astra", transport="cli", model="gpt-6.3-astra", quality_tier=3,
+                          provider_efforts=efforts, transport_efforts=efforts,
+                          capabilities=["reasoning", "code", "research", "writing"],
+                          billing=dict(self.candidate["billing"], included_model="gpt-6.3-astra"))
+        reviewer = candidate("reviewer", surface="claude", model="fixture-claude", quality_tier=3,
+                             effective_effort="high", capabilities=["reasoning", "code", "research", "writing"])
+        ranking = {"schema_version": 2, "version": "offline-prose", "status": "active", "checked_at": NOW,
+                   "valid_until": LATER, "sources": {"openai": "https://developers.openai.com/api/docs/models"},
+                   "profiles": {"KOREAN_PROSE": [{"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-143"],
+                                                   "efforts": ["high"]}]}}
+        draft = {"id": "draft", "task_type": "KOREAN_PROSE", "task": "Draft a Korean notice from the brief",
+                 "skills": [], "writes": False, "depends_on": [], "cli": self.binding, "length_chars": 2000}
+        check = {"id": "check", "task_type": "KOREAN_DOC", "task": "Fact-check the draft against the brief",
+                 "skills": [], "writes": False, "verify_of": "draft", "depends_on": ["draft"]}
+        plan = orchestrate.make_plan({"run_id": "test-codex-prose", "steps": [draft, check],
+            "budget": {"max_attempts": 1}}, {}, {"candidates": [astra, reviewer], "tools": []},
+            NOW, fixture_registry([astra, reviewer]), ranking)
+        self.assertEqual(plan["status"], "ready", [s["errors"] for s in plan["steps"]])
+        route = plan["steps"][0]["route"]
+        self.assertEqual((plan["steps"][0]["kind"], route["model"], route["requested_effort"]),
+                         ("prose", "gpt-6.3-astra", "high"))
+        self.store.register(plan, now=NOW)
+        self.cli.observed["models"] = [{"model": "gpt-6.3-astra", "transport_efforts": ["high"]}]
+        certificate = dict(self.certificate, binding_sha256=self.m.binding_digest(plan, "draft"),
+                           billing=copy.deepcopy(route["billing"]), quota=copy.deepcopy(route["quota"]),
+                           model="gpt-6.3-astra", effort="high")
+        result = self.adapter.dispatch(plan, "draft", certificate)
+        self.assertEqual(result["state"], "succeeded")
+        argv, _, prompt = self.cli.sends[0]
+        self.assertEqual(argv[argv.index("-m") + 1], "gpt-6.3-astra")
+        self.assertIn('model_reasoning_effort="high"', argv)
+        self.assertIn("humanize-korean", prompt)  # PROSE_RULES travel as the node's principles.
+        # The exception is KOREAN_PROSE's alone: the same node typed as another prose task does not exist,
+        # and an llm node on Astra below xhigh is still refused by the owner policy.
+        self.assertEqual(orchestrate.owner_gpt_policy(route, "high", {"task_type": "WRITING"}),
+                         ["EFFORT_PINNED_BY_OWNER"])
+
     def test_missing_inclusion_or_changed_auth_blocks_before_claim(self):
         for change in ({"model_included": False}, {"api_fallback_disabled": None}):
             with self.subTest(change=change):

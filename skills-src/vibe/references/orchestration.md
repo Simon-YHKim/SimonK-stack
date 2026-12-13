@@ -900,42 +900,96 @@ use their exit codes as completion or as a substitute for this adapter. No helpe
 result, historical pilot or manual paste grants permission to bypass a delivery
 hold. Source fixtures are not account, generation, OS-isolation or installation proof.
 
-## Local GUI fallback (D-129)
+## Screen work order (D-129, D-143)
 
-D-131 admits Codex Computer Use only on an observed Astra candidate bound to this host; since D-142
-(2026-12-13) that is `gpt-6.3-astra`.
-The observer uses `--host-surface codex --computer-use --interactive` for a genuinely available tool.
-The caller's GUI instructions still apply. A new Terra release triggers a fresh comparison.
+D-129 (Simon, 2026-11-16) let the host's own GUI tools take screen work when Grok Bot cannot. D-143 (Simon,
+2026-12-13) set the order. Grok Bot runs only when the step sets `use_bot: true` (Simon named it); otherwise
+`pick_local_gui` looks at `runtime.gui_tools` in table order:
 
+| Rank | Tool (`transport`) | Who runs it | Handoff |
+| --- | --- | --- | --- |
+| 0 | `dots` | Simon, in ChatGPT dots on its own cloud computer | `kind: dots-card` |
+| 1 | `playwright` | this host, headless and isolated | `kind: host-gui` |
+| 2 | `codex-computer-use` | GPT-6.1 Terra @xhigh through Codex Computer Use on this PC | `kind: codex-computer-use` |
+| 3 | `computer-use` | this Claude session on Opus 5.5 @xhigh | `kind: host-gui` |
 
-Simon (2026-11-16): "grok bot 사용 여건이 안될경우 진행하려는 거야". Grok Bot (vibe-bot) stays rank 0 for
-`COMPUTER_USE` (D-93). Only when every Bot candidate is rejected does `pick_local_gui` look at
-`runtime.gui_tools` in table order: `playwright` (1), `claude-in-chrome` (2), `computer-use` (3). The route uses
-the host's surface and vendor and carries the host session's billing and quota, so readiness and the Store treat it like any other route; the handoff is `kind: host-gui` with the tool, target, `screen_actions`,
-`confirm_each` and rules. The host performs the step with its own tools; nothing is dispatched.
+Without a usable table the D-129 order applies in `situational` mode (`playwright`, `claude-in-chrome`,
+`computer-use`); dots and Terra need the table.
+
+**dots (rank 0).** ChatGPT's always-on agent works on its own cloud computer (OpenAI, 2026-09-29; on Plus from
+2026-12-02). There is no local CLI or API for it, so the planner writes a card instead of dispatching: purpose, the
+screen (marked unverified, since nothing was opened at plan time), one action for Simon, the text to paste, the
+success signal and what to report if it fails. The handoff says `executed_by: simon` and
+`status_on_dispatch: waiting_external`; record the step as waiting on Simon, never as executed. The route's billing is
+`mode: owner-run` at $0 reserved. dots gets only what it can finish on its own computer: the node's `screen_scope`
+must be `public-web` or `connected-app` (an app connected to Simon's ChatGPT). Without `screen_scope`, an `http(s)`
+target on a public host is `public-web` and anything else (a desktop app, localhost, a private address, a file) is
+`local`, which goes to rank 1. The card carries no passwords, codes, payment details or private files, and dots asks
+Simon before each login, payment, submit, publish, delete or settings change (`confirm_each`).
+
+**Terra (rank 2).** Codex CLI 0.177.4 lists `computer_use` as a stable feature, and the Codex desktop app registers
+the bundled `computer-use@openai-bundled` plugin and a `node_repl` MCP server that talks to the app over a named pipe.
+`collect_gui_tools.py --codex-computer-use` checks that chain read-only: `codex features list`, those keys in
+`~/.codex/config.toml` (never `auth.json`), that the pipe exists (the app is running), that the configured `node.exe`
+exists, and the Codex account's model list and usage through the app-server (no model turn). The handoff is one
+attended `codex exec ... --enable computer_use -m gpt-6.1-terra -c model_reasoning_effort="xhigh" -` that keeps the
+user config (Computer Use lives there, so `--ignore-user-config` would remove it). Computer Use sends real input:
+Simon stays at the PC, prefer the second monitor, stop on Esc, and do not let it drive the ChatGPT or Codex apps.
+The handoff says `verified_end_to_end: false`: the read-only probe proves the parts are present, not that a
+`codex exec` session drives them.
+
+**Opus (rank 3).** The Claude session's own Computer Use, paid by its `transport: host` candidate, which must be
+`claude-opus-5-5` at `effective_effort: xhigh` on this `host_ref` (`GUI_HOST_MODEL_NOT_RANKED` otherwise). A Codex
+session's own Computer Use is the Terra lane, so `computer-use` on a Codex host is `GUI_TOOL_HOST_UNSUPPORTED`; this
+replaces the D-131/D-142 Astra seat. The route names the Opus seat (`model`, `requested_effort`).
+
+The local routes use the host's surface and vendor and carry the paying candidate's billing and quota, so readiness
+and the Store treat them like any other route. The host performs the step with its own tools; nothing is dispatched.
 
 | Gate (`assess_gui_tool`) | Rejection |
 | --- | --- |
-| tool is one of the three, `available`, fresh `observed_at` with evidence | `GUI_TOOL_UNSUPPORTED`, `GUI_TOOL_UNAVAILABLE`, `GUI_TOOL_STALE` |
+| tool is a known screen tool, `available`, fresh `observed_at` with evidence | `GUI_TOOL_UNSUPPORTED`, `GUI_TOOL_UNAVAILABLE`, `GUI_TOOL_STALE` |
 | `host_ref` equals the runtime `host_ref`; `host_surface` is claude/codex (Chrome and Computer Use: claude) | `GUI_TOOL_HOST_MISMATCH`, `GUI_TOOL_HOST_UNSUPPORTED` |
+| dots: Simon at this session (`interactive`), a `public-web` or `connected-app` screen, a producer other than OpenAI | `GUI_DOTS_NEEDS_SIMON`, `GUI_DOTS_SCOPE_LOCAL`, `SAME_VENDOR_REVIEW` |
+| Terra: every probe fact true; `gpt-6.1-terra` with `xhigh` in the Codex model list; ChatGPT subscription with no API fallback, no reached limit, fresh `codex-computer-use` usage under 85% on the same account | `GUI_CODEX_COMPUTER_USE_UNREACHABLE`, `GUI_CODEX_TERRA_UNVERIFIED`, `GUI_CODEX_SUBSCRIPTION_UNVERIFIED`, `GUI_USAGE_LIMIT_REACHED`, `GUI_CODEX_QUOTA_UNVERIFIED` |
 | a node pinned to a `surface` stays on it | `SURFACE_MISMATCH` |
 | a verifier (`verify_of`) never shares the producer's vendor | `SAME_VENDOR_REVIEW` |
 | node `screen_actions` has no `login` or `payment` (the host never types credentials or payment details) | `GUI_ACTION_NEEDS_BOT` |
 | Playwright: headless and isolated, pointer-lock guard present, node not `signed_in` | `GUI_PLAYWRIGHT_NOT_HEADLESS_ISOLATED`, `GUI_POINTER_LOCK_UNGUARDED`, `GUI_NEEDS_SIGNED_IN_BROWSER` |
 | Chrome and Computer Use: `interactive` (Simon at this session) | `GUI_REQUIRES_INTERACTIVE_HOST` |
-| the host session's own `transport: host` candidate (same surface and `host_ref`) passes `assess_candidate` for the node, capability and effort aside: availability, registry deadlines, verified billing that includes its exact model, usage under 85% (D-74), the node's quality floor, its surface pin and reviewer vendor, at $0; the route copies its `billing`, `quota` and `valid_until` | `GUI_HOST_USAGE_UNVERIFIED`, `GUI_HOST_QUALITY_FLOOR` |
+| the host session's own `transport: host` candidate (same surface and `host_ref`; for Computer Use, Opus 5.5 at xhigh) passes `assess_candidate` for the node, capability and effort aside: availability, registry deadlines, verified billing that includes its exact model, usage under 85% (D-74), the node's quality floor, its surface pin and reviewer vendor, at $0; the route copies its `billing`, `quota` and `valid_until` | `GUI_HOST_USAGE_UNVERIFIED`, `GUI_HOST_QUALITY_FLOOR`, `GUI_HOST_MODEL_NOT_RANKED` |
 
 Node fields: `screen_actions` (distinct values from read, input, submit, publish, delete, settings, login, payment;
-default `["read"]`) and `signed_in` (boolean, default false). Submit, publish, delete and settings land in
+default `["read"]`), `signed_in` (boolean, default false) and `screen_scope` (`public-web`, `connected-app` or
+`local`; inferred from `target` when absent). Submit, publish, delete and settings land in
 `confirm_each`: ask Simon before each one. With no usable table the same local order applies in `situational` mode.
 
 `scripts/collect_gui_tools.py` builds the entries. It reads only `mcpServers.playwright` in `~/.claude.json`, the
 config file that entry names and the Playwright browser folder, so Playwright is verified for a Claude host only (a Codex
-host reports it unverified); Chrome and Computer Use are host-attested flags.
+host reports it unverified); Chrome and Computer Use are host-attested flags. The dots entry is always listed and
+needs `--interactive`; `--codex-computer-use` adds the Terra entry with its probe facts and, when a part is missing,
+a note naming it.
 `--install` writes the pointer-lock guard (`~/.claude/playwright-pointer-guard.js`, a headless pointer lock once
 trapped the real cursor), adds it to `browser.initScript` after backing the config up, and installs Chromium with
 `npx -y playwright install chromium` when none is present. It never registers an MCP server or changes its version;
 an unpinned `@playwright/mcp@latest` is reported in `notes`.
+
+## Korean prose ranks (D-143)
+
+Simon's `KOREAN_PROSE` order is Neon xhigh through `agy --print` (the tool row), then GPT-6.3 Astra @high through
+the Codex CLI runner, then Sonnet 5.5 @xhigh as a subagent of this Claude session (model rows). The planner ranks the
+tool and the model rows together; inside one rank the least-used route wins. A model row runs only on its ranked
+route: Astra on `(codex, cli)` with `scripts/execute_codex_cli.py`, Sonnet on `(claude, host-subagent)` with the
+handoff's `agent: {model, effort}`. Each goes through `assess_candidate` (availability, registry, inclusion, usage
+under 85%, quality, surface pin, reviewer vendor and, for the CLI, the tool-free one-send contract: no `skills`, the
+exact `cli` binding, no dependencies). The humanize-korean rules travel as `PROSE_RULES` principles; the host runs its
+polish on the draft and a review step from another vendor checks numbers, names and facts (D-107, D-144).
+
+The row's effort is the ceiling. The node's `length_chars` (a positive integer, the expected length of the text)
+steps it down on the ladder low, medium, high, xhigh: up to 300 characters two steps, up to 1500 one, longer or
+unknown none. So Astra runs at low, medium or high and Sonnet at medium, high or xhigh. The handoff records
+`effort_by_length`. Astra keeps its D-101 xhigh pin everywhere else; `OWNER_EFFORT_EXCEPTIONS` admits low to high
+for `KOREAN_PROSE` only, in the policy check, the planner and the Codex CLI runner.
 
 ## Codex image lane (D-121)
 
@@ -991,8 +1045,8 @@ or a credit deduction while included usage remains.
 
 Read-only coding/design opinions and Korean drafts use a single `agy --print` in plan mode and a private
 temporary directory. The host supplies a nonconfidential brief, including any source excerpts needed.
-Use `KOREAN_PROSE` for notices and short copy. Neon medium drafts first, Carbon medium is the alternative
-(D-133: Antigravity removes Argon on 2026-11-30).
+Use `KOREAN_PROSE` for notices and short copy. Neon xhigh drafts first (D-143); Carbon medium no longer drafts
+(D-133 had made it the alternative when Antigravity removed Argon on 2026-11-30).
 A reviewer from another vendor checks names, numbers, dates and logical consistency. The earlier
 D-126 blind comparison favored Argon 2:1. It did not compare Neon. In the D-133 run Neon medium, Carbon medium
 and Argon high all kept 13 of 13 brief facts in the same notice task.

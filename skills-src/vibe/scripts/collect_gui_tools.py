@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Observe this host's local GUI tools for the /vibe planner (hub D-129, Simon 2026-11-16).
+"""Observe this host's screen tools for the /vibe planner (hub D-129, D-143).
 
-Grok Bot (vibe-bot) stays first for screen work (D-93). When every Bot candidate is blocked,
-the planner may use local tools in table order: Playwright headless, Claude in Chrome, then
-Computer Use. This script prints `gui_tools` entries for the runtime snapshot.
+D-143 (Simon 2026-12-13) orders screen work: GPT dots (a card Simon pastes into ChatGPT), local
+Playwright headless, GPT-6.1 Terra xhigh through Codex Computer Use, then this session's Computer
+Use on Opus 5.5 xhigh. Grok Bot runs only when Simon names it. This script prints `gui_tools`
+entries for the runtime snapshot; the dots entry is always listed, and it needs --interactive.
 
 It reads only three things: the `mcpServers.playwright` entry of ~/.claude.json, the Playwright
 MCP config file that entry names, and the Playwright browser folder. Claude in Chrome and
@@ -11,7 +12,13 @@ Computer Use exist only inside a live session, so the host attests them from its
 with --chrome / --computer-use, and --interactive when Simon is at this session.
 
     python collect_gui_tools.py --host-ref <ref> [--host-surface claude] [--interactive]
-                                [--chrome] [--computer-use] [--install]
+                                [--chrome] [--computer-use] [--codex-computer-use] [--install]
+
+--codex-computer-use adds the Terra lane. It reads, and never starts or drives anything: `codex
+features list`, three keys of ~/.codex/config.toml (the computer-use plugin switch and the
+node_repl server's pipe and node path; auth.json is never read), whether that named pipe exists
+(the Codex app is running), whether that node.exe exists, and the Codex account's model list and
+usage through the app-server (no model turn).
 
 --install fills only what is missing: the pointer-lock guard script and its `browser.initScript`
 entry (the config is backed up first), and Chromium through the Playwright CLI
@@ -29,6 +36,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tomllib
 from datetime import datetime, timezone
 
 if __name__ == "__main__":
@@ -43,6 +51,10 @@ GUARD_SCRIPT = ("// " + GUARD_MARKER + ": headless Chromium once locked and trap
                 "  try { Document.prototype.exitPointerLock = () => {}; } catch (error) {}\n"
                 "})();\n")
 INSTALL_ARGV = ["npx", "-y", "playwright", "install", "chromium"]
+# D-143 rank 2: GPT-6.1 Terra at xhigh through Codex Computer Use.
+TERRA, TERRA_EFFORT = "gpt-6.1-terra", "xhigh"
+COMPUTER_PLUGIN = "computer-use@openai-bundled"
+CODEX_COMPUTER_FACTS = ("feature", "plugin", "node_repl", "pipe", "node_runtime")
 
 
 class GuiToolError(Exception):
@@ -175,8 +187,88 @@ def inspect_playwright(paths):
             "package": package}
 
 
+def codex_home(environ=None):
+    environ = os.environ if environ is None else environ
+    return Path(environ["CODEX_HOME"]) if environ.get("CODEX_HOME") else Path.home() / ".codex"
+
+
+def feature_enabled(text, name="computer_use"):
+    """`codex features list` prints `<name> <stage> <true|false>` per line."""
+    for line in (text or "").splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[0] == name:
+            return parts[-1] == "true"
+    return False
+
+
+def pipe_names():
+    """The named pipes open on Windows (listing opens none of them)."""
+    if not sys.platform.startswith("win"):
+        return set()
+    try:
+        return {Path(item).name for item in os.listdir("\\\\.\\pipe\\")}
+    except OSError:
+        return set()
+
+
+def pipe_name(path):
+    """The pipe name after the last backslash of its path, on any OS."""
+    return path.replace("/", "\\").rstrip("\\").rsplit("\\", 1)[-1]
+
+
+def codex_computer_facts(home=None, run=None, pipes=None):
+    """Read-only reachability of Codex Computer Use. Nothing is started, clicked or typed."""
+    home = Path(home) if home else codex_home()
+    try:
+        config = tomllib.loads((home / "config.toml").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        config = {}
+    plugin = (config.get("plugins") or {}).get(COMPUTER_PLUGIN) if isinstance(config.get("plugins"), dict) else None
+    servers = config.get("mcp_servers") if isinstance(config.get("mcp_servers"), dict) else {}
+    server = servers.get("node_repl") if isinstance(servers.get("node_repl"), dict) else {}
+    env = server.get("env") if isinstance(server.get("env"), dict) else {}
+    pipe, node = env.get("SKY_CUA_NATIVE_PIPE_DIRECTORY"), env.get("NODE_REPL_NODE_PATH")
+    if run is None:
+        def run(argv):
+            done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                  timeout=60, check=False)
+            return done.returncode, done.stdout
+    executable = shutil.which("codex") or "codex"
+    try:
+        code, text = run([executable, "features", "list"])
+    except (OSError, subprocess.SubprocessError):
+        code, text = 1, ""
+    names = pipe_names() if pipes is None else set(pipes)
+    return {"feature": code == 0 and feature_enabled(text),
+            "plugin": isinstance(plugin, dict) and plugin.get("enabled") is True,
+            "node_repl": env.get("SKY_CUA_NATIVE_PIPE") == "1" and isinstance(pipe, str) and bool(pipe),
+            "pipe": isinstance(pipe, str) and pipe_name(pipe) in names,
+            "node_runtime": isinstance(node, str) and Path(node).is_file()}
+
+
+def codex_computer_tool(observation, facts, host_ref, interactive, now):
+    """The Terra lane entry: Codex account usage (as the image lane binds it) plus the local facts."""
+    import runtime_collect
+    base = runtime_collect.codex_image_tool(observation) if isinstance(observation, dict) else None
+    models = observation.get("models", []) if isinstance(observation, dict) else []
+    listed = any(isinstance(m, dict) and m.get("model") == TERRA and TERRA_EFFORT in m.get("transport_efforts", [])
+                 for m in models)
+    reachable = all(facts.get(key) is True for key in CODEX_COMPUTER_FACTS)
+    evidence = ["collect_gui_tools: codex features list, config.toml plugin and node_repl keys, the named pipe, "
+                "node.exe, app-server model/list and rate limits (no model turn)"]
+    tool = {"id": "codex:computer-use:" + TERRA, "transport": "codex-computer-use", "tool_ref": "codex-computer-use",
+            "surface": "codex", "host_surface": "codex", "model": TERRA, "effort": TERRA_EFFORT,
+            "available": bool(base) and listed and reachable, "observed_at": now, "evidence": evidence,
+            "host_ref": host_ref, "interactive": interactive is True, "model_listed": listed,
+            "reachability": {key: facts.get(key) is True for key in CODEX_COMPUTER_FACTS}}
+    if base:
+        tool["billing"] = base["billing"]
+        tool["quota"] = dict(base["quota"], transport="codex-computer-use")
+    return tool
+
+
 def observe(host_ref, host_surface="claude", interactive=False, chrome=False, computer_use=False,
-            now=None, paths=None):
+            now=None, paths=None, codex_tool=None):
     if not isinstance(host_ref, str) or not host_ref.strip():
         raise GuiToolError("HOST_REF_REQUIRED", exit_code=2)
     if host_surface not in ("claude", "codex"):
@@ -207,6 +299,18 @@ def observe(host_ref, host_surface="claude", interactive=False, chrome=False, co
             tools.append({"id": "host:" + transport, "transport": transport, "available": True,
                           "observed_at": now, "evidence": ["host attested from its live tool list"],
                           "host_ref": host_ref, "host_surface": host_surface, "interactive": interactive is True})
+    if codex_tool is not None:
+        tools.append(codex_tool)
+        if not codex_tool["available"]:
+            missing = [k for k, v in codex_tool["reachability"].items() if not v]
+            notes.append("Codex Computer Use (Terra) is not offered: " + ", ".join(
+                missing + ([] if codex_tool["model_listed"] else [TERRA + " " + TERRA_EFFORT + " not in the model list"])
+                + ([] if codex_tool.get("billing") else ["no measured Codex usage"])) + ".")
+    # D-143 rank 0: dots is an owner-run card, so it is always listed; it needs Simon at this session.
+    tools.append({"id": "chatgpt:dots", "transport": "dots", "tool_ref": "dots", "surface": "chatgpt",
+                  "available": True, "observed_at": now,
+                  "evidence": ["owner-run handoff card: no local route; Simon pastes it into ChatGPT dots"],
+                  "host_ref": host_ref, "host_surface": host_surface, "interactive": interactive is True})
     return {"gui_tools": tools, "notes": notes}
 
 
@@ -256,13 +360,24 @@ def main(argv=None):
     parser.add_argument("--interactive", action="store_true", help="Simon is at this interactive session")
     parser.add_argument("--chrome", action="store_true", help="Claude in Chrome tools are connected here")
     parser.add_argument("--computer-use", action="store_true", help="Computer Use tools are available here")
+    parser.add_argument("--codex-computer-use", action="store_true",
+                        help="Also observe the Terra lane (Codex Computer Use) read-only")
     parser.add_argument("--install", action="store_true", help="Fill a missing guard or Chromium first")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     try:
         changes = install() if args.install else []
-        result = observe(args.host_ref, args.host_surface, args.interactive, args.chrome, args.computer_use)
+        codex_tool = None
+        if args.codex_computer_use:
+            import runtime_collect
+            now = utc_now()
+            snapshot = runtime_collect.collect_all(["codex"], now=now)
+            observation = next((o for o in snapshot["observations"] if o.get("surface") == "codex"), None)
+            codex_tool = codex_computer_tool(observation, codex_computer_facts(), args.host_ref,
+                                             args.interactive, now)
+        result = observe(args.host_ref, args.host_surface, args.interactive, args.chrome, args.computer_use,
+                         codex_tool=codex_tool)
     except GuiToolError as exc:
         print(json.dumps({"error": exc.code}, ensure_ascii=False))
         return exc.exit_code

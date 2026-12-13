@@ -496,16 +496,17 @@ class PublishWorkflowTests(unittest.TestCase):
         # D-144 (2026-12-13): humanize-korean (im-not-ai v2.5.4) vendored with its Claude agents and Codex edition (PR build run 49076621353).
         # D-146 (2026-12-13): vibe-update skill (stack, gstack, Orca, model, CLI, copy and plugin checks; safe apply) + vibe 2.37.1 (PR build run 49078329947).
         # D-143 (2026-12-13): skill audit fixes F01-F06 (model names, trailers, dead paths, attribution; PR build run 49080017378).
+        # D-143 (2026-12-13): vibe 2.38.0 screen order (dots, Playwright, Terra, Opus) and Korean prose ranks 2-3 (PR build run 49081375721).
         # D-135 follow-up (2026-11-29): vibe 2.30.3 (failed runtime surface on the report's first line; PR build run 46206803157).
         allow = dist.validate_allow(json.loads((ROOT / dist.ALLOW).read_text(encoding="utf-8")))
         self.assertEqual(allow["schema_version"], 2)
         self.assertEqual(allow["scope"], "five-plugin-dist-v1")
         self.assertEqual(allow["decision"], "D-143")
-        self.assertEqual(allow["source_commit"], "6c46d7e791dbd5a185b380fd9173a79772007a98")
+        self.assertEqual(allow["source_commit"], "f5ec206be0035bc818309491586c4bbcd4c210b2")
         self.assertEqual(allow["content_digest"],
-                         "9c3a40ddb0d79deeded332b1879b1bae711d602cbdd9c1c711097287519f18e1")
+                         "b7fcff1929db914c558873b20048dc171e11cf2fd88530282ed556e1902140f9")
         self.assertEqual(allow["codex_content_digest"],
-                         "b7dbdaabeb0fadcb4c4fe6b02e22bd13a4e9ab39bad201c0ac2f166c2eff762c")
+                         "2a823945f6cb821a2919422e3b4d12fd48e5d71cd6dd1e8793fecee055a06501")
 
 
 class StageTests(unittest.TestCase):

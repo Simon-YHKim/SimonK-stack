@@ -140,7 +140,7 @@ budget and parallel cap. Accept GPT output after independent vendor review or re
 When selecting a model or changing rank, inspect X and AI 활용 갤러리 reports on the actual task. When ambiguous,
 follow applicable user experience and record disagreements and inaccessible sources within the prospective 24-hour window.
 
-<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 cc8d5cfdfaf2 by scripts/sync_task_ranking.py; edit the JSON, not this table -->
+<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 68b823b0abb9 by scripts/sync_task_ranking.py; edit the JSON, not this table -->
 | Task type | Default order (first = rank 1) | Every ranked route blocked | Read first |
 | --- | --- | --- | --- |
 | `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh | situational | `plan-eng-review`, `autoplan` |
@@ -154,15 +154,15 @@ follow applicable user experience and record disagreements and inaccessible sour
 | `CODE_REVIEW_FINAL` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high | situational | `pr-review`, `cso` |
 | `RESEARCH` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | `simon-research`, `deep-research`, `insane-search`, `defuddle` |
 | `AGENTIC` | `gpt-6.2-sol` → `claude-opus-5-5` | situational | `orchestration`, `orca-cli`, `simon-worktree` |
-| `COMPUTER_USE` | local Playwright headless → local Computer Use | ask Simon | `browse`, `orca-computer-use` |
+| `COMPUTER_USE` | GPT dots (card Simon pastes) → local Playwright headless → Terra @xhigh via Codex Computer Use → local Computer Use (Opus @xhigh) | ask Simon | `browse`, `orca-computer-use` |
 | `DESIGN_UI` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-carbon` @high | situational | `simon-design-first`, `design-review`, `design-html`, `insane-search` |
 | `KOREAN_DOC` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh | situational | `html-default-output`, `humanize-korean` |
 | `BULK_LIGHT` | `claude-sonnet-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-hydrogen` @xhigh | situational | — |
 | `REASONING_ABSTRACT` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `claude-sonnet-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | — |
 | `VISION` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh → `gpt-6.3-astra` @xhigh | situational | `qa-only`, `browse` |
 | `IMAGE_GENERATION` | Codex `image_gen` → host image adapter | situational | — |
-| `KOREAN_PROSE` | Neon @xhigh via agy | replan as `KOREAN_DOC` | `humanize-korean` |
-Valid 2026-12-13T14:03:49+09:00 to 2026-12-20T14:03:49+09:00 (`2026-12-13-rank.2`); outside that window every type is situational.
+| `KOREAN_PROSE` | Neon @xhigh via agy → `gpt-6.3-astra` @high → `claude-sonnet-5-5` @xhigh | replan as `KOREAN_DOC` | `humanize-korean` |
+Valid 2026-12-13T15:38:33+09:00 to 2026-12-20T15:38:33+09:00 (`2026-12-13-rank.3`); outside that window every type is situational.
 <!-- TASK-RANKING:END -->
 
 Judge the situation only when `selection.mode` is `situational`: the type is not ranked, the table is outside its
@@ -189,7 +189,7 @@ to `kind=image`, never text-model `VISION`. D-121 (Simon, 2026-10-24): it runs o
 the D-74 usage gate only (ChatGPT login, verified account, fresh `codex` usage under 85 percent, no reached limit).
 Run `python scripts/execute_codex_image.py --prompt-file <brief> --out <absolute .png>` (`--transparent` for alpha):
 one `codex exec`, PNG from the rollout, a receipt beside it, no retry. Exit 3 is a usage refusal; never switch to a
-paid image API; the D-32 `host-image` adapter stays optional. `KOREAN_PROSE` (D-126) is `kind=prose`: one Neon xhigh (D-143) `agy --print` under the same gate, then a required review step fact-checks it. See
+paid image API; the D-32 `host-image` adapter stays optional. `KOREAN_PROSE` (D-126) is `kind=prose`: one Neon xhigh `agy --print` under the same gate; when it is blocked, GPT-6.3 Astra @high through the Codex CLI runner, then Sonnet 5.5 @xhigh as a subagent (D-143; the ranked effort is the ceiling, two steps lower up to 300 `length_chars`, one up to 1500). A required review step fact-checks every draft. See
 [orchestration](references/orchestration.md).
 
 At invocation, use the [model-release watch](references/model-release-watch.md) to refresh official-release evidence
@@ -323,10 +323,11 @@ result_checks_passed is structural evidence only: inspect actual screenshots and
 cost evidence, then observe/settle/verify through the Store. Required reviews still apply. No automatic completion,
 login/payment/Submit authorization, settlement or provider-model selection.
 
-When every Bot candidate is blocked (D-129), the planner uses this host's GUI tools in Simon's order (D-143: Playwright
-headless, then Computer Use; Claude in Chrome is out) observed by `scripts/collect_gui_tools.py` (`--install` adds a missing
-pointer-lock guard or Chromium). Login and payment stay Bot-only; confirm each submit/publish/delete/settings change
-with Simon. See [local GUI fallback](references/orchestration.md#local-gui-fallback-d-129).
+Screen work follows Simon's D-143 order, observed by `scripts/collect_gui_tools.py` (`--codex-computer-use` adds the Terra
+lane): GPT dots for a public or connected-app screen (a card Simon pastes; the step waits on Simon), local Playwright headless,
+GPT-6.1 Terra @xhigh through Codex Computer Use (attended, once), then this session's Computer Use on Opus 5.5 @xhigh. Grok
+Bot runs only when Simon names it. Login and payment never run on this PC; confirm each submit/publish/delete/settings
+change with Simon. See [screen work order](references/orchestration.md#screen-work-order-d-129-d-143).
 
 For an authorized ongoing Bot collaboration, follow the discovered vibe-bot skill's Relay handshake reference for
 saved-state watching, timely replies, duplicate-write checks and `교훈` results; existing approval gates still apply.
