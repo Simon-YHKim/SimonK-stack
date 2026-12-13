@@ -35,21 +35,29 @@ for `KOREAN_PROSE` only, in the policy check, the planner and the Codex CLI runn
 ## ChatGPT web image lane (D-149)
 
 Hub D-149 (Simon, 2026-12-13): image assets (backgrounds, characters, icons) are made in the ordinary ChatGPT web
-UI that Simon watches, which saves Codex image-generation usage. `requested_image_tool(step)` picks the lane. An
-explicit `image_tool` (`chatgpt-web` or `codex-image`) wins. Otherwise a `task`, `acceptance`, `brief` or `notes`
-text that names Codex image generation ("Codex image_gen", "codex 이미지", "코덱스 이미지", "image_gen으로") picks
-the D-121 lane, unless the same text turns Codex down ("Codex 말고", "Codex 이미지 토큰 아끼게"). Everything else is
-`chatgpt-web`. The planner records the choice as `image_request: {tool, source}`.
+UI that Simon watches, which saves Codex image-generation usage. `requested_image_tool(step)` picks the lane. The
+explicit `image_tool` field (`chatgpt-web` or `codex-image`) is authoritative: the coordinator sets
+`image_tool: codex-image` only when Simon explicitly asks for Codex image generation. Without the field, text in
+`task`, `acceptance`, `brief` or `notes` is a narrow backstop. It picks the D-121 lane only for a directive that names
+the tool: "Codex image_gen" or "codex image gen", `image_gen` as a whole token after use/with/via or before 으로/로,
+"use/have/ask Codex to generate/draw/make", "use Codex for the images", "코덱스 이미지 생성", or "Codex로 (…) 그려/만들어/생성해".
+A mention is not a directive ("Codex 이미지 가이드를 참고해", "an image-generation app", "Codex로 만든 가이드"). A negation
+counts only when it governs the same mention in the same sentence: "Don't use Codex image_gen", "instead of Codex",
+"Codex 말고", "Codex image_gen 쓰지 마". A separate "Avoid Codex for copy" does not cancel an explicit image request.
+Everything else is `chatgpt-web`. The planner records the choice as `image_request: {tool, source}`.
 
 The web lane needs `chatgpt-asset-chats` in the catalog as a filesystem skill with a SHA-256. The planner binds it
-(name, path, sha256) like a `skills` entry and never assesses `runtime.image_tools` for the node. Without it the node
-is blocked with `IMAGE_WEB_SKILL_NOT_FOUND` and `IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL`, and `selection.on_blocked`
-says "ask Simon"; an eligible Codex tool is not taken. The route is surface `chatgpt`, vendor `openai`, transport
+(name, path, sha256) like a `skills` entry and never assesses `runtime.image_tools` for the node. It also reads the
+skill's `scripts/open_chats.py` and `scripts/pro_model.py`, resolved inside the skill folder, and pins their SHA-256 in
+`handoff.skill.files`. Without the skill the node is blocked with `IMAGE_WEB_SKILL_NOT_FOUND`, and without either
+script with `IMAGE_WEB_LAUNCHER_MISSING`, each with `IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL`; `selection.on_blocked`
+says "ask Simon" and an eligible Codex tool is not taken. The route is surface `chatgpt`, vendor `openai`, transport
 `chatgpt-web`, model `gpt-6-pro`, billing `{mode: subscription, attended: true, api_fallback_disabled: true}`,
 `reserved_upper_usd` 0 and `actual_usd` null. The handoff:
 
 ```json
-{"kind": "chatgpt-web", "skill": {"name": "chatgpt-asset-chats", "path": "<SKILL.md>", "sha256": "<hex>"},
+{"kind": "chatgpt-web", "skill": {"name": "chatgpt-asset-chats", "path": "<SKILL.md>", "sha256": "<hex>",
+           "files": {"scripts/open_chats.py": "<hex>", "scripts/pro_model.py": "<hex>"}},
  "read_skills": ["<SKILL.md>"], "runner": "scripts/execute_chatgpt_assets.py", "max_tabs": 5,
  "model_check": "GPT-6 Pro before every send", "completion": "user-confirmed", "auto_fallback": null,
  "brief_rules": ["<four rules>"], "states": ["not_opened", "draft_open", "waiting_review",
@@ -60,32 +68,44 @@ The host writes one UTF-8 JSON brief in the skill's format: a shared `style`, an
 representative `sample` and its `finals`. Independent areas (background, character) are separate chats; one
 character's expressions and poses stay in one area as its finals. The first request per area is one sample. Simon
 revises and approves in that tab; an approved sample that meets the delivery spec is used as is, and only the missing
-variants follow in the same chat. Simon downloads with ChatGPT's own button into `<brief stem>-images/`.
+variants follow in the same chat. Simon downloads with ChatGPT's own button into `<brief stem>-images/`. The launcher
+copies each download out under its own name (Windows device names such as `NUL` get a `_` prefix), claims the name
+atomically and never replaces an existing file (` (2)`, ` (3)` …). A copy cut off by closing the browser is named and
+makes the launcher exit nonzero.
 
 The runner is stdlib only, with no network, no retry and no fallback. Exit 0 is ok, 2 a usage or plan problem, 3 a
-refusal and 4 a failed launcher.
+refusal and 4 a launcher that failed or could not start. Every command takes the plan:
 
 ```text
 python scripts/execute_chatgpt_assets.py check   --plan plan.json --node <id> --brief <brief.json>
 python scripts/execute_chatgpt_assets.py run     --plan plan.json --node <id> --brief <brief.json> --submit [--tabs N]
-python scripts/execute_chatgpt_assets.py status  --brief <brief.json>
-python scripts/execute_chatgpt_assets.py confirm --brief <brief.json> --area <name> --file <file> [--file <file>] [--user-sent]
+python scripts/execute_chatgpt_assets.py status  --plan plan.json --node <id> --brief <brief.json>
+python scripts/execute_chatgpt_assets.py confirm --plan plan.json --node <id> --brief <brief.json> --area <name> --file <file> [--file <file>] [--user-sent]
 ```
 
-- `check` verifies the plan digest and the node's route and handoff. It refuses a bound `SKILL.md` whose SHA-256
-  changed (`IMAGE_WEB_SKILL_CHANGED`, exit 3) and a launcher that resolves outside the skill folder, validates the
-  brief with the launcher's own `read_brief`, and prints the area count, the pending count and the tabs to open
-  (at most five).
-- `run` needs a fresh ready plan. It writes `<brief>.vibe.json`, starts the skill's `scripts/open_chats.py` with the
-  brief, `--tabs` and `--submit`, and returns when Simon closes the browser, so start it in the background. From the
-  sixth area on, each tab opens only after Simon closes one.
-- `status` merges the launcher journal `<brief>.chats.json` with `<brief>.vibe.json`. Each area is `not_opened`,
-  `draft_open`, `waiting_review` (sent), `uncertain_check_chat` (the click may not have reached ChatGPT; check that
-  chat before anything is resent) or `final`. The node is `complete` only when every area is final, otherwise
-  `waiting_user` (or `not_started`). A confirmed file that changes or disappears drops its area back.
+- Every command checks the plan digest and the node's route and handoff, then the pinned files against the plan, never
+  against the status file. A changed `SKILL.md`, `scripts/open_chats.py` or `scripts/pro_model.py` is
+  `IMAGE_WEB_SKILL_CHANGED` (exit 3, `detail` names the file), a script that resolves outside the skill folder is
+  `IMAGE_WEB_LAUNCHER_OUTSIDE_SKILL`. The launcher module is loaded from the checked bytes, not imported from the skill
+  folder. A `<brief stem>-images` that is a link or junction is `IMAGE_WEB_IMAGES_REDIRECTED`.
+- `check` validates the brief with the launcher's own `read_brief` and prints the area count, the pending count and
+  the tabs to open (at most five).
+- `run` needs a fresh ready plan. It creates the journal `<brief>.chats.json` before any tab opens, writes
+  `<brief>.vibe.json` (confirmations carry over only for the same run and node), and starts the launcher in a separate
+  interpreter (`-B -E -P -c`) that loads the pinned helper and launcher from bytes it hashes itself. `launched` is
+  reported only after the process exists; a spawn error is exit 4. The command returns when Simon closes the browser,
+  so start it in the background. From the sixth area on, each tab opens only after Simon closes one. When an earlier
+  run exists and the journal is gone, `--submit` is refused (`IMAGE_WEB_JOURNAL_MISSING`): check the open chats first;
+  without `--submit` the tabs open as unsent drafts.
+- `status` merges the journal with `<brief>.vibe.json` and refuses a status file of another run or node
+  (`IMAGE_WEB_NOT_STARTED`). Each area is `not_opened`, `draft_open`, `waiting_review` (sent), `uncertain_check_chat`
+  (the click may not have reached ChatGPT; check that chat before anything is resent) or `final`. An area is final only
+  when its confirmation names this run, this node and the prompt digest the journal recorded for its chat, the brief
+  still has that prompt, and every confirmed file keeps its size and SHA-256. The node is `complete` only when every
+  area is final, otherwise `waiting_user` (or `not_started`).
 - `confirm` runs only after Simon says the area is approved and downloaded. The area must have been sent
   (`--user-sent` for a draft Simon sent from the tab), and every file must be a non-empty regular file inside
-  `<brief stem>-images/`. Name, SHA-256 and size are recorded atomically.
+  `<brief stem>-images/`. Name, SHA-256 and size are recorded atomically with the run, node and prompt digest.
 
 Report open tabs and sent samples as waiting for Simon's review, never as done. When GPT-6 Pro cannot be confirmed or
 the image tool is disabled, the launcher stops that area and says why: report it and ask Simon. Codex `image_gen`

@@ -11,19 +11,106 @@ except ImportError:  # CI does not install Playwright; these tests need a local 
     async_playwright = None
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from open_chats import Journal, dispatch, read_brief, set_manual_download_folder, unique_target
+from open_chats import Journal, dispatch, publish, read_brief, safe_name, set_manual_download_folder
 
 
 class NameTest(unittest.TestCase):
     def test_original_name_then_numbered_without_overwrite(self):
         with tempfile.TemporaryDirectory() as temp:
-            folder, taken = Path(temp), set()
-            self.assertEqual(unique_target(folder, "hero.png", taken).name, "hero.png")
-            self.assertEqual(unique_target(folder, "hero.png", taken).name, "hero (2).png")  # Still saving.
-            (folder / "map.png").write_bytes(b"x")
-            self.assertEqual(unique_target(folder, "map.png", taken).name, "map (2).png")
-            self.assertEqual(unique_target(folder, "..\\a/b:c?.png", taken).name, "b_c_.png")
-            self.assertEqual(unique_target(folder, " . ", taken).name, "download")
+            folder = Path(temp)
+
+            def part(data):
+                path = folder / f".{data.decode()}.part"
+                path.write_bytes(data)
+                return path
+
+            self.assertEqual(publish(part(b"a"), folder, "hero.png").name, "hero.png")
+            self.assertEqual(publish(part(b"b"), folder, "hero.png").name, "hero (2).png")
+            (folder / "map.png").write_bytes(b"theirs")  # Someone else's file is never replaced.
+            self.assertEqual(publish(part(b"c"), folder, "map.png").name, "map (2).png")
+            self.assertEqual([(folder / n).read_bytes() for n in ("hero.png", "hero (2).png", "map.png", "map (2).png")],
+                             [b"a", b"b", b"theirs", b"c"])
+            self.assertEqual(len(list(folder.iterdir())), 4)  # No temporary copy is left behind.
+
+    def test_names_are_safe_on_windows(self):
+        cases = {"..\\a/b:c?.png": "b_c_.png", " . ": "download", "report. ": "report", "NUL.png": "_NUL.png",
+                 "con": "_con", "Lpt1.tar.gz": "_Lpt1.tar.gz", "COM¹.png": "_COM¹.png",
+                 "nul .txt": "_nul .txt", "console.png": "console.png", "aux1.png": "aux1.png"}
+        for suggested, expected in cases.items():
+            with self.subTest(suggested=suggested):
+                self.assertEqual(safe_name(suggested), expected)
+
+
+class FakeDownload:
+    def __init__(self, name, data, gate):
+        self.suggested_filename, self.data, self.gate = name, data, gate
+
+    async def save_as(self, path):
+        await self.gate.wait()
+        if self.data is None:
+            raise RuntimeError("Target page, context or browser has been closed")
+        Path(path).write_bytes(self.data)
+
+
+class FakePage:
+    def __init__(self):
+        self.handlers = {}
+
+    def on(self, event, handler):
+        self.handlers[event] = handler
+
+
+class FakeContext(FakePage):
+    def __init__(self):
+        super().__init__()
+        self.pages = []
+
+    def open(self):
+        page = FakePage()
+        self.handlers["page"](page)
+        return page
+
+
+class DrainTest(unittest.IsolatedAsyncioTestCase):
+    """Copies cut off by closing the browser are named and fail the launcher (no browser needed)."""
+
+    async def test_a_lost_copy_fails_the_run_and_names_the_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ctx, first, later = FakeContext(), asyncio.Event(), asyncio.Event()
+            downloads = await set_manual_download_folder(ctx, temp)
+            page = ctx.open()
+            page.handlers["download"](FakeDownload("hero.png", b"ok", first))
+            page.handlers["download"](FakeDownload("NUL.png", None, first))  # The browser closed mid-copy.
+            page.handlers["download"](FakeDownload("icon.png", b"x", first))
+            loop = asyncio.get_running_loop()
+            loop.call_later(.01, lambda: ctx.open().handlers["download"](
+                FakeDownload("map.png", b"map", later)))  # Starts while the first copies drain.
+            loop.call_later(.02, first.set)
+            loop.call_later(.08, later.set)
+            with self.assertRaises(SystemExit) as caught:  # Awaited directly, as open_chats() does.
+                await downloads.finish()
+            self.assertIn("_NUL.png", str(caught.exception.code))
+            self.assertNotEqual(caught.exception.code, 0)
+            self.assertEqual(sorted(p.name for p in Path(temp).iterdir()), ["hero.png", "icon.png", "map.png"])
+
+    async def test_a_copy_cancelled_before_it_starts_is_named(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ctx = FakeContext()
+            downloads = await set_manual_download_folder(ctx, temp)
+            ctx.open().handlers["download"](FakeDownload("hero.png", b"ok", asyncio.Event()))
+            next(iter(downloads.saves)).cancel()
+            with self.assertRaises(SystemExit) as caught:
+                await downloads.finish()
+            self.assertIn("hero.png", str(caught.exception.code))
+
+    async def test_every_copy_saved_finishes_cleanly(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ctx, gate = FakeContext(), asyncio.Event()
+            downloads = await set_manual_download_folder(ctx, temp)
+            ctx.open().handlers["download"](FakeDownload("hero.png", b"ok", gate))
+            gate.set()
+            self.assertIsNone(await downloads.finish())
+            self.assertEqual((Path(temp) / "hero.png").read_bytes(), b"ok")
 
 
 PICKER = '<button data-testid="model-switcher-dropdown-button">6 Pro</button>'

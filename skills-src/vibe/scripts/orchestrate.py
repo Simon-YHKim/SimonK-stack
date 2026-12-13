@@ -221,15 +221,31 @@ CHATGPT_WEB_MODEL = "gpt-6-pro"
 MAX_WEB_TABS = 5
 IMAGE_TOOLS = (CHATGPT_WEB_TRANSPORT, CODEX_IMAGE_TRANSPORT)
 IMAGE_TEXT_FIELDS = ("task", "acceptance", "brief", "notes")
-CODEX_IMAGE_NAMED = re.compile(
-    r"(?:codex|코덱스)\s*(?:의\s*)?(?:image[\s_-]?gen|이미지|image|그림)|image[_-]?gen"
-    r"|(?:codex|코덱스)\s*(?:으로|로)[^\n.!?]{0,20}?(?:이미지|그려|그림|만들)", re.I)
-# Mentions that turn Codex down ("Codex 말고", "Codex 이미지 토큰 아끼게") do not choose it.
-CODEX_IMAGE_DECLINED = re.compile(
-    r"(?:codex|코덱스|image[_-]?gen)[^\n.!?]{0,20}?(?:말고|대신|없이|빼고|아끼|아껴|절약|줄이|줄여|쓰지\s*말|쓰지\s*마|금지|토큰"
-    r"|tokens?|quota|usage|credits?)"
-    r"|(?:without|instead\s+of|not|no|avoid|save|saving|skip|don't\s+use)\s+(?:the\s+|using\s+)?(?:codex|image[_-]?gen)",
-    re.I)
+# The launcher and the helper it imports; the plan pins both by SHA-256 next to SKILL.md.
+CHATGPT_WEB_CODE = ("scripts/open_chats.py", "scripts/pro_model.py")
+# D-149 backstop only: the coordinator sets `image_tool: codex-image` when Simon asks for Codex image
+# generation. Text picks the D-121 lane only through a directive that names the tool ("Codex image_gen",
+# "Use Codex to generate", "Codex로 그려"); a mention ("Codex 이미지 가이드를 참고해", "an image-generation
+# app") does not. A negation counts only when it governs that same mention, so "Avoid Codex for copy" does
+# not cancel a separate explicit request.
+CODEX_MENTION = re.compile(r"(?<![A-Za-z0-9_-])(?:codex|image_gen)(?![A-Za-z0-9_-])|코덱스", re.I)
+CODEX_IMAGE_DIRECTIVES = tuple(re.compile(pattern, re.I) for pattern in (
+    r"(?:codex|코덱스)(?:'s|’s|의)?\s*(?:built-in\s+)?image[\s_]gen(?![A-Za-z0-9_-])",
+    r"\b(?:use|using|run|call|with|via|through)\s+(?:the\s+)?image_gen(?![A-Za-z0-9_-])",
+    r"(?<![A-Za-z0-9_-])image_gen\s*(?:으로|로)",
+    r"\b(?:use|using|have|let|ask|get)\s+codex\s+(?:to\s+)?(?:generate|draw|make|create|render|paint)\b",
+    r"\b(?:use|using)\s+codex\s+for\s+(?:the\s+|this\s+|these\s+|all\s+)?(?:images?|art|artwork|assets?|icons?"
+    r"|sprites?|illustrations?|backgrounds?|pictures?)\b",
+    r"(?:codex|코덱스)\s*(?:의\s*)?이미지\s*생성",
+    r"(?:codex|코덱스)\s*(?:의\s*)?(?:(?:이미지|image)\s*)?(?:으로|로)\s*(?:[^\s,.;!?]+\s+){0,3}?"
+    r"(?:그려(?!진)|만들어(?!진)|생성해|뽑아|이미지|해\s*(?:줘|주세요))",
+))
+CODEX_NEGATED_BEFORE = re.compile(
+    r"\b(?:not|no|never|avoid|avoiding|without|skip|skipping|instead\s+of|rather\s+than|don['’]?t|do\s+not"
+    r"|won['’]?t|save|saving|spare|except)\s+(?:[A-Za-z'’]+\s+){0,2}$", re.I)
+CODEX_NEGATED_AFTER = re.compile(
+    r"^[^\s,.;!?]*(?:\s+[^\s,.;!?]+){0,2}?\s*(?:말고|대신|없이|빼고|아끼|아껴|절약|줄이|줄여|쓰지\s*마|쓰지\s*말"
+    r"|금지|하지\s*마|안\s*써|안\s*쓰|quota|usage|credits?|limits?)", re.I)
 # Hub D-126 (Simon 2026-11-16, D-107 inside /vibe): Korean prose drafts run on Gemini 4
 # Neon, falling back to Carbon (D-133; Argon leaves Antigravity on 2026-11-30), through
 # `agy --print` (execute_agy_prose.py) under the same D-74 usage gate.
@@ -1950,10 +1966,22 @@ def requested_image_tool(step):
         value = step.get(field)
         parts.extend([value] if isinstance(value, str) else
                      [v for v in value if isinstance(v, str)] if isinstance(value, list) else [])
-    text = "\n".join(parts)
-    if CODEX_IMAGE_NAMED.search(text) and not CODEX_IMAGE_DECLINED.search(text):
+    if names_codex_image("\n".join(parts)):
         return CODEX_IMAGE_TRANSPORT, "text"
     return CHATGPT_WEB_TRANSPORT, "default"
+
+
+def names_codex_image(text):
+    """D-149 backstop: a directive that names Codex image generation and that no negation of the same
+    mention (within its sentence) turns down."""
+    for sentence in re.split(r"[\n.!?;。]+", text):
+        for directive in CODEX_IMAGE_DIRECTIVES:
+            for match in directive.finditer(sentence):
+                mentions = [m for m in CODEX_MENTION.finditer(sentence) if match.start() <= m.start() < match.end()]
+                if mentions and not any(CODEX_NEGATED_BEFORE.search(sentence[:m.start()])
+                                        or CODEX_NEGATED_AFTER.search(sentence[m.end():]) for m in mentions):
+                    return True
+    return False
 
 
 def chatgpt_web_skill(item):
@@ -1963,6 +1991,22 @@ def chatgpt_web_skill(item):
             or not isinstance(item.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", item["sha256"])):
         return None
     return item
+
+
+def chatgpt_web_code(skill_md):
+    """SHA-256 of the skill's launcher and helper, read inside the skill folder; None if one is missing
+    or resolves outside it. The runner executes only bytes that match these hashes."""
+    try:
+        root = Path(skill_md).resolve(strict=True).parent
+        files = {}
+        for relpath in CHATGPT_WEB_CODE:
+            path = (root / relpath).resolve(strict=True)
+            if not path.is_relative_to(root) or not path.is_file():
+                return None
+            files[relpath] = hashlib.sha256(path.read_bytes()).hexdigest()
+        return files
+    except OSError:
+        return None
 
 
 def chatgpt_web_route(now):
@@ -2328,6 +2372,10 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                 errors += ["RECURSIVE_SKILL", "IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL"]
             elif errors:
                 errors.append("IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL")
+            elif (code := chatgpt_web_code(item["path"])) is None:
+                errors += ["IMAGE_WEB_LAUNCHER_MISSING", "IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL"]
+                s["selection"] = selection_record(fit_policy, "situational", "IMAGE_WEB_LAUNCHER_MISSING")
+                s["selection"]["on_blocked"] = "ask Simon"
             else:
                 binding = {k: copy.deepcopy(item[k]) for k in
                            ("name", "canonical_name", "origin", "path", "resource_uri", "sha256",
@@ -2341,7 +2389,7 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                 s["selection"] = (selection_record(fit_policy, "ranked", rank=rank) if rank is not None
                                   else selection_record(fit_policy, "situational", why or "TOOL_NOT_RANKED"))
                 s["route"] = chatgpt_web_route(now)
-                s["handoff"] = {"kind": CHATGPT_WEB_TRANSPORT, "skill": copy.deepcopy(binding),
+                s["handoff"] = {"kind": CHATGPT_WEB_TRANSPORT, "skill": dict(copy.deepcopy(binding), files=code),
                                 "read_skills": s["skill_paths"],
                                 "runner": "scripts/execute_chatgpt_assets.py",
                                 "max_tabs": MAX_WEB_TABS, "model_check": "GPT-6 Pro before every send",

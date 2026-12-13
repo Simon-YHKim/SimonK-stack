@@ -1,16 +1,17 @@
 """Hub D-149: the ChatGPT web image lane, planner to runner. Offline: no ChatGPT, no network.
 
-The browser test drives the bound launcher against routed in-memory pages in headless Chromium and
+The browser test drives the pinned launcher against routed in-memory pages in headless Chromium and
 is skipped when Playwright is not installed (CI); every other test runs without a browser.
 """
 from __future__ import annotations
 
 import asyncio
 import contextlib
-import copy
 import io
 import json
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -31,6 +32,28 @@ except ImportError:  # CI does not install Playwright.
 
 SKILL_SOURCE = SCRIPTS.parents[1] / "chatgpt-asset-chats"
 NOW = fixtures.NOW
+
+# Text that explicitly asks for Codex image generation (D-121 lane), and text that only mentions
+# Codex, says no to it in the same directive, or asks for something else (ChatGPT web lane).
+CODEX_DIRECTIVES = (
+    "Use Codex to generate an image of the castle",
+    "Use Codex image_gen for the hero art. Avoid Codex for copy.",
+    "Use Codex image_gen for the hero art and avoid Codex for the copy",
+    "Codex image_gen으로 만들어", "codex image gen, please: three icons", "Codex's image_gen for the map",
+    "Use image_gen for the icons", "Have Codex draw the title card",
+    "Codex로 배경을 그려 줘", "코덱스 이미지로 아이콘 그려 줘", "코덱스 이미지 생성으로 아이콘 세트 만들어",
+    "image_gen으로 스프라이트 뽑아 줘", "ChatGPT 대신 Codex로 그려 줘",
+    "카피는 Codex 쓰지 말고 배경은 Codex로 그려 줘",
+)
+WEB_REQUESTS = (
+    "Create an icon for an image-generation app.", "Codex 이미지 가이드를 참고해 배경을 그려 줘",
+    "Draw the image generation pipeline diagram", "Generate a sprite sheet for my image_generation demo",
+    "Make a logo for a codex-style notebook app", "Codex로 만든 스타일 가이드를 참고해 배경 그려 줘",
+    "Avoid Codex for copy", "make icons without Codex", "Don't use Codex image_gen; draw it in the web UI",
+    "Use ChatGPT instead of Codex image_gen", "Not Codex image_gen: use the ChatGPT tabs",
+    "Codex 말고 ChatGPT로 그려 줘", "Codex image_gen 말고 웹으로 해 줘", "Codex 이미지 토큰 아끼게 배경 시안 만들어",
+    "배경 시안 만들어 줘",
+)
 
 
 def window_policy(now):
@@ -57,21 +80,49 @@ def catalog_for(skill_root):
     return orchestrate.discover_skills([str(Path(skill_root).parent)])
 
 
-def make_plan(steps, catalog, now=NOW, image_tools=(), policy=None):
+def make_plan(steps, catalog, now=NOW, image_tools=(), policy=None, run_id="d149-run"):
     registry = fixtures.fixture_registry([])
     registry["checked_at"] = now
     runtime = {"candidates": [], "tools": [], "observed_at": now, "image_tools": list(image_tools)}
-    request = {"run_id": "d149-run", "steps": steps, "budget": {}}
+    request = {"run_id": run_id, "steps": steps, "budget": {}}
     return orchestrate.make_plan(request, catalog, runtime, now, registry,
                                  policy if policy is not None else window_policy(now))
 
 
-def call(*argv):
+def redigest(plan):
+    plan["plan_digest"] = orchestrate.digest({k: v for k, v in plan.items() if k != "plan_digest"})
+    return plan
+
+
+def link_dir(link, target):
+    """A directory junction on Windows (no privilege needed), a symlink elsewhere."""
+    if sys.platform == "win32":
+        import _winapi
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        os.symlink(target, link, target_is_directory=True)
+
+
+def outputs(*argv):
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         code = ex.main(list(argv))
-    lines = [json.loads(line) for line in out.getvalue().splitlines() if line.startswith("{")]
+    return code, [json.loads(line) for line in out.getvalue().splitlines() if line.startswith("{")]
+
+
+def call(*argv):
+    code, lines = outputs(*argv)
     return code, lines[-1] if lines else None
+
+
+class FakeProcess:
+    pid = 4242
+
+    def __init__(self, code=0):
+        self.code = code
+
+    def wait(self):
+        return self.code
 
 
 class PlannerTests(unittest.TestCase):
@@ -98,6 +149,9 @@ class PlannerTests(unittest.TestCase):
         skill_md = self.skill / "SKILL.md"
         self.assertEqual((handoff["skill"]["name"], Path(handoff["skill"]["path"]), handoff["skill"]["sha256"]),
                          (orchestrate.CHATGPT_ASSET_SKILL, skill_md.resolve(), ex.file_sha256(skill_md)))
+        # The executable code is pinned too, not only SKILL.md.
+        self.assertEqual(handoff["skill"]["files"], {rel: ex.file_sha256(self.skill / rel)
+                                                     for rel in ("scripts/open_chats.py", "scripts/pro_model.py")})
         self.assertIn(handoff["skill"]["path"], node["skill_paths"])
         billing = node["route"]["billing"]
         self.assertEqual((billing["mode"], billing["attended"], billing["api_fallback_disabled"],
@@ -106,10 +160,13 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual(node["rejected_candidates"], [])  # Codex was never assessed, let alone chosen.
         self.assertNotIn(self.codex["id"], json.dumps(node))
 
-    def test_naming_codex_image_gen_keeps_the_d121_lane(self):
-        for task in ("Codex image_gen으로 만들어", "코덱스 이미지로 아이콘 그려 줘", "image_gen으로 배경 만들어"):
-            with self.subTest(task=task):
-                plan = make_plan([image_step(task)], self.catalog, image_tools=[self.codex])
+    def test_explicit_codex_directives_keep_the_d121_lane(self):
+        cases = [image_step(task) for task in CODEX_DIRECTIVES]
+        # A separate "avoid Codex" directive in another field does not cancel the explicit request.
+        cases.append(image_step("Use Codex image_gen for the hero art", acceptance=["Avoid Codex for copy."]))
+        for step in cases:
+            with self.subTest(task=step["task"]):
+                plan = make_plan([step], self.catalog, image_tools=[self.codex])
                 node = plan["steps"][0]
                 self.assertEqual(plan["status"], "ready", node["errors"])
                 self.assertEqual(node["image_request"], {"tool": "codex-image", "source": "text"})
@@ -118,11 +175,13 @@ class PlannerTests(unittest.TestCase):
                 self.assertEqual((node["selection"]["mode"], node["selection"]["rank"]), ("ranked", 1))
                 self.assertIn({"rank": 0, "tool": "chatgpt-web", "reasons": ["CODEX_IMAGE_REQUESTED"]},
                               node["selection"]["skipped"])
-        # Turning Codex down, or the token-saving reason for this lane, does not choose it.
-        for task in ("Codex 이미지 토큰 아끼게 배경 시안 만들어", "codex 말고 ChatGPT로 캐릭터 시안", "make icons without Codex"):
+
+    def test_mentions_and_turned_down_codex_stay_on_the_web(self):
+        for task in WEB_REQUESTS:
             with self.subTest(task=task):
                 node = make_plan([image_step(task)], self.catalog, image_tools=[self.codex])["steps"][0]
-                self.assertEqual(node["image_request"]["tool"], "chatgpt-web")
+                self.assertEqual((node["image_request"], node["handoff"]["kind"]),
+                                 ({"tool": "chatgpt-web", "source": "default"}, "chatgpt-web"))
 
     def test_missing_skill_blocks_and_never_picks_codex(self):
         for catalog in ({}, {orchestrate.CHATGPT_ASSET_SKILL: dict(self.catalog[orchestrate.CHATGPT_ASSET_SKILL],
@@ -137,6 +196,15 @@ class PlannerTests(unittest.TestCase):
                 self.assertEqual(node["rejected_candidates"], [])
                 self.assertEqual((node["selection"]["mode"], node["selection"]["reason"], node["selection"]["on_blocked"]),
                                  ("situational", "IMAGE_WEB_SKILL_NOT_FOUND", "ask Simon"))
+
+    def test_missing_launcher_code_blocks_the_plan(self):
+        (self.skill / "scripts" / "pro_model.py").unlink()
+        plan = make_plan([image_step()], catalog_for(self.skill), image_tools=[self.codex])
+        node = plan["steps"][0]
+        self.assertEqual((plan["status"], node["errors"], node["handoff"], node["rejected_candidates"]),
+                         ("blocked", ["IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL", "IMAGE_WEB_LAUNCHER_MISSING"],
+                          None, []))
+        self.assertEqual(node["selection"]["on_blocked"], "ask Simon")
 
     def test_explicit_image_tool_wins_over_the_text(self):
         node = make_plan([image_step("Codex image_gen으로 만들어", image_tool="chatgpt-web")], self.catalog,
@@ -168,31 +236,32 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(plan["status"], "ready", plan["steps"][0]["errors"])
         self.plan = self.root / "plan.json"
         self.plan.write_text(json.dumps(plan), encoding="utf-8")
+        self.pin = plan["steps"][0]["handoff"]["skill"]
         self.brief = self.root / "work" / "assets.json"
         self.brief.parent.mkdir()
         self.write_brief(["배경", "주인공", "아이콘"])
         self.images = self.root / "work" / "assets-images"
-        _, self.launcher = ex.load_launcher(self.skill)
+        self.journal = self.brief.with_name(self.brief.name + ".chats.json")
+        self.status_file = self.brief.with_name(self.brief.name + ".vibe.json")
+        self.launcher = ex.bound_skill(self.pin)["module"]
 
     def write_brief(self, names):
         areas = [{"name": n, "sample": n + " 대표 시안 한 장.", "finals": [n + " 밤 버전"]} for n in names]
         self.brief.write_text(json.dumps({"style": "평면 일러스트", "areas": areas}, ensure_ascii=False),
                               encoding="utf-8")
 
-    def args(self, command, *extra):
-        if command in ("check", "run"):
-            return (command, "--plan", str(self.plan), "--node", "art", "--brief", str(self.brief), *extra)
-        return (command, "--brief", str(self.brief), *extra)
+    def args(self, command, *extra, plan=None):
+        return (command, "--plan", str(plan or self.plan), "--node", "art", "--brief", str(self.brief), *extra)
 
-    def start(self, submit=True):
-        with patch.object(ex, "launch", return_value=0) as launch:
-            code, out = call(*self.args("run", *(["--submit"] if submit else [])))
+    def start(self, submit=True, plan=None):
+        with patch.object(ex, "launch", return_value=FakeProcess(0)) as launch:
+            code, out = call(*self.args("run", *(["--submit"] if submit else []), plan=plan))
         self.assertEqual((code, out["launcher_exit"]), (0, 0))
         return launch.call_args
 
     def record(self, statuses):
         prompts = self.launcher.read_brief(self.brief)
-        journal = self.launcher.Journal(self.brief.with_name(self.brief.name + ".chats.json"))
+        journal = self.launcher.Journal(self.journal)
         for name, status in statuses.items():
             journal.record(name, prompts[name], status)
 
@@ -200,6 +269,12 @@ class RunnerTests(unittest.TestCase):
         self.images.mkdir(exist_ok=True)
         (self.images / name).write_bytes(data)
         return str(self.images / name)
+
+    def confirm_all(self):
+        self.record({"배경": "submit-clicked", "주인공": "submit-clicked", "아이콘": "submit-clicked"})
+        for name, file in (("배경", "bg.png"), ("주인공", "hero.png"), ("아이콘", "icon.png")):
+            self.assertEqual(call(*self.args("confirm", "--area", name, "--file", self.image(file)))[0], 0)
+        self.assertEqual(call(*self.args("status"))[1]["state"], "complete")
 
     def test_check_resolves_the_bound_skill_and_counts_tabs(self):
         code, out = call(*self.args("check"))
@@ -210,20 +285,58 @@ class RunnerTests(unittest.TestCase):
         self.write_brief([str(i) for i in range(7)])
         self.assertEqual(call(*self.args("check"))[1]["tabs_to_open"], 5)
 
-    def test_run_starts_the_bound_launcher_once_and_reports_no_completion(self):
+    def test_run_starts_the_pinned_launcher_once_and_reports_no_completion(self):
         argv = self.start()[0][0]
-        self.assertEqual(argv, [sys.executable, str((self.skill / "scripts" / "open_chats.py").resolve()),
+        scripts = (self.skill / "scripts").resolve()
+        self.assertEqual(argv, [sys.executable, "-B", "-E", "-P", "-c", ex.BOOTSTRAP,
+                                str(scripts / "open_chats.py"), self.pin["files"]["scripts/open_chats.py"],
+                                str(scripts / "pro_model.py"), self.pin["files"]["scripts/pro_model.py"],
                                 str(self.brief.resolve()), "--tabs", "3", "--submit"])
-        status = json.loads(self.brief.with_name("assets.json.vibe.json").read_text(encoding="utf-8"))
+        status = json.loads(self.status_file.read_text(encoding="utf-8"))
         self.assertEqual((status["run_id"], status["node"], status["areas"]), ("d149-run", "art", {}))
-        with patch.object(ex, "launch", return_value=1):
+        self.assertEqual(json.loads(self.journal.read_text(encoding="utf-8")), {})  # Initialized before dispatch.
+        with patch.object(ex, "launch", return_value=FakeProcess(1)):
             self.assertEqual(call(*self.args("run", "--tabs", "2"))[0], 4)
-        stale = json.loads(self.plan.read_text(encoding="utf-8"))
-        stale["steps"][0]["handoff"]["auto_fallback"] = "codex-image"
-        self.plan.write_text(json.dumps(stale), encoding="utf-8")
-        with patch.object(ex, "launch") as launch:
-            self.assertEqual(call(*self.args("run"))[1]["error"], "IMAGE_WEB_PLAN_CHANGED")
-        launch.assert_not_called()
+        # A launcher that cannot start is exit 4, and nothing claims it was launched.
+        with patch.object(ex, "launch", side_effect=FileNotFoundError("python")):
+            code, lines = outputs(*self.args("run"))
+        self.assertEqual((code, lines[-1]["error"]), (4, "IMAGE_WEB_LAUNCH_FAILED"))
+        self.assertFalse(any(line.get("launched") for line in lines))
+        # An edited plan fails its digest; a re-digested one still fails the no-fallback rule.
+        plan = json.loads(self.plan.read_text(encoding="utf-8"))
+        plan["steps"][0]["handoff"]["auto_fallback"] = "codex-image"
+        for edited, expected in ((plan, (2, "IMAGE_WEB_PLAN_CHANGED")),
+                                 (redigest(json.loads(json.dumps(plan))), (2, "IMAGE_WEB_ROUTE_REQUIRED"))):
+            self.plan.write_text(json.dumps(edited), encoding="utf-8")
+            with self.subTest(expected=expected), patch.object(ex, "launch") as launch:
+                code, out = call(*self.args("run"))
+                self.assertEqual((code, out["error"]), expected)
+                launch.assert_not_called()
+
+    def test_bootstrap_runs_only_the_pinned_bytes(self):
+        skill = ex.bound_skill(self.pin)
+        argv = ex.launcher_argv(skill, self.brief.resolve(), 3, False) + ["--check"]
+        (self.root / "pro_model.py").write_text("raise SystemExit('planted helper ran')\n", encoding="utf-8")
+
+        def launched():
+            done = subprocess.run(argv, cwd=self.root, capture_output=True, timeout=60)
+            return done.returncode, done.stdout.decode("utf-8"), done.stderr.decode("utf-8")
+
+        code, out, err = launched()  # The working folder's pro_model.py is never imported.
+        self.assertEqual(code, 0, err)
+        self.assertIn("영역 3개", out)
+        for relpath in ("scripts/pro_model.py", "scripts/open_chats.py"):
+            path = self.skill / relpath
+            original = path.read_bytes()
+            path.write_bytes(original + b"\n# changed after the plan\n")
+            try:
+                code, out, err = launched()
+            finally:
+                path.write_bytes(original)
+            with self.subTest(relpath=relpath):
+                self.assertNotEqual(code, 0)
+                self.assertIn("IMAGE_WEB_SKILL_CHANGED", err)
+                self.assertNotIn("영역", out)
 
     def test_never_complete_before_every_area_is_confirmed(self):
         self.start()
@@ -250,6 +363,44 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual((out["state"], out["areas"][0]["state"]), ("waiting_user", "waiting_review"))
         self.assertIn("CONFIRMED_FILE_MISSING_OR_CHANGED:bg.png", out["areas"][0]["problems"])
 
+    def test_stale_confirmations_never_count(self):
+        self.start()
+        self.confirm_all()
+        # The chat was reopened with another prompt: the old confirmation is not for it.
+        entries = json.loads(self.journal.read_text(encoding="utf-8"))
+        original = entries["배경"]["digest"]
+        entries["배경"]["digest"] = "0" * 64
+        self.journal.write_text(json.dumps(entries), encoding="utf-8")
+        area = call(*self.args("status"))[1]["areas"][0]
+        self.assertEqual((area["state"], area["problems"]),
+                         ("waiting_review", ["BRIEF_CHANGED_AFTER_OPEN", "CONFIRMATION_DOES_NOT_MATCH_THIS_CHAT"]))
+        entries["배경"]["digest"] = original
+        self.journal.write_text(json.dumps(entries), encoding="utf-8")
+        # The brief changed after the chat opened: never final, whatever was confirmed.
+        text = self.brief.read_text(encoding="utf-8")
+        self.brief.write_text(text.replace("배경 대표", "배경 수정"), encoding="utf-8")
+        out = call(*self.args("status"))[1]
+        self.assertEqual((out["state"], out["areas"][0]["state"]), ("waiting_user", "waiting_review"))
+        self.assertIn("BRIEF_CHANGED_AFTER_OPEN", out["areas"][0]["problems"])
+        self.brief.write_text(text, encoding="utf-8")
+        self.assertEqual(call(*self.args("status"))[1]["state"], "complete")
+        # A confirmation written without run, node and prompt binding does not count.
+        status = json.loads(self.status_file.read_text(encoding="utf-8"))
+        status["areas"]["주인공"] = {k: v for k, v in status["areas"]["주인공"].items() if k != "prompt_digest"}
+        self.status_file.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(call(*self.args("status"))[1]["areas"][1]["state"], "waiting_review")
+        # Another run of the same brief starts without the earlier confirmations.
+        other = self.root / "plan-2.json"
+        other.write_text(json.dumps(make_plan([image_step()], catalog_for(self.skill), now=self.now,
+                                              run_id="d149-run-2")), encoding="utf-8")
+        self.assertEqual(call(*self.args("status", plan=other))[1]["error"], "IMAGE_WEB_NOT_STARTED")
+        with patch.object(ex, "launch") as launch:  # Every chat is already open: nothing is sent again.
+            self.assertEqual(call(*self.args("run", "--submit", plan=other))[1]["launched"], False)
+        launch.assert_not_called()
+        self.assertEqual(json.loads(self.status_file.read_text(encoding="utf-8"))["areas"], {})
+        out = call(*self.args("status", plan=other))[1]
+        self.assertEqual((out["run_id"], out["state"], out["counts"]), ("d149-run-2", "waiting_user", {"waiting_review": 3}))
+
     def test_confirm_refusals(self):
         self.start(submit=False)
         self.record({"배경": "submit-clicked", "주인공": "draft"})
@@ -265,7 +416,7 @@ class RunnerTests(unittest.TestCase):
             with self.subTest(error=error, extra=extra[1]):
                 code, out = call(*self.args("confirm", *extra))
                 self.assertEqual((code, out["ok"], out["error"]), (3, False, error))
-        status = json.loads(self.brief.with_name("assets.json.vibe.json").read_text(encoding="utf-8"))
+        status = json.loads(self.status_file.read_text(encoding="utf-8"))
         self.assertEqual(status["areas"], {})
         # A draft that Simon sent from the tab is confirmed only when that is said explicitly.
         code, out = call(*self.args("confirm", "--area", "주인공", "--file", self.image("b.png"), "--user-sent"))
@@ -277,51 +428,87 @@ class RunnerTests(unittest.TestCase):
                          "IMAGE_WEB_BRIEF_CHANGED")
         self.assertIn("BRIEF_CHANGED_AFTER_OPEN", call(*self.args("status"))[1]["areas"][0]["problems"])
 
-    def test_a_changed_skill_is_refused_everywhere(self):
+    def test_changed_skill_code_is_refused_everywhere(self):
         self.start()
         self.record({"배경": "submit-clicked"})
-        skill_md = self.skill / "SKILL.md"
-        skill_md.write_bytes(skill_md.read_bytes() + b"\nchanged\n")
+        for relpath in ("SKILL.md", "scripts/open_chats.py", "scripts/pro_model.py"):
+            path = self.skill / relpath
+            original = path.read_bytes()
+            path.write_bytes(original + b"\n# changed after the plan\n")
+            # The status file is not a source of the pin: rewriting it to the new hash changes nothing.
+            status = json.loads(self.status_file.read_text(encoding="utf-8"))
+            status["skill"]["sha256"] = ex.file_sha256(self.skill / "SKILL.md")
+            status["skill"]["files"] = {rel: ex.file_sha256(self.skill / rel) for rel in status["skill"]["files"]}
+            self.status_file.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
+            for command, extra in (("check", ()), ("run", ()), ("status", ()),
+                                   ("confirm", ("--area", "배경", "--file", self.image("bg.png")))):
+                with self.subTest(relpath=relpath, command=command), patch.object(ex, "launch") as launch:
+                    code, out = call(*self.args(command, *extra))
+                    self.assertEqual((code, out["error"], out["detail"]), (3, "IMAGE_WEB_SKILL_CHANGED", relpath))
+                    launch.assert_not_called()
+            path.write_bytes(original)
+
+    def test_code_outside_the_skill_is_refused(self):
+        scripts = self.skill / "scripts"
+        elsewhere = self.root / "elsewhere"
+        shutil.copytree(scripts, elsewhere)
+        shutil.rmtree(scripts)
+        link_dir(scripts, elsewhere)  # Same bytes, same hashes, but outside the skill folder.
+        code, out = call(*self.args("check"))
+        self.assertEqual((code, out["error"], out["detail"]), (3, "IMAGE_WEB_LAUNCHER_OUTSIDE_SKILL",
+                                                               "scripts/open_chats.py"))
+
+    def test_redirected_images_folder_is_refused(self):
+        self.start()
+        self.record({"배경": "submit-clicked"})
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        (elsewhere / "bg.png").write_bytes(b"\x89PNG elsewhere")
+        link_dir(self.images, elsewhere)
         for command, extra in (("check", ()), ("run", ()), ("status", ()),
-                               ("confirm", ("--area", "배경", "--file", self.image("bg.png")))):
+                               ("confirm", ("--area", "배경", "--file", "bg.png"))):
             with self.subTest(command=command), patch.object(ex, "launch") as launch:
                 code, out = call(*self.args(command, *extra))
-                self.assertEqual((code, out["error"]), (3, "IMAGE_WEB_SKILL_CHANGED"))
+                self.assertEqual((code, out["error"]), (3, "IMAGE_WEB_IMAGES_REDIRECTED"))
                 launch.assert_not_called()
+        self.assertEqual(json.loads(self.status_file.read_text(encoding="utf-8"))["areas"], {})
 
-    def test_launcher_outside_the_skill_is_refused(self):
-        outside = self.root / "elsewhere.py"
-        outside.write_text("raise SystemExit('must not load')\n", encoding="utf-8")
-        launcher = self.skill / "scripts" / "open_chats.py"
-        launcher.unlink()
-        try:
-            launcher.symlink_to(outside)
-        except OSError as exc:  # Windows without symlink rights.
-            self.skipTest("symlinks unavailable: " + type(exc).__name__)
-        with self.assertRaises(ex.Refused) as caught:
-            ex.load_launcher(self.skill)
-        self.assertEqual(caught.exception.code, "IMAGE_WEB_LAUNCHER_OUTSIDE_SKILL")
+    def test_missing_journal_refuses_a_second_send(self):
+        self.start()
+        self.record({"배경": "submit-clicked"})
+        self.journal.unlink()
+        with patch.object(ex, "launch") as launch:
+            code, out = call(*self.args("run", "--submit"))
+        self.assertEqual((code, out["error"]), (3, "IMAGE_WEB_JOURNAL_MISSING"))
+        launch.assert_not_called()
+        # Unsent drafts stay possible, so Simon can compare them with the chats already open.
+        argv = self.start(submit=False)[0][0]
+        self.assertNotIn("--submit", argv)
+        self.assertEqual(json.loads(self.journal.read_text(encoding="utf-8")), {})
 
     def test_wrong_route_is_a_plan_error(self):
+        self.assertEqual(call(*self.args("status"))[1]["error"], "IMAGE_WEB_NOT_STARTED")
         plan = json.loads(self.plan.read_text(encoding="utf-8"))
         plan["steps"][0]["handoff"]["kind"] = "codex-image"
-        plan["plan_digest"] = orchestrate.digest({k: v for k, v in plan.items() if k != "plan_digest"})
-        self.plan.write_text(json.dumps(plan), encoding="utf-8")
-        code, out = call(*self.args("check"))
-        self.assertEqual((code, out["error"]), (2, "IMAGE_WEB_ROUTE_REQUIRED"))
-        self.assertEqual(call(*self.args("status"))[1]["error"], "IMAGE_WEB_NOT_STARTED")
+        self.plan.write_text(json.dumps(redigest(plan)), encoding="utf-8")
+        for command in ("check", "status"):
+            with self.subTest(command=command):
+                code, out = call(*self.args(command))
+                self.assertEqual((code, out["error"]), (2, "IMAGE_WEB_ROUTE_REQUIRED"))
 
 
 PICKER = '<button data-testid="model-switcher-dropdown-button">6 Pro</button>'
 FORM = PICKER + """<textarea id="prompt-textarea"></textarea>
 <button data-testid="send-button" onclick="window.sent.push(document.querySelector('textarea').value)">Send</button>
 <script>window.sent = [];</script>"""
+PNG = "iVBORw0KGgo="  # The 8-byte PNG signature.
 
 
 @unittest.skipUnless(async_playwright, "Playwright is not installed")
 class BrowserTests(unittest.IsolatedAsyncioTestCase):
-    """Six areas through the bound launcher: five tabs, the sixth after one closes. Pages are routed
-    in memory; nothing reaches chatgpt.com."""
+    """Six areas through the pinned launcher: five tabs, the sixth after one closes, and a real download
+    from that later tab through the launcher's handler. Pages are routed in memory; nothing reaches
+    chatgpt.com."""
 
     async def test_six_areas_five_tabs_then_user_confirmation(self):
         temp = tempfile.TemporaryDirectory()
@@ -330,7 +517,8 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         skill = copy_skill(root)
         now = datetime.now(timezone.utc).isoformat()
         plan_file = root / "plan.json"
-        plan_file.write_text(json.dumps(make_plan([image_step()], catalog_for(skill), now=now)), encoding="utf-8")
+        plan = make_plan([image_step()], catalog_for(skill), now=now)
+        plan_file.write_text(json.dumps(plan), encoding="utf-8")
         brief = root / "work" / "assets.json"
         brief.parent.mkdir()
         names = ["하늘 배경", "숲 배경", "주인공", "동료", "적", "아이콘"]
@@ -340,12 +528,12 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         plan_args = ("--plan", str(plan_file), "--node", "art", "--brief", str(brief))
         code, out = call("check", *plan_args)
         self.assertEqual((code, out["pending"], out["tabs_to_open"]), (0, 6, 5))
-        with patch.object(ex, "launch", return_value=0):
+        with patch.object(ex, "launch", return_value=FakeProcess(0)):
             self.assertEqual(call("run", "--submit", *plan_args)[0], 0)
-        plan = json.loads(plan_file.read_text(encoding="utf-8"))
-        _, launcher = ex.load_launcher(Path(plan["steps"][0]["handoff"]["skill"]["path"]).parent)
+        launcher = ex.bound_skill(plan["steps"][0]["handoff"]["skill"])["module"]
         prompts = launcher.read_brief(brief)
         journal_path = brief.with_name(brief.name + ".chats.json")
+        images = brief.parent / "assets-images"
 
         pw = await async_playwright().start()
         self.addAsyncCleanup(pw.stop)
@@ -353,6 +541,7 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(browser.close)
         ctx = await browser.new_context()
         await ctx.route("**/*", lambda route: route.fulfill(content_type="text/html; charset=utf-8", body=FORM))
+        downloads = await launcher.set_manual_download_folder(ctx, images)  # As open_chats() does.
         closed = asyncio.Event()
 
         async def sent(n):
@@ -364,25 +553,39 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         await sent(5)
         self.assertEqual(len(ctx.pages), 5)
         self.assertFalse(task.done())
-        out = call("status", "--brief", str(brief))[1]
+        out = call("status", *plan_args)[1]
         self.assertEqual((out["state"], out["counts"]), ("waiting_user", {"waiting_review": 5, "not_opened": 1}))
-        images = brief.parent / "assets-images"
-        images.mkdir()
         (images / "a.png").write_bytes(b"png")
-        code, out = call("confirm", "--brief", str(brief), "--area", "아이콘", "--file", "a.png")
+        code, out = call("confirm", *plan_args, "--area", "아이콘", "--file", "a.png")
         self.assertEqual((code, out["error"]), (3, "IMAGE_WEB_AREA_NOT_SENT"))
         await ctx.pages[0].close()
         await asyncio.wait_for(task, 15)
         self.assertEqual(len(ctx.pages), 5)
-        self.assertEqual(await ctx.pages[-1].evaluate("window.sent"), [prompts["아이콘"]])
-        out = call("status", "--brief", str(brief))[1]
+        later = ctx.pages[-1]  # Opened after the first tab closed.
+        self.assertEqual(await later.evaluate("window.sent"), [prompts["아이콘"]])
+        out = call("status", *plan_args)[1]
         self.assertEqual((out["state"], out["counts"]), ("waiting_user", {"waiting_review": 6}))
+        # Simon downloads the approved icon from that later tab with the page's own link.
+        await later.evaluate("""data => { const a = document.createElement('a'); a.id = 'dl';
+            a.download = 'icon.png'; a.href = 'data:image/png;base64,' + data; a.textContent = 'Download';
+            document.body.append(a); }""", PNG)
+        await later.click("#dl")
+        icon = images / "icon.png"
+        async with asyncio.timeout(10):
+            while not icon.is_file():
+                await asyncio.sleep(.02)
+        await downloads.finish()  # Every copy finished; none was lost.
+        self.assertEqual(icon.read_bytes(), b"\x89PNG\r\n\x1a\n")
         for index, name in enumerate(names):
-            (images / f"{index}.png").write_bytes(b"png" + bytes([index]))
-            code, out = call("confirm", "--brief", str(brief), "--area", name, "--file", f"{index}.png")
+            if name == "아이콘":
+                file = "icon.png"
+            else:
+                file = f"{index}.png"
+                (images / file).write_bytes(b"png" + bytes([index]))
+            code, out = call("confirm", *plan_args, "--area", name, "--file", file)
             self.assertEqual(code, 0, out)
             expected = "complete" if index == len(names) - 1 else "waiting_user"
-            self.assertEqual(call("status", "--brief", str(brief))[1]["state"], expected)
+            self.assertEqual(call("status", *plan_args)[1]["state"], expected)
 
 
 if __name__ == "__main__":

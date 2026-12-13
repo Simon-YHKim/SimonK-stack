@@ -139,8 +139,9 @@ run-state. Gates never relax in this mode. Recent X discourse has no task type: 
 browsing, corroborated with primary sources.
 
 `IMAGE_GENERATION` (D-149) defaults to the ChatGPT web lane through `chatgpt-asset-chats`: visible tabs, at most
-five, GPT-6 Pro checked before every send. Codex `image_gen` (D-121) runs only when the request names it or sets
-`image_tool: codex-image`; a blocked web lane asks Simon and never falls back to Codex or a paid API. Write one brief:
+five, GPT-6 Pro checked before every send. Set `image_tool: codex-image` only when Simon explicitly asks for Codex
+image generation (D-121); the text match is a narrow backstop. A blocked web lane asks Simon and never falls back to
+Codex or a paid API. The plan pins `SKILL.md` and the launcher code by SHA-256, and every runner command takes the plan. Write one brief:
 a shared style, and per area one representative sample plus its finals. Independent areas (background, character)
 get separate chats; one character's expressions and poses stay in one area's finals. The first request is one sample
 per area; Simon revises and approves in that tab, an approved sample that meets the delivery spec is used as is, and

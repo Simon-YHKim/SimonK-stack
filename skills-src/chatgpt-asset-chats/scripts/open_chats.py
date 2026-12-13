@@ -2,11 +2,13 @@
 
 import argparse
 import asyncio
+import contextlib
 import hashlib
 import json
 import os
 import re
 import sys
+import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -137,18 +139,75 @@ async def dispatch(context, prompts, journal, limit, submit, closed):
 
 
 UNSAFE_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+# Windows opens these names as devices whatever the extension: NUL.png is the null device.
+RESERVED_NAME = re.compile(r"^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[0-9¹²³]|LPT[0-9¹²³])$", re.I)
 
 
-def unique_target(folder, suggested, taken):
-    """folder/<original name>; ` (2)`, ` (3)` ... when that name exists or is being saved."""
-    name = UNSAFE_NAME.sub("_", (suggested or "").replace("\\", "/").rsplit("/", 1)[-1]).strip(" .") or "download"
+def safe_name(suggested):
+    """The download's own file name without folders, trailing dots or spaces, or a device name."""
+    name = UNSAFE_NAME.sub("_", (suggested or "").replace("\\", "/").rsplit("/", 1)[-1]).strip(" .")
+    if RESERVED_NAME.match(name.split(".", 1)[0].rstrip(" ")):
+        name = "_" + name
+    return name or "download"
+
+
+def publish(part, folder, name):
+    """Move a finished copy to folder/<name>, else ` (2)`, ` (3)` ...; an existing file is never replaced."""
     stem, suffix = os.path.splitext(name)
-    target, number = folder / name, 1
-    while target.exists() or str(target).casefold() in taken:
-        number += 1
-        target = folder / f"{stem} ({number}){suffix}"
-    taken.add(str(target).casefold())
-    return target
+    number = 1
+    while True:
+        target = folder / (name if number == 1 else f"{stem} ({number}){suffix}")
+        try:  # O_EXCL claims the name atomically, so a file that appears meanwhile is never overwritten.
+            os.close(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        except FileExistsError:
+            number += 1
+            continue
+        try:
+            os.replace(part, target)
+        except OSError:
+            with contextlib.suppress(OSError):
+                target.unlink()
+            raise
+        return target
+
+
+class Downloads:
+    """User-clicked downloads from every tab, copied out of Playwright's temporary files."""
+
+    def __init__(self, folder):
+        self.folder, self.saves, self.saved, self.failed = folder, set(), [], []
+
+    async def keep(self, download, name):
+        part = self.folder / f".{uuid.uuid4().hex}.part"
+        try:
+            await download.save_as(part)
+            target = publish(part, self.folder, name)
+        except (Exception, asyncio.CancelledError) as exc:  # The browser can close before the copy finishes.
+            self.failed.append(name)
+            with contextlib.suppress(OSError):
+                part.unlink()
+            print(f"다운로드 저장 실패: {name}: {exc}", file=sys.stderr, flush=True)
+            return
+        self.saved.append(target)
+        print(f"다운로드 저장: {target}", flush=True)
+
+    def on_download(self, download):
+        name = safe_name(download.suggested_filename)
+        task = asyncio.ensure_future(self.keep(download, name))
+        self.saves.add(task)
+
+        def done(finished):
+            self.saves.discard(finished)
+            if finished.cancelled():  # Cancelled before the copy started.
+                self.failed.append(name)
+        task.add_done_callback(done)
+
+    async def finish(self):
+        """Wait for every copy, including ones that start meanwhile; fail the run if any was lost."""
+        while self.saves:
+            await asyncio.gather(*list(self.saves), return_exceptions=True)
+        if self.failed:
+            raise SystemExit("다운로드 저장 실패(ChatGPT에서 다시 내려받으세요): " + ", ".join(self.failed))
 
 
 async def set_manual_download_folder(context, folder):
@@ -158,30 +217,15 @@ async def set_manual_download_folder(context, folder):
     # every tab of the context, without overwriting an existing file.
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
-    saves, taken = set(), set()
-
-    async def keep(download, target):
-        try:
-            await download.save_as(target)
-            print(f"다운로드 저장: {target}", flush=True)
-        except Exception as exc:  # The browser can close before the copy finishes.
-            print(f"다운로드 저장 실패: {target.name}: {exc}", file=sys.stderr, flush=True)
-        finally:
-            taken.discard(str(target).casefold())
-
-    def on_download(download):
-        # The name is reserved here, before any await, so two downloads never share it.
-        task = asyncio.ensure_future(keep(download, unique_target(folder, download.suggested_filename, taken)))
-        saves.add(task)
-        task.add_done_callback(saves.discard)
+    downloads = Downloads(folder)
 
     def watch(page):
-        page.on("download", on_download)
+        page.on("download", downloads.on_download)
 
     context.on("page", watch)
     for page in context.pages:
         watch(page)
-    return saves
+    return downloads
 
 
 async def open_chats(args, prompts, journal_path):
@@ -194,10 +238,10 @@ async def open_chats(args, prompts, journal_path):
         context = await pw.chromium.launch_persistent_context(profile, headless=False)
         closed = asyncio.Event()
         context.on("close", lambda *_: closed.set())
-        saves = set()
+        downloads = None
         try:
             folder = args.brief.parent / (args.brief.stem + "-images")
-            saves = await set_manual_download_folder(context, folder)
+            downloads = await set_manual_download_folder(context, folder)
             print(f"사용자가 다운로드한 이미지의 저장 위치: {folder.resolve()}", flush=True)
             journal = Journal(journal_path)
             await dispatch(context, prompts, journal, args.tabs, args.submit, closed)
@@ -212,8 +256,8 @@ async def open_chats(args, prompts, journal_path):
             await closed.wait()
             raise SystemExit(1)
         finally:
-            if saves:  # Let copies that were already running finish or report before exit.
-                await asyncio.gather(*list(saves), return_exceptions=True)
+            if downloads is not None:  # Copies finish or are named before the launcher exits.
+                await downloads.finish()
 
 
 def main():
