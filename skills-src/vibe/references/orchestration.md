@@ -606,6 +606,27 @@ recently-changed scope, behavior preservation and "do not over-simplify"; `cyclo
 (`saurabhkumar8112`, Apache-2.0, 409 stars) for guard clauses, extracted functions, lookup tables and
 named predicates without gaming the metric. The local `karpathy-guidelines` skill holds the long form.
 
+### Owner rules for planning, review, research and reports (D-143)
+
+Simon (2026-12-13, ranking editor) added rules that `compile_task_type` writes the same way:
+
+- Coding (`SIMPLE_RULES`): code a person can read and debug quickly, plain names and control flow, no
+  comment that only restates the code.
+- `CODE_COMPLEX`, `CODE_CLEANUP` (`ESCALATE_RULES`): before a change that spreads across many files or
+  modules, or whose direction is unclear, ask the `REASONING_ABSTRACT` route and follow its answer.
+- `PLAN_ARCHITECTURE` (`PLAN_RULES`): direction, intent, purpose and structure only; implementation
+  detail belongs to the coding steps.
+- `CODE_REVIEW` (`REVIEW_PANEL_RULES`), `RESEARCH` (`RESEARCH_RULES`), `DESIGN_UI` (`DESIGN_RULES`):
+  every ranked vendor whose measured usage admits it works on the same question; the coordinator merges
+  the results, settles disagreements in a debate and records one conclusion. Review ends with the
+  follow-up steps it orders; research and design collect shipped technology, apps, websites, trends,
+  community opinion and success cases with links and dates, and design decides only after that.
+  `CODE_REVIEW_FINAL` keeps `REVIEW_RULES`.
+- `KOREAN_DOC` (`REPORT_RULES`): HTML reports keep a before-and-after history and a to-do list, explain
+  with diagrams, images and motion (honoring `prefers-reduced-motion`), offer easy and expert versions
+  behind a toggle, and turn each decision into buttons that assemble one copyable prompt. This applies to
+  /vibe report steps; the global report grades are unchanged.
+
 ## Execution and evidence
 
 Save plan and event snapshots with the host's authorized file tools. Events

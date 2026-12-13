@@ -1,18 +1,19 @@
-"""D-131/D-133 subscription-only, brief-in/text-out Antigravity lanes.
+"""D-131/D-133/D-143 subscription-only, brief-in/text-out Antigravity lanes.
 
-D-133 (2026-11-28): Antigravity removes Gemini 4 Argon on 2026-11-30, so Gemini 4 Carbon
-takes Argon's prose fallback and second-opinion roles.
+D-143 (2026-12-13, Simon's ranking): one lane per model at the effort the ranking asks for.
+Neon runs at xhigh, Carbon at high, Hydrogen at xhigh. Korean prose drafts on Neon xhigh.
 """
 import re
 
 NEON = "gemini-4-neon"
 HYDROGEN = "gemini-4-hydrogen"
 CARBON = "gemini-4-carbon"
-PROSE_MODELS = (NEON + "-medium", CARBON + "-medium")
+PROSE_MODELS = (NEON + "-xhigh",)
 ADVISORY_MODELS = {
-    NEON + "-high": ("PLAN_ARCHITECTURE", "CODE_COMPLEX", "CODE_FIX", "CODE_NEW", "CODE_REVIEW", "KOREAN_DOC"),
-    HYDROGEN + "-low": ("BULK_LIGHT", "CODE_REVIEW"),
-    CARBON + "-high": ("REASONING_ABSTRACT", "CODE_REVIEW_FINAL", "PLAN_ARCHITECTURE"),
+    NEON + "-xhigh": ("PLAN_ARCHITECTURE", "REASONING_ABSTRACT", "CODE_COMPLEX", "CODE_NEW", "CODE_FIX",
+                      "CODE_CLEANUP", "CODE_REVIEW", "RESEARCH", "WRITING", "VISION"),
+    HYDROGEN + "-xhigh": ("CODE_SIMPLE", "BULK_LIGHT"),
+    CARBON + "-high": ("PLAN_ARCHITECTURE", "REASONING_ABSTRACT", "DESIGN_UI", "CODE_REVIEW_FINAL"),
 }
 MODELS = frozenset((*PROSE_MODELS, *ADVISORY_MODELS))
 
