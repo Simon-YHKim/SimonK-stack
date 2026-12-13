@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.45.0 — 2026-12-14 (D-151)
+
+- Task ranking `2026-12-14-rank.6`: GPT-6.2 Sol moves from low to medium on `CODE_SIMPLE` (rank 0, beside Sonnet 5.5 medium) and `CODE_FIX` (rank 1). Low effort is quality tier 1, under the tier-2 floor of both tasks, so the planner skipped those seats every time. Simon told the session to take the recommended option. `CODE_CLEANUP` keeps its Codex seats: that step writes files, which the read-only Codex CLI lane cannot do, and the ranking stays Simon's.
+- The vibe card is re-pinned for this SKILL.md.
+
 ## 2.44.1 — 2026-12-13 (D-150)
 
 - Codex seats run at the ranked effort too: `ranked_effort_variants()` (was `ranked_subagent_variants()`) also adds a `codex:<model>@<effort>` copy for each other effort the task's row names, but only for an effort a fresh probe receipt ran (`probe.efforts`, same account, CLI and catalog). The copy has that effort for every demand and the quality tier of that effort; billing and usage stay the bound candidate's. Before this, a probed Codex model was offered at its preferred receipt effort (xhigh) only, so every Sol low, medium and high seat and every Astra high and medium seat in rank.5 was skipped. The Astra xhigh pin still applies to each copy (`EFFORT_PINNED_BY_OWNER` outside the owner exceptions), and the Claude host itself still gets no copy.

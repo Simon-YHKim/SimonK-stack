@@ -28,6 +28,8 @@ LINKS = {
     "codex-vibe": (".codex/skills/vibe", Path("codex-subset-safety/plugins/SimonKCore/skills/vibe")),
     "codex-vibe-bot": (".codex/skills/vibe-bot", Path("codex-subset-safety/plugins/SimonKCore/skills/vibe-bot")),
 }
+# Skills agy reads through ~/.gemini/antigravity-cli/skills symlinks (it does not follow junctions).
+AGY = ["vibe", "vibe-bot", "model-router", "simonk", "multi-terminal-dispatcher", "qa"]
 OLD = "20260101-vibe-100-aaaaaaa"
 NEW = "20260102-vibe-110-bbbbbbb"
 
@@ -443,6 +445,239 @@ class WindowsUpdateLocalTests(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.releases.iterdir() if p.name.endswith("-candidate")),
                          sorted([f"{OLD}-candidate", f"{NEW}-candidate"]))
 
+
+    # ------------------------------------------------------------ agy (D-151)
+
+    def agy_config(self):
+        return self.home / ".gemini" / "config" / "skills.json"
+
+    def agy_link(self, name):
+        return self.home / ".gemini" / "antigravity-cli" / "skills" / name
+
+    def test_agy_apply_links_and_lists_claude_skills_then_stays_put(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        rc, data = self.update()
+        self.assertEqual((rc, data["status"]), (0, "current"), data)
+        agy = data["agy"]
+        self.assertEqual((agy["present"], agy["absent"], agy["config"]["state"], agy["pending"]),
+                         (True, AGY, "missing", True), agy)
+        self.assertEqual(len(data["would"]), len(AGY) + 1, data["would"])
+        self.assertFalse(self.agy_config().exists())  # Preview writes nothing.
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["status"]), (0, "current"), data)
+        agy = data["agy"]
+        self.assertEqual((agy["ok"], agy["pending"], agy["config"]["state"]), (AGY, False, "ok"), agy)
+        claude = self.home / ".claude" / "skills"
+        for name in AGY:
+            link = self.agy_link(name)
+            self.assertTrue(link.is_symlink(), name)
+            target = os.readlink(link).removeprefix("\\\\?\\")
+            self.assertEqual(os.path.normcase(target), os.path.normcase(str(claude / name)))
+            self.assertTrue((link / "SKILL.md").is_file(), name)  # symlink -> junction -> candidate
+        self.assertEqual(json.loads(self.agy_config().read_text(encoding="utf-8")),
+                         {"entries": [{"path": str(claude), "exclude": AGY}]})
+        config = self.agy_config().read_bytes()
+        self.assertFalse(config.startswith(b"\xef\xbb\xbf"))
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["agy"]["pending"]), (0, False), data)
+        self.assertNotIn("applied", data["agy"])
+        self.assertEqual(self.agy_config().read_bytes(), config)
+
+    def test_agy_apply_extends_the_users_config_and_keeps_the_rest(self):
+        (self.home / ".gemini" / "antigravity-cli" / "skills").mkdir(parents=True)
+        own = self.agy_link("simonk")
+        own.mkdir()  # The user's own folder: reported, never replaced.
+        self.agy_config().parent.mkdir(parents=True)
+        original = {"entries": [{"path": str(self.home / ".claude" / "skills").upper(), "exclude": ["hyperframes", "vibe"]},
+                                {"path": "C:\\elsewhere\\skills", "include_only": ["orca-cli"]}], "note": "keep"}
+        self.agy_config().write_text(json.dumps(original), encoding="utf-8")
+        rc, data = self.update("-Apply")
+        self.assertEqual(rc, 0, data)
+        agy = data["agy"]
+        self.assertEqual((agy["other"], agy["pending"]), (["simonk"], False), agy)
+        self.assertTrue(own.is_dir() and not own.is_symlink())
+        doc = json.loads(self.agy_config().read_text(encoding="utf-8"))
+        self.assertEqual(doc["entries"][0], {"path": original["entries"][0]["path"],
+                                             "exclude": ["hyperframes", "vibe", "vibe-bot", "model-router", "simonk",
+                                                         "multi-terminal-dispatcher", "qa"]})
+        self.assertEqual((doc["entries"][1], doc["note"]), (original["entries"][1], "keep"))
+        self.assertEqual(json.loads(Path(agy["backup"]).read_text(encoding="utf-8")), original)
+        self.assertTrue(Path(agy["backup"]).is_relative_to(self.archive_root))
+
+    def test_agy_apply_appends_after_the_users_entries_and_respects_include_only(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        others = [{"path": "C:\\elsewhere\\skills", "include_only": ["orca-cli"]}]
+        self.agy_config().write_text(json.dumps({"entries": others}), encoding="utf-8")
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["agy"]["config"]["state"]), (0, "ok"), data)
+        claude = str(self.home / ".claude" / "skills")
+        self.assertEqual(json.loads(self.agy_config().read_text(encoding="utf-8"))["entries"],
+                         others + [{"path": claude, "exclude": AGY}])
+        # An include_only entry for ~/.claude/skills is the user's choice: reported, never widened.
+        narrowed = {"entries": [{"path": claude, "include_only": ["vibe"]}]}
+        self.agy_config().write_text(json.dumps(narrowed), encoding="utf-8")
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["agy"]["config"]["state"], data["agy"]["pending"]), (0, "include-only", False), data)
+        self.assertEqual(json.loads(self.agy_config().read_text(encoding="utf-8")), narrowed)
+
+    def test_agy_invalid_config_is_reported_and_left_alone(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        self.agy_config().write_bytes(b"{not json")
+        before = self.targets()
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["status"]), (2, "current"), data)
+        self.assertTrue(data["agy"]["error"].startswith("AGY_CONFIG_INVALID:"), data["agy"])
+        self.assertEqual(self.agy_config().read_bytes(), b"{not json")
+        self.assertFalse(self.agy_link("vibe").parent.exists())  # No link before the config is readable.
+        self.assertEqual(self.targets(), before)
+
+    def test_agy_include_only_from_scratch_links_only_allowed_names(self):
+        # Review: links must not widen an include_only entry (agy reads the link folder separately).
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        narrowed = json.dumps({"entries": [{"path": str(self.home / ".claude" / "skills"), "include_only": ["vibe"]}]})
+        self.agy_config().write_text(narrowed, encoding="utf-8")
+        self.agy_link("simonk").mkdir(parents=True)  # The user's own folder: other, not an outside link.
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["agy"]["config"]["state"], data["agy"]["pending"]), (0, "include-only", False), data)
+        self.assertEqual((data["agy"]["ok"], data["agy"]["other"], data["agy"]["outside"]), (["vibe"], ["simonk"], []), data["agy"])
+        self.assertEqual(data["agy"]["skipped"], ["vibe-bot", "model-router", "multi-terminal-dispatcher", "qa"])
+        self.assertEqual(sorted(p.name for p in self.agy_link("vibe").parent.iterdir()), ["simonk", "vibe"])
+        self.assertEqual(self.agy_config().read_text(encoding="utf-8"), narrowed)
+
+    def test_agy_config_broken_after_setup_is_reported_with_all_links_present(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.assertEqual(self.update("-Apply")[0], 0)
+        for broken in (b"{not json", b'[{"entries": []}]', b"\xff\xfe{}",
+                       json.dumps({"entries": [{"path": "C:\\bad\u0000path"}]}).encode()):
+            with self.subTest(broken=broken):
+                self.agy_config().write_bytes(broken)
+                rc, data = self.update()
+                self.assertEqual((rc, data["agy"]["config"]["state"], data["agy"]["pending"]), (0, "invalid", True), data)
+                self.assertTrue(data["would"][0].startswith("agy: fix or move"), data["would"])
+                rc, data = self.update("-Apply")
+                self.assertEqual((rc, data["status"]), (2, "current"), data)
+                self.assertTrue(data["agy"]["error"].startswith("AGY_CONFIG_INVALID:"), data["agy"])
+                self.assertEqual(self.agy_config().read_bytes(), broken)
+
+    def test_agy_config_too_deep_to_rewrite_is_left_alone(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        deep = {}
+        for _ in range(110):
+            deep = {"k": deep}
+        original = json.dumps({"entries": [], "meta": deep}).encode()
+        self.agy_config().write_bytes(original)
+        rc, data = self.update("-Apply")
+        self.assertEqual(rc, 2, data)
+        self.assertTrue(data["agy"]["error"].startswith("AGY_CONFIG_UNSUPPORTED:"), data["agy"])
+        self.assertEqual(self.agy_config().read_bytes(), original)
+
+    def test_agy_config_changed_while_running_is_not_overwritten(self):
+        # Every config read appends a byte, as if the user saved the file in between.
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        self.agy_config().write_text(json.dumps({"entries": []}), encoding="utf-8")
+        module = str(SCRIPTS / "SimonKLocalInstall.psm1").replace("'", "''")
+        script = (f"$m = Import-Module '{module}' -Force -PassThru; "
+                  "& $m { $script:orig = ${function:Get-SkAgyConfigPlan}; "
+                  "Set-Item function:script:Get-SkAgyConfigPlan { $p = & $script:orig @args; "
+                  "[IO.File]::AppendAllText($args[0], ' '); $p } }; "
+                  f"try {{ Sync-SkAgy -UserHome '{self.home}' -ArchiveDir '{self.root / 'arch'}' -Apply | Out-Null; 'NO-ERROR' }} "
+                  "catch { $_.Exception.Message }")
+        out = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", timeout=120).stdout.strip()
+        self.assertTrue(out.startswith("AGY_CONFIG_CHANGED:"), out)
+        self.assertEqual(json.loads(self.agy_config().read_text(encoding="utf-8")), {"entries": []})
+        self.assertFalse(self.agy_link("vibe").exists())
+
+    def test_agy_links_outside_a_later_include_only_are_reported_not_removed(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.assertEqual(self.update("-Apply")[0], 0)
+        narrowed = json.dumps({"entries": [{"path": str(self.home / ".claude" / "skills"), "include_only": ["vibe"]}]})
+        self.agy_config().write_text(narrowed, encoding="utf-8")
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["agy"]["ok"], data["agy"]["outside"], data["agy"]["pending"]), (0, ["vibe"], AGY[1:], False), data)
+        self.assertTrue(all(self.agy_link(name).is_symlink() for name in AGY))
+        self.assertEqual(self.agy_config().read_text(encoding="utf-8"), narrowed)
+
+    def test_agy_symlinked_config_is_updated_through_the_link(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        real = self.root / "dotfiles" / "skills.json"
+        real.parent.mkdir()
+        real.write_text(json.dumps({"entries": []}), encoding="utf-8")
+        os.symlink(real, self.agy_config())
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["agy"]["pending"]), (0, False), data)
+        self.assertTrue(self.agy_config().is_symlink())
+        self.assertEqual(json.loads(real.read_text(encoding="utf-8")),
+                         {"entries": [{"path": str(self.home / ".claude" / "skills"), "exclude": AGY}]})
+
+    def test_agy_rewrite_shorter_than_the_original_leaves_no_tail(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        self.agy_config().write_text(json.dumps({"entries": []}, indent=60) + " " * 4000, encoding="utf-8")
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["agy"]["pending"]), (0, False), data)
+        text = self.agy_config().read_text(encoding="utf-8")
+        self.assertLess(len(text), 1000)
+        self.assertEqual(json.loads(text)["entries"][0]["exclude"], AGY)
+
+    def test_agy_new_config_that_appears_meanwhile_is_kept(self):
+        # The plan saw no skills.json; the user's file appears before the installer publishes its own.
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        theirs = '{"entries": [], "mine": true}'
+        module = str(SCRIPTS / "SimonKLocalInstall.psm1").replace("'", "''")
+        script = (f"$m = Import-Module '{module}' -Force -PassThru; "
+                  "& $m { $script:orig = ${function:Get-SkAgyConfigPlan}; $script:calls = 0; "
+                  "Set-Item function:script:Get-SkAgyConfigPlan { $p = & $script:orig @args; $script:calls++; "
+                  f"if ($script:calls -eq 2) {{ [IO.File]::WriteAllText($args[0], '{theirs}') }}; $p }} }}; "
+                  f"try {{ Sync-SkAgy -UserHome '{self.home}' -ArchiveDir '{self.root / 'arch'}' -Apply | Out-Null; 'NO-ERROR' }} "
+                  "catch { $_.Exception.Message }")
+        out = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", timeout=120).stdout.strip()
+        self.assertTrue(out.startswith("AGY_CONFIG_CHANGED:"), out)
+        self.assertEqual(self.agy_config().read_text(encoding="utf-8"), theirs)
+        self.assertEqual(sorted(p.name for p in self.agy_config().parent.iterdir()), ["skills.json"])  # No temp left.
+
+    def test_agy_links_follow_an_include_only_narrowed_just_before_linking(self):
+        # The second config read (the plan) narrows the list, as if the user saved it right then.
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        claude = str(self.home / ".claude" / "skills")
+        self.agy_config().write_text(json.dumps({"entries": [{"path": claude, "include_only": ["vibe", "vibe-bot"]}]}),
+                                     encoding="utf-8")
+        narrowed = json.dumps({"entries": [{"path": claude, "include_only": ["vibe"]}]}).replace("'", "''")
+        module = str(SCRIPTS / "SimonKLocalInstall.psm1").replace("'", "''")
+        script = (f"$m = Import-Module '{module}' -Force -PassThru; "
+                  "& $m { $script:orig = ${function:Get-SkAgyConfigPlan}; $script:calls = 0; "
+                  "Set-Item function:script:Get-SkAgyConfigPlan { $p = & $script:orig @args; $script:calls++; "
+                  f"if ($script:calls -eq 2) {{ [IO.File]::WriteAllText($args[0], '{narrowed}') }}; $p }} }}; "
+                  f"try {{ Sync-SkAgy -UserHome '{self.home}' -ArchiveDir '{self.root / 'arch'}' -Apply | Out-Null; 'NO-ERROR' }} "
+                  "catch { $_.Exception.Message }")
+        out = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", timeout=120).stdout.strip()
+        self.assertEqual(out, "NO-ERROR")
+        self.assertEqual(sorted(p.name for p in self.agy_link("vibe").parent.iterdir()), ["vibe"])
+
+    def test_agy_waits_when_the_current_install_fails_verification(self):
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.config.write_bytes(self.config.read_bytes().replace(OLD.encode(), NEW.encode()))
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["status"], data["verify"]["ok"]), (2, "current", False), data)
+        self.assertEqual(data["agy"]["skipped_reason"], "install verification failed")
+        self.assertFalse(self.agy_config().exists())
+        self.assertFalse(self.agy_link("vibe").parent.exists())
+
+    def test_agy_absent_changes_nothing(self):
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["status"], data["agy"]["present"], data["agy"]["pending"]),
+                         (0, "current", False, False), data)
+        self.assertFalse((self.home / ".gemini").exists())
 
 if __name__ == "__main__":
     unittest.main()

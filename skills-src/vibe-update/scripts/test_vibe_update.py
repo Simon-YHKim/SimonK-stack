@@ -189,6 +189,17 @@ class StackTests(unittest.TestCase):
                                                 problems=["physical careful is differs"]))
         self.assertEqual(area["status"], "changed")
 
+    def test_agy_setup_pending_is_changed(self):
+        report = preview_report(status="current", installed=MAIN, would=[])
+        report["agy"] = {"present": True, "absent": [], "other": [], "pending": True,
+                         "actions": ["agy: create skills.json with ~/.claude/skills (excluding vibe)"]}
+        area, _ = self.run_stack(report)
+        self.assertEqual(area["status"], "changed")
+        self.assertTrue(any(c.startswith("agy 스킬 설정: ") for c in area["changes"]), area["changes"])
+        report["agy"] = {"present": True, "absent": [], "other": [], "outside": ["vibe-bot"], "pending": False}
+        area, _ = self.run_stack(report)
+        self.assertTrue(any("include_only 밖" in c for c in area["changes"]), area["changes"])
+
     def test_blocked_and_garbage_are_unknown(self):
         blocked, _ = self.run_stack({"status": "blocked", "error": "LOCKED"})
         self.assertEqual(blocked["status"], "unknown")
@@ -645,11 +656,11 @@ class LinkTests(unittest.TestCase):
 
 
 class ApplyTests(unittest.TestCase):
-    def areas(self, ci="green", status="preview", drift=(), would=None, ops=("keep",)):
+    def areas(self, ci="green", status="preview", drift=(), would=None, ops=("keep",), agy=None):
         stack = vu.new_area("simonk_stack")
         stack["details"] = {"main": MAIN, "ci": {"state": ci}, "script": "/tmp/update-local.ps1",
                             "physical_defaults": ["ai-debate", "careful"], "installed_is_ancestor": True,
-                            "report": {"status": status, "would": would or []}}
+                            "report": {"status": status, "would": would or [], "agy": agy or {}}}
         copies = vu.new_area("skill_copies")
         copies["details"] = {"drift": {".claude/skills": {n: {} for n in drift}, ".agents/skills": {"zeta": {}}}}
         orca = vu.new_area("orca")
@@ -688,6 +699,17 @@ class ApplyTests(unittest.TestCase):
 
     def test_current_without_drift_does_nothing(self):
         self.assertEqual(self.plan(status="current"), [])
+        self.assertEqual(self.plan(status="current", agy={"present": False, "pending": False}), [])
+
+    def test_current_install_with_agy_setup_pending_runs_installer(self):
+        # D-151: a PC where agy was installed later gets its links and skills.json from update-local -Apply.
+        action = self.plan(status="current", agy={"present": True, "pending": True, "absent": ["vibe"]})[0]
+        self.assertEqual(action["id"], "update-local")
+        self.assertIsNone(action["refused"])
+        self.assertIn("-Apply", action["argv"])
+        self.assertNotIn("-PhysicalSkills", action["argv"])
+        broken = {"present": True, "pending": True, "config": {"state": "invalid"}}
+        self.assertEqual(self.plan(status="current", agy=broken), [])
 
     def test_orca_sync_only_when_dry_run_plans_update(self):
         actions = self.plan(status="current", ops=("keep", "update"))

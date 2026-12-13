@@ -487,20 +487,207 @@ function New-SkCandidateTag([string] $Repo, [string] $Commit) {
     '{0}-vibe-{1}-{2}' -f (Get-SkKstNow).ToString('yyyyMMdd'), ($version -replace '[^0-9A-Za-z]', ''), $Commit.Substring(0, 7)
 }
 
-function Get-SkAgyLinks([string] $UserHome) {
-    # agy 1.2.x does not follow junctions but follows symlinks, so its folder holds
-    # symlinks to ~/.claude/skills/<n>. Swapping junction targets needs no agy change.
-    $dir = Join-Path $UserHome '.gemini\antigravity-cli\skills'
-    $result = [ordered]@{ dir = $dir; present = (Test-Path -LiteralPath $dir -PathType Container); ok = @(); absent = @(); other = @() }
-    if (-not $result.present) { return $result }
-    foreach ($name in @('vibe', 'vibe-bot', 'model-router', 'simonk', 'multi-terminal-dispatcher', 'qa')) {
-        $item = Get-Item -LiteralPath (Join-Path $dir $name) -Force -ErrorAction SilentlyContinue
-        $expected = Join-Path $UserHome ".claude\skills\$name"
-        if (-not $item) { $result.absent += $name }
-        elseif ($item.LinkType -eq 'SymbolicLink' -and [string]::Equals([string] ($item.Target -join ''), $expected, [StringComparison]::OrdinalIgnoreCase)) { $result.ok += $name }
-        else { $result.other += $name }
+# Skills the eight junctions expose on the Claude side; agy reads them through symlinks.
+$script:AgyLinkedSkills = @('vibe', 'vibe-bot', 'model-router', 'simonk', 'multi-terminal-dispatcher', 'qa')
+
+function Get-SkAgyConfigPlan([string] $File, [string] $ClaudeDir, [string[]] $Names) {
+    # agy reads extra skill folders from ~/.gemini/config/skills.json (absolute paths only, no ~).
+    # The installer owns one entry: ~/.claude/skills, excluding the junctioned skills agy cannot follow.
+    # Read-only. `bytes` is what was read, so a writer can refuse a file that changed since.
+    $plan = [ordered]@{ file = $File; state = 'ok'; add_exclude = @(); include_only = $null; reason = $null
+        doc = $null; entry = $null; bytes = $null }
+    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) {
+        $plan.state = 'missing'; $plan.add_exclude = @($Names); return $plan
     }
+    try {
+        $plan.bytes = [IO.File]::ReadAllBytes($File)
+        $text = [Text.UTF8Encoding]::new($false, $true).GetString($plan.bytes).TrimStart([char] 0xFEFF)
+        # -NoEnumerate keeps a one-element root array an array, so it is refused below.
+        $doc = ConvertFrom-Json -InputObject $text -NoEnumerate -ErrorAction Stop
+    } catch { $plan.state = 'invalid'; $plan.reason = 'not readable UTF-8 JSON'; return $plan }
+    # Exact type: [pscustomobject] is the PSObject accelerator and matches an array too.
+    if ($doc -isnot [Management.Automation.PSCustomObject]) { $plan.state = 'invalid'; $plan.reason = 'not an object'; return $plan }
+    $plan.doc = $doc
+    if (-not $doc.PSObject.Properties['entries']) {
+        $plan.state = 'append'; $plan.add_exclude = @($Names); return $plan
+    }
+    $entries = @($doc.entries)
+    if ($doc.entries -isnot [array] -or @($entries | Where-Object { $_ -isnot [Management.Automation.PSCustomObject] -or $_.path -isnot [string] }).Count) {
+        $plan.state = 'invalid'; $plan.reason = 'entries is not a list of {path: ...}'; return $plan
+    }
+    $want = $ClaudeDir.TrimEnd('\')
+    foreach ($entry in $entries) {
+        $path = [string] $entry.path
+        try {
+            if (-not [IO.Path]::IsPathRooted($path)) { continue }
+            $full = [IO.Path]::GetFullPath($path).TrimEnd('\')
+        } catch { $plan.state = 'invalid'; $plan.reason = 'an entry path is not a valid path'; return $plan }
+        if (-not [string]::Equals($full, $want, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $plan.entry = $entry
+        if ($entry.PSObject.Properties['include_only']) {
+            # The user restricted this folder on purpose; report it, never widen it.
+            $plan.state = 'include-only'
+            $plan.include_only = @(@($entry.include_only) | ForEach-Object { [string] $_ })
+            return $plan
+        }
+        $have = @(if ($entry.PSObject.Properties['exclude']) { @($entry.exclude) | ForEach-Object { [string] $_ } })
+        $plan.add_exclude = @($Names | Where-Object { $have -notcontains $_ })
+        $plan.state = if ($plan.add_exclude.Count) { 'extend' } else { 'ok' }
+        return $plan
+    }
+    $plan.state = 'append'; $plan.add_exclude = @($Names)
+    $plan
+}
+
+function Get-SkAgyWanted($Plan, [string[]] $Names) {
+    # An include_only entry for ~/.claude/skills narrows the links too: a link outside it would widen it.
+    if ($Plan.state -eq 'include-only') { return @($Names | Where-Object { $Plan.include_only -contains $_ }) }
+    @($Names)
+}
+
+function Get-SkAgyState([string] $UserHome, [string[]] $Names = $script:AgyLinkedSkills) {
+    # agy follows symbolic links but not junctions. It sees ~/.claude/skills through skills.json and the
+    # junctioned skills through ~/.gemini/antigravity-cli/skills/<name> -> ~/.claude/skills/<name> symlinks,
+    # which never change when the junction targets move. Nothing happens on a PC without agy.
+    $root = Join-Path $UserHome '.gemini\antigravity-cli'
+    $dir = Join-Path $root 'skills'
+    $claude = Join-Path $UserHome '.claude\skills'
+    $result = [ordered]@{ dir = $dir; present = (Test-Path -LiteralPath $root -PathType Container); ok = @(); absent = @(); other = @()
+        skipped = @(); outside = @(); config = [ordered]@{ file = (Join-Path $UserHome '.gemini\config\skills.json'); state = 'skip'; add_exclude = @() }
+        pending = $false; actions = @() }
+    if (-not $result.present) { return $result }
+    $plan = Get-SkAgyConfigPlan $result.config.file $claude $Names
+    $wanted = Get-SkAgyWanted $plan $Names
+    foreach ($name in $Names) {
+        $item = Get-Item -LiteralPath (Join-Path $dir $name) -Force -ErrorAction SilentlyContinue
+        $expected = Join-Path $claude $name
+        $ours = $item -and $item.LinkType -eq 'SymbolicLink' -and
+            [string]::Equals([string] ($item.Target -join ''), $expected, [StringComparison]::OrdinalIgnoreCase)
+        if (-not $item) { if ($wanted -contains $name) { $result.absent += $name } else { $result.skipped += $name } }
+        elseif (-not $ours) { $result.other += $name }
+        elseif ($wanted -contains $name) { $result.ok += $name }
+        else {
+            # An include_only entry leaves this name out, yet agy reads it through this link. Reported, never
+            # deleted: whoever made the link owns it.
+            $result.outside += $name
+        }
+    }
+    $result.config = [ordered]@{ file = $plan.file; state = $plan.state; add_exclude = @($plan.add_exclude) }
+    if ($plan.reason) { $result.config.reason = $plan.reason }
+    $actions = [Collections.Generic.List[string]]::new()
+    switch ($plan.state) {
+        'invalid' { $actions.Add("agy: fix or move $($plan.file) ($($plan.reason)); nothing is changed until it reads") }
+        'missing' { $actions.Add('agy: create skills.json with ~/.claude/skills (excluding ' + ($Names -join ', ') + ')') }
+        'append' { $actions.Add('agy: add ~/.claude/skills to skills.json (excluding ' + ($Names -join ', ') + ')') }
+        'extend' { $actions.Add('agy: exclude ' + ($plan.add_exclude -join ', ') + ' from the ~/.claude/skills entry') }
+    }
+    foreach ($name in $result.absent) { $actions.Add("agy: symlink $name -> ~/.claude/skills/$name") }
+    $result.actions = @($actions)
+    $result.pending = ($actions.Count -gt 0)
     $result
+}
+
+function Get-SkAgyLinks([string] $UserHome) { Get-SkAgyState $UserHome }
+
+function Sync-SkAgy {
+    # Make agy see the same skills as Claude Code: the installer's skills.json entry first, then the missing
+    # symlinks. Links of another kind and an include_only entry are the user's and stay as they are.
+    param([Parameter(Mandatory)] [string] $UserHome, [string[]] $Names = $script:AgyLinkedSkills,
+          [Parameter(Mandatory)] [string] $ArchiveDir, [switch] $Apply)
+    $state = Get-SkAgyState $UserHome $Names
+    if (-not $Apply -or -not $state.pending) { return $state }
+    $claude = Join-Path $UserHome '.claude\skills'
+    $plan = Get-SkAgyConfigPlan $state.config.file $claude $Names
+    if ($plan.state -eq 'invalid') {
+        throw "AGY_CONFIG_INVALID: $($plan.file) ($($plan.reason)); fix or move it, then rerun"
+    }
+    $applied = [Collections.Generic.List[string]]::new()
+    $backup = $null
+    # 1. skills.json. Excluding the junctioned names hides nothing agy could read, so it goes first.
+    if ($plan.state -in @('missing', 'append', 'extend')) {
+        $doc = $plan.doc
+        if ($plan.state -eq 'missing') {
+            $doc = [pscustomobject]@{ entries = @() }
+        } elseif (-not $doc.PSObject.Properties['entries']) {
+            $doc | Add-Member -NotePropertyName entries -NotePropertyValue @()
+        }
+        if ($plan.state -eq 'extend') {
+            $entry = $plan.entry
+            $have = @(if ($entry.PSObject.Properties['exclude']) { @($entry.exclude) })
+            if ($entry.PSObject.Properties['exclude']) { $entry.exclude = @($have + $plan.add_exclude) }
+            else { $entry | Add-Member -NotePropertyName exclude -NotePropertyValue @($plan.add_exclude) }
+        } else {
+            $doc.entries = @(@($doc.entries) + [pscustomobject][ordered]@{ path = $claude; exclude = @($Names) })
+        }
+        # ConvertTo-Json truncates past its depth with only a warning; catch it here, not on stdout.
+        $depthWarning = $null
+        $json = ($doc | ConvertTo-Json -Depth 100 -WarningAction SilentlyContinue -WarningVariable depthWarning) + "`n"
+        if ($depthWarning) {
+            throw "AGY_CONFIG_UNSUPPORTED: $($plan.file) is too deeply nested to rewrite without loss; add the ~/.claude/skills entry by hand"
+        }
+        $bytes = [Text.UTF8Encoding]::new($false).GetBytes($json)
+        $folder = Split-Path -Parent $plan.file
+        if ($null -eq $plan.bytes -and -not (Test-Path -LiteralPath $folder -PathType Container)) {
+            $null = New-Item -ItemType Directory -Force -Path $folder
+        }
+        # One exclusive handle for the re-check and the write, so no edit can land in between. Writing in
+        # place keeps a symlinked or hard-linked skills.json linked and keeps its ACL. CreateNew refuses a
+        # file that appeared since it was read.
+        if ($null -eq $plan.bytes) {
+            # A new file is written beside it and published with a Move that refuses to overwrite, so a failed
+            # write leaves no partial skills.json and a file that appeared meanwhile is kept.
+            $temp = Join-Path $folder ('.skills.json.simonk-' + [Guid]::NewGuid().ToString('N'))
+            try {
+                [IO.File]::WriteAllBytes($temp, $bytes)
+                try { [IO.File]::Move($temp, $plan.file, $false) }
+                catch [IO.IOException] { throw "AGY_CONFIG_CHANGED: $($plan.file) appeared while the installer ran; rerun" }
+            } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue } }
+        } else {
+        try { $stream = [IO.File]::Open($plan.file, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None) }
+        catch [IO.IOException] { throw "AGY_CONFIG_CHANGED: $($plan.file) is in use; rerun" }
+        try {
+            $buffer = [IO.MemoryStream]::new()
+            $stream.CopyTo($buffer)
+            $now = $buffer.ToArray()
+            if ([Convert]::ToBase64String($now) -cne [Convert]::ToBase64String([byte[]] $plan.bytes)) {
+                throw "AGY_CONFIG_CHANGED: $($plan.file) changed while the installer ran; rerun"
+            }
+            if (-not (Test-Path -LiteralPath $ArchiveDir -PathType Container)) { $null = New-Item -ItemType Directory -Path $ArchiveDir }
+            $backup = Get-SkFreePath (Join-Path $ArchiveDir 'gemini-skills.json.before')
+            [IO.File]::WriteAllBytes($backup, $now)
+            $stream.Position = 0
+            $stream.SetLength(0)
+            $stream.Write($bytes, 0, $bytes.Length)
+            $stream.Flush($true)
+        } finally { $stream.Dispose() }
+        }
+        $applied.Add("skills.json $($plan.state)")
+    }
+    # 2. The missing symlinks, only for names the entry allows as it reads now. The config stays open with
+    #    read sharing only, so nobody can narrow include_only while the links are being made.
+    try { $hold = [IO.File]::Open($state.config.file, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read) }
+    catch [IO.IOException] { throw "AGY_CONFIG_CHANGED: $($state.config.file) is in use; rerun" }
+    try {
+        $fresh = Get-SkAgyConfigPlan $state.config.file $claude $Names
+        if ($fresh.state -eq 'invalid') { throw "AGY_CONFIG_CHANGED: $($fresh.file) became unreadable ($($fresh.reason)); rerun" }
+        $wanted = Get-SkAgyWanted $fresh $Names
+        $absent = @($wanted | Where-Object { -not (Test-SkLexists (Join-Path $state.dir $_)) })
+        if ($absent.Count -and -not (Test-Path -LiteralPath $state.dir -PathType Container)) {
+            $null = New-Item -ItemType Directory -Path $state.dir
+        }
+        foreach ($name in $absent) {
+            try { $null = New-Item -ItemType SymbolicLink -Path (Join-Path $state.dir $name) -Target (Join-Path $claude $name) -ErrorAction Stop }
+            catch {
+                throw "AGY_SYMLINK_FAILED: $name ($($_.Exception.Message)); turn on Windows Developer Mode (Settings > System > For developers) or run once as administrator"
+            }
+            $applied.Add("symlink $name")
+        }
+    } finally { $hold.Dispose() }
+    $after = Get-SkAgyState $UserHome $Names
+    if ($after.pending) { throw "AGY_SYNC_INCOMPLETE: still pending: $($after.actions -join '; ')" }
+    $after.applied = @($applied)
+    $after.backup = $backup
+    $after
 }
 
 function Invoke-SkSelftest([string] $Script) {

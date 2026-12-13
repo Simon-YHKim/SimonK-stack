@@ -25,9 +25,10 @@ pwsh -NoProfile -NonInteractive -File scripts/windows/update-local.ps1 -Apply
 4. 빌드가 필요하면 여유 메모리부터 본다. 기본 3 GB보다 적으면 `LOW_MEMORY`로 멈춘다.
 5. 같은 main으로 만든 후보(영수증 `main` 일치)가 있으면 영수증 4개를 다시 검증해 재사용한다. 없으면 `yyyyMMdd-vibe-<버전숫자>-<sha7>` 태그로 새로 빌드한다.
 6. 정션 8개와 Codex `/vibe` config 줄을 바꾼다. 이전 태그는 정션에서 자동으로 읽는다. 열린 run, 진행 중 시도, halted 예산이 있으면 거부한다.
-7. 실폴더 스킬(ai-debate·careful·freeze·guard·unfreeze·humanize-korean)은 설치 바이트가 main과 다를 때만 바꾼다. 스킬 폴더에 동반 파일이 있으면 같이 맞춘다: `claude-agents/*.md` → `~/.claude/agents/`(파일 단위), `codex/SKILL.codex.md` → Codex판 `~/.agents/skills/<스킬>/SKILL.md`(`codex/` 나머지는 접두어를 빼고, 그 밖의 파일은 `SKILL.md`·`claude-agents/`·`evals/`만 빼고 공유). 바꾼 이전본은 `~/.claude/flat-link-archive/<스킬>-agents|codex-<태그>/`로 옮긴다. 폴더 자리에 파일이 있거나 링크가 다르면 아무것도 옮기기 전에 `COMPANION_REFUSED`로 멈춘다.
+7. 실폴더 스킬(ai-debate·careful·freeze·guard·unfreeze·humanize-korean·vibe-update)은 설치 바이트가 main과 다를 때만 바꾼다. 스킬 폴더에 동반 파일이 있으면 같이 맞춘다: `claude-agents/*.md` → `~/.claude/agents/`(파일 단위), `codex/SKILL.codex.md` → Codex판 `~/.agents/skills/<스킬>/SKILL.md`(`codex/` 나머지는 접두어를 빼고, 그 밖의 파일은 `SKILL.md`·`claude-agents/`·`evals/`만 빼고 공유). 바꾼 이전본은 `~/.claude/flat-link-archive/<스킬>-agents|codex-<태그>/`로 옮긴다. 폴더 자리에 파일이 있거나 링크가 다르면 아무것도 옮기기 전에 `COMPANION_REFUSED`로 멈춘다.
 8. 검증한다: 설치본 vibe·vibe-bot `selftest.py`, Codex config 줄이 Claude vibe 정션 대상과 같은지, 버전. 하나라도 실패하면 이번 실행에서 바꾼 것을 모두 되돌린다.
-9. JSON 보고서 하나를 출력한다. 종료코드 0은 preview·current·installed, 2는 차단 또는 되돌림, 3은 되돌림이 덜 된 상태다(보고서의 보관 경로를 확인한다).
+9. agy가 있는 PC면 agy가 Claude Code와 같은 스킬을 보게 맞춘다(아래 agy 항목). 이미 최신(`current`)이어도 이 단계는 돈다. 설치 검증이 실패했으면 agy는 건드리지 않는다(`agy.skipped_reason`).
+10. JSON 보고서 하나를 출력한다. 종료코드 0은 preview·current·installed, 2는 차단·되돌림·agy 단계 실패(검증된 설치는 그대로 두고 `agy.error`에 적는다), 3은 되돌림이 덜 된 상태다(보고서의 보관 경로를 확인한다).
 
 | 매개변수 | 기본값 | 뜻 |
 | --- | --- | --- |
@@ -39,14 +40,21 @@ pwsh -NoProfile -NonInteractive -File scripts/windows/update-local.ps1 -Apply
 | `-PluginPins` | `ReleasesDir`에서 가장 최근의 유효한 폴더를 찾는다 | 플러그인 클론 5개(plugin-inputs.v1.json 커밋, 깨끗한 LF 작업 트리) |
 | `-UserHome` / `-CodexHome` | 현재 사용자 홈 / `<홈>\.codex` | 설치 대상 |
 | `-Tag` | `yyyyMMdd-vibe-<버전숫자>-<sha7>` | 새 후보 이름 |
-| `-PhysicalSkills` | `ai-debate,careful,freeze,guard,unfreeze,humanize-korean` | 실폴더로 관리하는 스킬(동반 파일 포함) |
+| `-PhysicalSkills` | `ai-debate,careful,freeze,guard,unfreeze,humanize-korean,vibe-update` | 실폴더로 관리하는 스킬(동반 파일 포함) |
 | `-MinFreeMemoryGB` | `3` | 빌드 전 최소 여유 메모리. 0이면 검사하지 않는다 |
 | `-Selftest` | 꺼짐 | 바뀐 것이 없어도 selftest를 돌린다. 설치 뒤에는 항상 돈다 |
 
 - 바꾸는 것은 전부 `~/.claude/flat-link-archive/` 아래로 옮겨 두고 지우지 않는다. 정션은 `vibe-<태그>/`(manifest, config 이전본), 실폴더는 `<스킬>-<yyMMdd-HHmm>-<sha7>/`에 남는다.
 - 단계별 스크립트도 같은 폴더에 있고 기본은 모두 미리보기다: `build-candidate.ps1`, `install-junctions.ps1 -Tag <새 태그>`(`-OldTag`는 생략하면 자동), `install-physical.ps1`.
-- agy는 정션을 따라가지 않아서 `~/.gemini/antigravity-cli/skills/<이름>` → `~/.claude/skills/<이름>` 심링크를 쓴다. 정션 대상만 바뀌므로 손댈 필요가 없고, 보고서의 `agy` 항목으로 상태만 확인한다. 정션을 새로 추가할 때만 같은 이름의 심링크를 만든다.
-- 새 PC 첫 설치: 정션 자리가 비어 있으면 정션을 만들고, 실폴더가 있으면 보관한 뒤 정션을 만든다. Codex config에 `/vibe` 줄이 없으면 블록을 덧붙인다. 플러그인 핀 폴더는 레포에 없으니 `-PluginPins`로 넘긴다. 이 경로는 임시 홈 테스트로만 확인했다.
+- 스킬을 쓰는 CLI는 Claude Code·Codex·agy 셋이다(D-151). Grok CLI는 설치 대상이 아니다. 이미 있는 `~/.grok/skills` 링크는 건드리지 않는다.
+- agy는 정션을 따라가지 않고 심볼릭 링크는 따라간다. `~/.gemini/antigravity-cli`가 있으면(agy 설치됨) `-Apply`가 두 가지를 맞춘다. 없으면 아무것도 하지 않는다.
+  - 먼저 `~/.gemini/config/skills.json`에 `~/.claude/skills` 절대 경로 항목을 두고 정션 스킬 6개(vibe·vibe-bot·model-router·simonk·multi-terminal-dispatcher·qa)를 `exclude`에 넣는다(심볼릭 링크로 보이므로 두 번 보이지 않게). 파일이 없으면 만들고, 있으면 다른 항목과 기존 제외 목록을 그대로 둔 채 빠진 이름만 더한다. 바꾸기 전 파일은 `~/.claude/flat-link-archive/agy-<yyMMdd-HHmm>-<sha7>/gemini-skills.json.before`에 남는다. 쓰기는 파일을 독점으로 연 채 내용을 다시 확인하고 그 자리에 덮어쓴다. 그래서 그 사이 편집이 끼어들 수 없고, `skills.json`이 심볼릭 링크·하드 링크여도 링크와 권한(ACL)이 그대로다. 파일이 없었으면 옆에 쓴 뒤 덮어쓰지 않는 이동으로 올린다(쓰다 실패해도 반쪽 파일이 남지 않는다).
+  - 그다음 6개마다 `~/.gemini/antigravity-cli/skills/<이름>` → `~/.claude/skills/<이름>` 심볼릭 링크를 만든다. 정션 대상이 바뀌어도 이 링크는 그대로다. 같은 이름의 다른 폴더나 링크는 사용자 것으로 보고 보고서 `agy.other`에만 적는다.
+  - 그 항목에 `include_only`가 있으면 사용자가 좁힌 것이다. 넓히지 않고(상태 `include-only`), 링크도 링크 직전에 다시 읽은 그 목록에 든 이름만 만든다(링크를 만드는 동안 설정 파일은 쓰기 잠금). 나머지는 `agy.skipped`에 적는다. 목록 밖인데 설치기 모양 그대로인 링크는 누가 만들었는지 모르므로 지우지 않고 `agy.outside`로 알린다.
+  - 멈추는 경우(아무것도 바꾸지 않음): JSON이 깨졌거나 최상위가 객체가 아니거나 항목 경로가 경로가 아니면 `AGY_CONFIG_INVALID`(링크가 다 있어도 종료코드 2로 알린다), 다시 쓰면 깊이 100을 넘어 잘리는 설정이면 `AGY_CONFIG_UNSUPPORTED`, 읽은 뒤 누가 파일을 바꿨으면 `AGY_CONFIG_CHANGED`(다시 돌린다).
+  - 심볼릭 링크를 못 만들면 `AGY_SYMLINK_FAILED`다. Windows 개발자 모드를 켜거나(설정 > 시스템 > 개발자용) 관리자 PowerShell에서 한 번 실행한다.
+  - 확인(모델 턴 없음, PowerShell에서): `$env:AGY_CLI_DISABLE_AUTO_UPDATE='true'; agy -p "/skills" --output-format json`. Git Bash는 `/skills`를 경로로 바꿔 실제 턴을 돌리므로 쓰지 않는다.
+- 새 PC 첫 설치: 정션 자리가 비어 있으면 정션을 만들고, 실폴더가 있으면 보관한 뒤 정션을 만든다. Codex config에 `/vibe` 줄이 없으면 블록을 덧붙인다. agy가 설치돼 있으면 위 agy 단계까지 한다. agy를 나중에 설치했으면 `-Apply`를 한 번 더 돌린다. 플러그인 핀 폴더는 레포에 없으니 `-PluginPins`로 넘긴다. 이 경로는 임시 홈 테스트로만 확인했다.
 - 테스트: `python -B -m unittest discover -s scripts/tests -p test_windows_update_local.py`. 임시 홈만 쓴다.
 
 ## 2026-10-04 19:3x 후보 `20261004-vibe-2151-396aeae` — D-77·D-78 설치
