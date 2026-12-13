@@ -27,7 +27,7 @@ pwsh -NoProfile -NonInteractive -File scripts/windows/update-local.ps1 -Apply
 6. 정션 8개와 Codex `/vibe` config 줄을 바꾼다. 이전 태그는 정션에서 자동으로 읽는다. 열린 run, 진행 중 시도, halted 예산이 있으면 거부한다.
 7. 실폴더 스킬(ai-debate·careful·freeze·guard·unfreeze·humanize-korean·vibe-update)은 설치 바이트가 main과 다를 때만 바꾼다. 스킬 폴더에 동반 파일이 있으면 같이 맞춘다: `claude-agents/*.md` → `~/.claude/agents/`(파일 단위), `codex/SKILL.codex.md` → Codex판 `~/.agents/skills/<스킬>/SKILL.md`(`codex/` 나머지는 접두어를 빼고, 그 밖의 파일은 `SKILL.md`·`claude-agents/`·`evals/`만 빼고 공유). 바꾼 이전본은 `~/.claude/flat-link-archive/<스킬>-agents|codex-<태그>/`로 옮긴다. 폴더 자리에 파일이 있거나 링크가 다르면 아무것도 옮기기 전에 `COMPANION_REFUSED`로 멈춘다.
 8. 검증한다: 설치본 vibe·vibe-bot `selftest.py`, Codex config 줄이 Claude vibe 정션 대상과 같은지, 버전. 하나라도 실패하면 이번 실행에서 바꾼 것을 모두 되돌린다.
-9. agy가 있는 PC면 agy가 Claude Code와 같은 스킬을 보게 맞춘다(아래 agy 항목). 이미 최신(`current`)이어도 이 단계는 돈다.
+9. agy가 있는 PC면 agy가 Claude Code와 같은 스킬을 보게 맞춘다(아래 agy 항목). 이미 최신(`current`)이어도 이 단계는 돈다. 설치 검증이 실패했으면 agy는 건드리지 않는다(`agy.skipped_reason`).
 10. JSON 보고서 하나를 출력한다. 종료코드 0은 preview·current·installed, 2는 차단·되돌림·agy 단계 실패(검증된 설치는 그대로 두고 `agy.error`에 적는다), 3은 되돌림이 덜 된 상태다(보고서의 보관 경로를 확인한다).
 
 | 매개변수 | 기본값 | 뜻 |
@@ -48,8 +48,10 @@ pwsh -NoProfile -NonInteractive -File scripts/windows/update-local.ps1 -Apply
 - 단계별 스크립트도 같은 폴더에 있고 기본은 모두 미리보기다: `build-candidate.ps1`, `install-junctions.ps1 -Tag <새 태그>`(`-OldTag`는 생략하면 자동), `install-physical.ps1`.
 - 스킬을 쓰는 CLI는 Claude Code·Codex·agy 셋이다(D-151). Grok CLI는 설치 대상이 아니다. 이미 있는 `~/.grok/skills` 링크는 건드리지 않는다.
 - agy는 정션을 따라가지 않고 심볼릭 링크는 따라간다. `~/.gemini/antigravity-cli`가 있으면(agy 설치됨) `-Apply`가 두 가지를 맞춘다. 없으면 아무것도 하지 않는다.
-  - 정션 스킬 6개(vibe·vibe-bot·model-router·simonk·multi-terminal-dispatcher·qa)마다 `~/.gemini/antigravity-cli/skills/<이름>` → `~/.claude/skills/<이름>` 심볼릭 링크를 만든다. 정션 대상이 바뀌어도 이 링크는 그대로다. 같은 이름의 다른 폴더나 링크는 사용자 것으로 보고 보고서 `agy.other`에만 적는다.
-  - `~/.gemini/config/skills.json`에 `~/.claude/skills` 절대 경로 항목을 두고 위 6개를 `exclude`에 넣는다(심볼릭 링크로 이미 보이므로 두 번 보이지 않게). 파일이 없으면 만들고, 있으면 다른 항목과 기존 제외 목록을 그대로 둔 채 빠진 이름만 더한다. 바꾸기 전 파일은 `~/.claude/flat-link-archive/agy-<yyMMdd-HHmm>-<sha7>/gemini-skills.json.before`에 남는다. 그 항목에 `include_only`가 있으면 사용자가 좁힌 것이라 넓히지 않고 상태 `include-only`로 알린다. JSON이 깨졌으면 `AGY_CONFIG_INVALID`로 멈추고 아무것도 바꾸지 않는다.
+  - 먼저 `~/.gemini/config/skills.json`에 `~/.claude/skills` 절대 경로 항목을 두고 정션 스킬 6개(vibe·vibe-bot·model-router·simonk·multi-terminal-dispatcher·qa)를 `exclude`에 넣는다(심볼릭 링크로 보이므로 두 번 보이지 않게). 파일이 없으면 만들고, 있으면 다른 항목과 기존 제외 목록을 그대로 둔 채 빠진 이름만 더한다. 바꾸기 전 파일은 `~/.claude/flat-link-archive/agy-<yyMMdd-HHmm>-<sha7>/gemini-skills.json.before`에 남고, 새 파일은 옆에 쓴 뒤 한 번에 바꿔 넣는다.
+  - 그다음 6개마다 `~/.gemini/antigravity-cli/skills/<이름>` → `~/.claude/skills/<이름>` 심볼릭 링크를 만든다. 정션 대상이 바뀌어도 이 링크는 그대로다. 같은 이름의 다른 폴더나 링크는 사용자 것으로 보고 보고서 `agy.other`에만 적는다.
+  - 그 항목에 `include_only`가 있으면 사용자가 좁힌 것이다. 넓히지 않고(상태 `include-only`), 링크도 그 목록에 든 이름만 만든다. 나머지는 `agy.skipped`에 적는다.
+  - 멈추는 경우(아무것도 바꾸지 않음): JSON이 깨졌거나 최상위가 객체가 아니거나 항목 경로가 경로가 아니면 `AGY_CONFIG_INVALID`(링크가 다 있어도 종료코드 2로 알린다), 다시 쓰면 깊이 100을 넘어 잘리는 설정이면 `AGY_CONFIG_UNSUPPORTED`, 읽은 뒤 누가 파일을 바꿨으면 `AGY_CONFIG_CHANGED`(다시 돌린다).
   - 심볼릭 링크를 못 만들면 `AGY_SYMLINK_FAILED`다. Windows 개발자 모드를 켜거나(설정 > 시스템 > 개발자용) 관리자 PowerShell에서 한 번 실행한다.
   - 확인(모델 턴 없음, PowerShell에서): `$env:AGY_CLI_DISABLE_AUTO_UPDATE='true'; agy -p "/skills" --output-format json`. Git Bash는 `/skills`를 경로로 바꿔 실제 턴을 돌리므로 쓰지 않는다.
 - 새 PC 첫 설치: 정션 자리가 비어 있으면 정션을 만들고, 실폴더가 있으면 보관한 뒤 정션을 만든다. Codex config에 `/vibe` 줄이 없으면 블록을 덧붙인다. agy가 설치돼 있으면 위 agy 단계까지 한다. agy를 나중에 설치했으면 `-Apply`를 한 번 더 돌린다. 플러그인 핀 폴더는 레포에 없으니 `-PluginPins`로 넘긴다. 이 경로는 임시 홈 테스트로만 확인했다.

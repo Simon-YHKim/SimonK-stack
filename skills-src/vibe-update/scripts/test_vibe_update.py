@@ -705,6 +705,8 @@ class ApplyTests(unittest.TestCase):
         self.assertIsNone(action["refused"])
         self.assertIn("-Apply", action["argv"])
         self.assertNotIn("-PhysicalSkills", action["argv"])
+        broken = {"present": True, "pending": True, "config": {"state": "invalid"}}
+        self.assertEqual(self.plan(status="current", agy=broken), [])
 
     def test_orca_sync_only_when_dry_run_plans_update(self):
         actions = self.plan(status="current", ops=("keep", "update"))

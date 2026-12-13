@@ -76,10 +76,15 @@ function Get-UpdateVerification([string] $Repo, [string] $Commit, [string] $User
     $v
 }
 
-function Invoke-AgySync([string] $UserHomeDir, [string[]] $Names, [string] $ArchiveDir) {
-    # agy setup never undoes a verified install; a failure is reported in agy.error.
-    try { Sync-SkAgy -UserHome $UserHomeDir -Names $Names -ArchiveDir $ArchiveDir -Apply }
-    catch { $state = Get-SkAgyState $UserHomeDir $Names; $state.error = $_.Exception.Message; $state }
+function Invoke-AgySync([string] $UserHomeDir, [string[]] $Names, [string] $ArchiveDir, $Before) {
+    # agy setup never undoes a verified install; a failure is reported in agy.error and nothing here throws.
+    try { return Sync-SkAgy -UserHome $UserHomeDir -Names $Names -ArchiveDir $ArchiveDir -Apply }
+    catch { $failure = $_.Exception.Message }
+    $state = $null
+    try { $state = Get-SkAgyState $UserHomeDir $Names } catch { $state = $Before }
+    if ($null -eq $state) { $state = [ordered]@{ present = $true; pending = $true } }
+    $state.error = $failure
+    $state
 }
 
 try {
@@ -189,9 +194,12 @@ try {
             $report.message = "already current: installed $($installed.tag) matches main $($sha.Substring(0, 7)) ($($junction.reason))"
             $exitCode = if ($report.verify.ok) { 0 } else { 2 }
             if ($report.agy.pending) {
-                if ($Apply) {
+                if ($Apply -and -not $report.verify.ok) {
+                    # Never point agy at an install that failed its own verification.
+                    $report.agy.skipped_reason = 'install verification failed'
+                } elseif ($Apply) {
                     $stage = 'agy'
-                    $report.agy = Invoke-AgySync $userHomeDir $linkedSkills $agyArchive
+                    $report.agy = Invoke-AgySync $userHomeDir $linkedSkills $agyArchive $report.agy
                     if ($report.agy.Contains('error')) { $exitCode = 2 }
                 } else {
                     $report.would = @($report.agy.actions)
@@ -280,7 +288,7 @@ try {
         $exitCode = 0
         if ($report.agy.pending) {
             $stage = 'agy'
-            $report.agy = Invoke-AgySync $userHomeDir $linkedSkills $agyArchive
+            $report.agy = Invoke-AgySync $userHomeDir $linkedSkills $agyArchive $report.agy
             if ($report.agy.Contains('error')) { $exitCode = 2 }
         }
     }

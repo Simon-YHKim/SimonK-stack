@@ -1328,7 +1328,9 @@ def plan_actions(ctx, areas):
         d = stack["details"]
         report = d.get("report") or {}
         # D-151: update-local -Apply also sets agy up (symlinks + skills.json) on a current install.
-        agy_pending = bool((report.get("agy") or {}).get("pending"))
+        agy = report.get("agy") or {}
+        # A skills.json the installer cannot read needs a person, not another apply.
+        agy_pending = bool(agy.get("pending")) and (agy.get("config") or {}).get("state") != "invalid"
         work = report.get("status") == "preview" or (report.get("status") == "current" and (drift or agy_pending))
         if work:
             action = {"id": "update-local", "argv": None, "refused": None, "drift_skills": drift}
