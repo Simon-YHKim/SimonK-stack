@@ -34,7 +34,9 @@ TOOL_LABELS = {"agy-prose": "agy prose", "gemini-4-neon-xhigh": "Neon @xhigh via
                "gemini-4-carbon-medium": "Carbon @medium via agy", "codex-image": "Codex `image_gen`",
                "host-image": "host image adapter", "bot": "Grok Bot (vibe-bot)",
                "playwright": "local Playwright headless", "claude-in-chrome": "local Claude in Chrome",
-               "computer-use": "local Computer Use"}
+               "computer-use": "local Computer Use (Opus @xhigh)",
+               "dots": "GPT dots (card Simon pastes)",
+               "codex-computer-use": "Terra @xhigh via Codex Computer Use"}
 
 
 def label(entry):

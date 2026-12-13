@@ -143,7 +143,10 @@ class Adapter:
     def context(self, plan, node_id):
         node = execute_cli.selected(plan, node_id)
         route = node["route"]
-        require(node["kind"] == "llm" and node.get("writes") is False
+        # D-143: a KOREAN_PROSE draft on Astra is the same tool-free one-send node; the host polishes it
+        # with humanize-korean and the review step checks the facts.
+        prose = node["kind"] == "prose" and node.get("task_type") == "KOREAN_PROSE"
+        require((node["kind"] == "llm" or prose) and node.get("writes") is False
                 and not node.get("skills") and not node.get("software")
                 and not node.get("verify_of") and route["surface"] == "codex"
                 and route["transport"] == "cli", "READ_ONLY_CODEX_CLI_ONLY")
