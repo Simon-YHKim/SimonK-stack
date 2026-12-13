@@ -1,4 +1,5 @@
 """Offline tests for scripts/install_runtime.py (no bun build, no config writes, no environment writes)."""
+import importlib.util
 import json
 import os
 import shutil
@@ -6,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -236,6 +238,33 @@ class InstallRuntimeTests(unittest.TestCase):
         self.assertTrue((self.target / "bin" / "tool").exists())
         leftovers = [p.name for p in self.target.parent.iterdir() if p.name.startswith(".runtime.")]
         self.assertEqual(leftovers, [])
+
+
+class CompileFlagTests(unittest.TestCase):
+    def test_every_compiled_tool_ignores_config_files_in_the_reviewed_repository(self):
+        spec = importlib.util.spec_from_file_location("install_runtime_under_test", SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        calls = []
+
+        def fake_run(cmd, cwd=None, env=None, check=True):
+            calls.append([str(c) for c in cmd])
+            return subprocess.CompletedProcess(cmd, 1, b"", b"no toolchain")
+
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / "browse" / "dist").mkdir(parents=True)
+            with mock.patch.object(mod, "run", fake_run), mock.patch.object(mod.shutil, "which", return_value="/x/bun"):
+                mod.build(tmp, "bash")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        compiles = [c for c in calls if c[1:3] == ["build", "--compile"]]
+        self.assertEqual(len(compiles), len(mod.COMPILE))
+        for cmd in compiles:
+            for flag in ("--no-compile-autoload-dotenv", "--no-compile-autoload-bunfig",
+                         "--no-compile-autoload-tsconfig", "--no-compile-autoload-package-json"):
+                self.assertIn(flag, cmd)
+                self.assertLess(cmd.index(flag), cmd.index("--outfile"))
 
 
 if __name__ == "__main__":

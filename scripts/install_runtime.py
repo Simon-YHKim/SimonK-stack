@@ -86,6 +86,10 @@ def rewrite_text(text: bytes) -> bytes:
 COMPILE = [("browse/src/cli.ts", "browse/dist/browse"), ("browse/src/find-browse.ts", "browse/dist/find-browse"),
            ("design/src/cli.ts", "design/dist/design"), ("make-pdf/src/cli.ts", "make-pdf/dist/pdf"),
            ("bin/gstack-global-discover.ts", "bin/gstack-global-discover")]
+# A compiled tool otherwise reads .env, bunfig.toml, tsconfig.json and package.json from the folder it runs in,
+# which is the repository under review (GHSA-249x-w96r-pw6c). Upstream's CSO build already passes the same four.
+COMPILE_FLAGS = ("--no-compile-autoload-dotenv", "--no-compile-autoload-bunfig",
+                 "--no-compile-autoload-tsconfig", "--no-compile-autoload-package-json")
 
 
 class InstallError(Exception):
@@ -230,7 +234,7 @@ def build(staging: Path, bash: str) -> str:
     env = dict(os.environ, PATH=str(Path(bun).parent) + os.pathsep + os.environ.get("PATH", ""))
     run([bun, "install", "--frozen-lockfile"], cwd=staging, env=env)
     for src, out in COMPILE:
-        run([bun, "build", "--compile", src, "--outfile", out], cwd=staging, env=env)
+        run([bun, "build", "--compile", *COMPILE_FLAGS, src, "--outfile", out], cwd=staging, env=env)
     run([bash, "browse/scripts/build-node-server.sh"], cwd=staging, env=env)
     # The /cso launcher is native code; upstream builds it only when the platform
     # toolchain is present (C compiler, codesign on macOS, MSVC on Windows) and
