@@ -296,6 +296,23 @@ class ModelTests(unittest.TestCase):
         self.assertIn("codex:gpt-7-nova", text)
         self.assertIn("codex:gpt-6.2-sol", text)
 
+    def test_agy_orchestrator_modes_are_listed_apart_and_new_slugs_still_flagged(self):
+        modes = ("gemini-pro-orchestrator", "gemini-pro-orchestrator-neon", "gemini-pro-orchestrator-argon")
+        area, _ = self.run_models(model_handlers(agy=("gemini-4-neon-xhigh",) + modes))
+        self.assertEqual(area["status"], "same", area)
+        self.assertEqual(area["details"]["agy_modes"]["slugs"], sorted(modes))
+        self.assertIn(vu.AGY_MODE_HEADING, " ".join(area["notes"]))
+        self.assertNotIn("orchestrator", " ".join(area["changes"]))
+        # Modes are neither new models nor vanished ones; a new model slug still is.
+        previous = {"snapshot": {"catalogs": {"antigravity": ["gemini-4-neon-xhigh", "gemini-pro-orchestrator-old"]}}}
+        area, _ = self.run_models(model_handlers(agy=("gemini-4-neon-xhigh", "gemini-5-foo-high") + modes),
+                                  previous=previous)
+        self.assertEqual(area["status"], "changed", area)
+        text = " ".join(area["changes"])
+        self.assertIn("antigravity:gemini-5-foo(새)", text)
+        self.assertNotIn("orchestrator", text)
+        self.assertIn("참고(" + vu.AGY_MODE_HEADING, vu.area_line("models", area))
+
     def test_agy_effort_variant_missing(self):
         area, _ = self.run_models(model_handlers(agy=("gemini-4-neon-high",)))
         self.assertIn("antigravity:gemini-4-neon-xhigh", " ".join(area["changes"]))

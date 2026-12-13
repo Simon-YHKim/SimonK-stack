@@ -55,6 +55,10 @@ CATALOG_SURFACES = ("codex", "antigravity", "grok")  # Claude Code has no model-
 COLLECT_SURFACES = ("codex", "grok")  # agy's raw `agy models` list is read directly (no /usage call).
 EFFORT_SUFFIX = re.compile(r"-(?:minimal|low|medium|high|xhigh|max)$")
 SLUG = re.compile(r"[a-z0-9][a-z0-9._-]{0,120}$")
+# agy's built-in planner+executor modes (a Carbon/Neon/Argon planner with Hydrogen executing), not models.
+AGY_MODE = re.compile(r"gemini-pro-orchestrator(?:-[a-z0-9]+)*$")
+AGY_MODE_HEADING = "agy 전용 모드 (계획+실행 묶음, 순위표 밖)"
+AGY_MODE_REASON = "/vibe 가 오케스트레이터이고 agy 레인은 읽기 전용 브리프라 쓰지 않음"
 VERSION_RE = re.compile(r"(\d+\.\d+\.\d+(?:\.\d+)?)")
 STABLE_TAG = re.compile(r"v?\d+(?:\.\d+)+$")
 GITHUB = re.compile(r"(?:https?://github\.com/|git@github\.com:)([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+?)(?:\.git)?/?$")
@@ -696,6 +700,14 @@ def catalog_ids(surface, ids):
     return {EFFORT_SUFFIX.sub("", i) for i in ids} if surface == "antigravity" else set(ids)
 
 
+def split_agy_modes(surface, listed):
+    """(models, modes): agy's orchestrator modes leave the model comparison; other slugs stay."""
+    if surface != "antigravity":
+        return list(listed), []
+    modes = sorted(m for m in listed if AGY_MODE.match(m))
+    return [m for m in listed if not AGY_MODE.match(m)], modes
+
+
 def window_items(label, until, now):
     if until is None:
         return []
@@ -824,15 +836,17 @@ def check_models(ctx):
     catalogs = collect_catalogs(ctx)
     d["catalogs"] = catalogs
     previous = ctx.snapshot_prev.get("catalogs") or {}
-    outside, missing, gone = [], [], []
+    outside, missing, gone, modes = [], [], [], []
     for surface in CATALOG_SURFACES:
         listed = catalogs.get(surface)
         if isinstance(listed, dict):
             area["unknown"].append("%s 카탈로그 확인 불가(%s)" % (surface, listed.get("error")))
             continue
+        listed, found = split_agy_modes(surface, listed)
+        modes += found
         ids = catalog_ids(surface, listed)
         before = previous.get(surface)
-        before_ids = catalog_ids(surface, before) if isinstance(before, list) else None
+        before_ids = catalog_ids(surface, split_agy_modes(surface, before)[0]) if isinstance(before, list) else None
         outside += ["%s:%s%s" % (surface, m, "(새)" if before_ids is not None and m not in before_ids else "")
                     for m in sorted(ids - set(index))]
         if before_ids is not None:
@@ -852,6 +866,9 @@ def check_models(ctx):
         area["changes"].append("카탈로그에서 빠진 순위표 모델: " + clip(missing))
     if gone:
         area["changes"].append("지난 확인 뒤 카탈로그에서 사라짐: " + clip(gone))
+    if modes:  # Listed for the record; no action is needed, so they never count as a change.
+        d["agy_modes"] = {"heading": AGY_MODE_HEADING, "reason": AGY_MODE_REASON, "slugs": modes}
+        area["notes"].append("%s %d개(%s) — %s" % (AGY_MODE_HEADING, len(modes), clip(modes), AGY_MODE_REASON))
     d["catalog_scope"] = "codex·agy·grok (Claude Code 는 모델 목록 명령이 없음)"
     return settle(area)
 
@@ -1473,6 +1490,8 @@ def area_line(area_id, area):
         parts.append("확인 불가(%s)" % "; ".join(area["unknown"][:MAX_ITEMS]))
     if not parts:
         parts.append("그대로" + (" · " + "; ".join(area["notes"]) if area["notes"] else ""))
+    elif area["notes"]:
+        parts.append("참고(%s)" % "; ".join(area["notes"]))
     return "- %s: %s" % (label, " · ".join(parts))
 
 
