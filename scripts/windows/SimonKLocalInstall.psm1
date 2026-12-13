@@ -487,20 +487,136 @@ function New-SkCandidateTag([string] $Repo, [string] $Commit) {
     '{0}-vibe-{1}-{2}' -f (Get-SkKstNow).ToString('yyyyMMdd'), ($version -replace '[^0-9A-Za-z]', ''), $Commit.Substring(0, 7)
 }
 
-function Get-SkAgyLinks([string] $UserHome) {
-    # agy 1.2.x does not follow junctions but follows symlinks, so its folder holds
-    # symlinks to ~/.claude/skills/<n>. Swapping junction targets needs no agy change.
-    $dir = Join-Path $UserHome '.gemini\antigravity-cli\skills'
-    $result = [ordered]@{ dir = $dir; present = (Test-Path -LiteralPath $dir -PathType Container); ok = @(); absent = @(); other = @() }
+# Skills the eight junctions expose on the Claude side; agy reads them through symlinks.
+$script:AgyLinkedSkills = @('vibe', 'vibe-bot', 'model-router', 'simonk', 'multi-terminal-dispatcher', 'qa')
+
+function Get-SkAgyConfigPlan([string] $File, [string] $ClaudeDir, [string[]] $Names) {
+    # agy reads extra skill folders from ~/.gemini/config/skills.json (absolute paths only, no ~).
+    # The installer owns one entry: ~/.claude/skills, excluding the junctioned skills agy cannot follow.
+    $plan = [ordered]@{ file = $File; state = 'ok'; add_exclude = @(); reason = $null; doc = $null; entry = $null }
+    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) {
+        $plan.state = 'missing'; $plan.add_exclude = @($Names); return $plan
+    }
+    try { $doc = Get-Content -LiteralPath $File -Raw -Encoding utf8 | ConvertFrom-Json -ErrorAction Stop }
+    catch { $plan.state = 'invalid'; $plan.reason = 'not JSON'; return $plan }
+    if ($doc -isnot [pscustomobject]) { $plan.state = 'invalid'; $plan.reason = 'not an object'; return $plan }
+    $plan.doc = $doc
+    if (-not $doc.PSObject.Properties['entries']) {
+        $plan.state = 'append'; $plan.add_exclude = @($Names); return $plan
+    }
+    $entries = @($doc.entries)
+    if ($doc.entries -isnot [array] -or @($entries | Where-Object { $_ -isnot [pscustomobject] -or $_.path -isnot [string] }).Count) {
+        $plan.state = 'invalid'; $plan.reason = 'entries is not a list of {path: ...}'; return $plan
+    }
+    $want = $ClaudeDir.TrimEnd('\')
+    foreach ($entry in $entries) {
+        $path = [string] $entry.path
+        if (-not [IO.Path]::IsPathRooted($path)) { continue }
+        if (-not [string]::Equals([IO.Path]::GetFullPath($path).TrimEnd('\'), $want, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $plan.entry = $entry
+        if ($entry.PSObject.Properties['include_only']) {
+            # The user restricted this folder on purpose; report it, never widen it.
+            $plan.state = 'include-only'; return $plan
+        }
+        $have = @(if ($entry.PSObject.Properties['exclude']) { @($entry.exclude) | ForEach-Object { [string] $_ } })
+        $plan.add_exclude = @($Names | Where-Object { $have -notcontains $_ })
+        $plan.state = if ($plan.add_exclude.Count) { 'extend' } else { 'ok' }
+        return $plan
+    }
+    $plan.state = 'append'; $plan.add_exclude = @($Names)
+    $plan
+}
+
+function Get-SkAgyState([string] $UserHome, [string[]] $Names = $script:AgyLinkedSkills) {
+    # agy follows symbolic links but not junctions. It sees ~/.claude/skills through skills.json and the
+    # junctioned skills through ~/.gemini/antigravity-cli/skills/<name> -> ~/.claude/skills/<name> symlinks,
+    # which never change when the junction targets move. Nothing happens on a PC without agy.
+    $root = Join-Path $UserHome '.gemini\antigravity-cli'
+    $dir = Join-Path $root 'skills'
+    $claude = Join-Path $UserHome '.claude\skills'
+    $result = [ordered]@{ dir = $dir; present = (Test-Path -LiteralPath $root -PathType Container); ok = @(); absent = @(); other = @()
+        config = [ordered]@{ file = (Join-Path $UserHome '.gemini\config\skills.json'); state = 'skip'; add_exclude = @() }
+        pending = $false; actions = @() }
     if (-not $result.present) { return $result }
-    foreach ($name in @('vibe', 'vibe-bot', 'model-router', 'simonk', 'multi-terminal-dispatcher', 'qa')) {
+    foreach ($name in $Names) {
         $item = Get-Item -LiteralPath (Join-Path $dir $name) -Force -ErrorAction SilentlyContinue
-        $expected = Join-Path $UserHome ".claude\skills\$name"
+        $expected = Join-Path $claude $name
         if (-not $item) { $result.absent += $name }
         elseif ($item.LinkType -eq 'SymbolicLink' -and [string]::Equals([string] ($item.Target -join ''), $expected, [StringComparison]::OrdinalIgnoreCase)) { $result.ok += $name }
         else { $result.other += $name }
     }
+    $plan = Get-SkAgyConfigPlan $result.config.file $claude $Names
+    $result.config = [ordered]@{ file = $plan.file; state = $plan.state; add_exclude = @($plan.add_exclude) }
+    if ($plan.reason) { $result.config.reason = $plan.reason }
+    $actions = [Collections.Generic.List[string]]::new()
+    foreach ($name in $result.absent) { $actions.Add("agy: symlink $name -> ~/.claude/skills/$name") }
+    switch ($plan.state) {
+        'missing' { $actions.Add('agy: create skills.json with ~/.claude/skills (excluding ' + ($Names -join ', ') + ')') }
+        'append' { $actions.Add('agy: add ~/.claude/skills to skills.json (excluding ' + ($Names -join ', ') + ')') }
+        'extend' { $actions.Add('agy: exclude ' + ($plan.add_exclude -join ', ') + ' from the ~/.claude/skills entry') }
+    }
+    $result.actions = @($actions)
+    $result.pending = ($actions.Count -gt 0)
     $result
+}
+
+function Get-SkAgyLinks([string] $UserHome) { Get-SkAgyState $UserHome }
+
+function Sync-SkAgy {
+    # Make agy see the same skills as Claude Code: create the missing symlinks and the installer's
+    # skills.json entry. Links of another kind and an include_only entry are the user's and stay as they are.
+    param([Parameter(Mandatory)] [string] $UserHome, [string[]] $Names = $script:AgyLinkedSkills,
+          [Parameter(Mandatory)] [string] $ArchiveDir, [switch] $Apply)
+    $state = Get-SkAgyState $UserHome $Names
+    if (-not $Apply -or -not $state.pending) { return $state }
+    $claude = Join-Path $UserHome '.claude\skills'
+    $plan = Get-SkAgyConfigPlan $state.config.file $claude $Names
+    if ($plan.state -eq 'invalid') {
+        throw "AGY_CONFIG_INVALID: $($plan.file) ($($plan.reason)); fix or move it, then rerun"
+    }
+    $applied = [Collections.Generic.List[string]]::new()
+    if ($state.absent.Count -and -not (Test-Path -LiteralPath $state.dir -PathType Container)) {
+        $null = New-Item -ItemType Directory -Path $state.dir
+    }
+    foreach ($name in $state.absent) {
+        try { $null = New-Item -ItemType SymbolicLink -Path (Join-Path $state.dir $name) -Target (Join-Path $claude $name) -ErrorAction Stop }
+        catch {
+            throw "AGY_SYMLINK_FAILED: $name ($($_.Exception.Message)); turn on Windows Developer Mode (Settings > System > For developers) or run once as administrator"
+        }
+        $applied.Add("symlink $name")
+    }
+    $backup = $null
+    if ($plan.state -in @('missing', 'append', 'extend')) {
+        $doc = $plan.doc
+        if ($plan.state -eq 'missing') {
+            $doc = [pscustomobject]@{ entries = @() }
+        } elseif (-not $doc.PSObject.Properties['entries']) {
+            $doc | Add-Member -NotePropertyName entries -NotePropertyValue @()
+        }
+        if ($plan.state -eq 'extend') {
+            $entry = $plan.entry
+            $have = @(if ($entry.PSObject.Properties['exclude']) { @($entry.exclude) })
+            if ($entry.PSObject.Properties['exclude']) { $entry.exclude = @($have + $plan.add_exclude) }
+            else { $entry | Add-Member -NotePropertyName exclude -NotePropertyValue @($plan.add_exclude) }
+        } else {
+            $doc.entries = @(@($doc.entries) + [pscustomobject][ordered]@{ path = $claude; exclude = @($Names) })
+        }
+        if (Test-Path -LiteralPath $plan.file -PathType Leaf) {
+            if (-not (Test-Path -LiteralPath $ArchiveDir -PathType Container)) { $null = New-Item -ItemType Directory -Path $ArchiveDir }
+            $backup = Get-SkFreePath (Join-Path $ArchiveDir 'gemini-skills.json.before')
+            Copy-Item -LiteralPath $plan.file -Destination $backup
+        } else {
+            $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $plan.file)
+        }
+        $json = ($doc | ConvertTo-Json -Depth 10) + "`n"
+        [IO.File]::WriteAllText($plan.file, $json, [Text.UTF8Encoding]::new($false))
+        $applied.Add("skills.json $($plan.state)")
+    }
+    $after = Get-SkAgyState $UserHome $Names
+    if ($after.pending) { throw "AGY_SYNC_INCOMPLETE: still pending: $($after.actions -join '; ')" }
+    $after.applied = @($applied)
+    $after.backup = $backup
+    $after
 }
 
 function Invoke-SkSelftest([string] $Script) {

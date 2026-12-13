@@ -491,6 +491,8 @@ def check_simonk_stack(ctx):
     agy = report.get("agy") or {}
     if agy.get("absent") or agy.get("other"):
         area["changes"].append("agy 스킬 링크 이상: " + clip(list(agy.get("absent") or []) + list(agy.get("other") or [])))
+    if agy.get("pending") and not agy.get("absent"):
+        area["changes"].append("agy 스킬 설정: " + clip(list(agy.get("actions") or [])))
     if status == "preview":
         if inst and inst != sha:
             ahead = d.get("ahead")
@@ -1325,7 +1327,9 @@ def plan_actions(ctx, areas):
     if stack is not None:
         d = stack["details"]
         report = d.get("report") or {}
-        work = report.get("status") == "preview" or (report.get("status") == "current" and drift)
+        # D-151: update-local -Apply also sets agy up (symlinks + skills.json) on a current install.
+        agy_pending = bool((report.get("agy") or {}).get("pending"))
+        work = report.get("status") == "preview" or (report.get("status") == "current" and (drift or agy_pending))
         if work:
             action = {"id": "update-local", "argv": None, "refused": None, "drift_skills": drift}
             blocked = [w for w in report.get("would") or [] if str(w).startswith("BLOCKED now")]

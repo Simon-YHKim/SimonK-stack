@@ -3,9 +3,11 @@
 # -Apply: build (or reuse) the candidate for main, swap the eight /vibe junctions and the
 # Codex config line, replace physical skill copies (and their Claude subagent / Codex edition
 # companions) whose bytes differ from main, verify
-# (selftests, config, versions) and roll everything back if verification fails.
-# Prints one JSON report. Exit 0 = preview/current/installed, 2 = blocked or rolled back,
-# 3 = rollback incomplete (inspect the archive paths in the report).
+# (selftests, config, versions) and roll everything back if verification fails. Then, when agy
+# is installed, give it the same skills as Claude Code (symlinks + ~/.gemini/config/skills.json).
+# Prints one JSON report. Exit 0 = preview/current/installed, 2 = blocked, rolled back or agy
+# setup failed (the verified install stays; see agy.error), 3 = rollback incomplete (inspect the
+# archive paths in the report).
 # Use PowerShell 7: pwsh -NoProfile -NonInteractive -File scripts/windows/update-local.ps1 [-Apply]
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -72,6 +74,12 @@ function Get-UpdateVerification([string] $Repo, [string] $Commit, [string] $User
     $v.problems = @($problems)
     $v.ok = ($problems.Count -eq 0)
     $v
+}
+
+function Invoke-AgySync([string] $UserHomeDir, [string[]] $Names, [string] $ArchiveDir) {
+    # agy setup never undoes a verified install; a failure is reported in agy.error.
+    try { Sync-SkAgy -UserHome $UserHomeDir -Names $Names -ArchiveDir $ArchiveDir -Apply }
+    catch { $state = Get-SkAgyState $UserHomeDir $Names; $state.error = $_.Exception.Message; $state }
 }
 
 try {
@@ -148,7 +156,8 @@ try {
         [ordered]@{ skill = $_.skill; state = $_.state; action = $_.action; installed = $_.version_installed; main = $_.version_main
             companions = @($_.companions | ForEach-Object { [ordered]@{ name = $_.name; path = $_.path; state = $_.state; action = $_.action } }) } })
     $report.run_guard = Test-SkVibeRunGuard $userHomeDir
-    $report.agy = Get-SkAgyLinks $userHomeDir
+    $report.agy = Get-SkAgyState $userHomeDir $linkedSkills
+    $agyArchive = Join-Path $userHomeDir ".claude\flat-link-archive\agy-$archiveTag"
 
     # Candidate plan when the junctions must move.
     $candidate = [ordered]@{ action = 'none'; tag = $installed.tag }
@@ -179,6 +188,15 @@ try {
             $report.status = 'current'
             $report.message = "already current: installed $($installed.tag) matches main $($sha.Substring(0, 7)) ($($junction.reason))"
             $exitCode = if ($report.verify.ok) { 0 } else { 2 }
+            if ($report.agy.pending) {
+                if ($Apply) {
+                    $stage = 'agy'
+                    $report.agy = Invoke-AgySync $userHomeDir $linkedSkills $agyArchive
+                    if ($report.agy.Contains('error')) { $exitCode = 2 }
+                } else {
+                    $report.would = @($report.agy.actions)
+                }
+            }
         } else {
             $would = [Collections.Generic.List[string]]::new()
             if ($candidate.action -eq 'reuse') { $would.Add("reuse candidate $($candidate.tag) (re-verify 4 receipts)") }
@@ -203,6 +221,7 @@ try {
                 }
             }
             $would.Add('verify: vibe + vibe-bot selftests, Codex config line, versions; roll back on failure')
+            foreach ($a in $report.agy.actions) { $would.Add($a) }
             $report.status = 'preview'
             $report.would = @($would)
             $exitCode = 0
@@ -259,6 +278,11 @@ try {
         $report.status = 'installed'
         $report.message = "installed $($candidate.tag) for main $($sha.Substring(0, 7))"
         $exitCode = 0
+        if ($report.agy.pending) {
+            $stage = 'agy'
+            $report.agy = Invoke-AgySync $userHomeDir $linkedSkills $agyArchive
+            if ($report.agy.Contains('error')) { $exitCode = 2 }
+        }
     }
 } catch {
     $message = $_.Exception.Message
