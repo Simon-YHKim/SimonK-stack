@@ -1221,3 +1221,9 @@ last-sync: 2026-07-05
   - **실측**: D-74 게이트(Codex 4%) 아래 probe 4건(Sol low/medium/high, Astra medium) 영수증 확보. 라이브 계획: CODE_REVIEW→Sol @high rank 0, Sol @medium·@low·Astra @medium 자리 허용.
   - **설치**: update-local -Apply -Selftest 20261214-vibe-2441-6b0eac6 (selftest vibe 288/0 · vibe-bot 104/0). Claude·Codex·agy·Grok 네 벤더 링크 모두 vibe 2.44.1 로 해석.
   - **남은 충돌(Simon 결정)**: ① Sol @low 의 CODE_SIMPLE(0순위)·CODE_FIX(1순위)는 QUALITY_FLOOR(low=tier 1 < 바닥 2)로 거부 ② CODE_CLEANUP(쓰기)의 Codex 자리는 CLI 레인이 읽기 전용이라 CLI_NODE_UNSUPPORTED(Orca 쓰기 레인만 가능). | claude
+- 2026-12-14 00:42:18 KST | DECIDE | **D-151 스킬 설치 계약 = Claude Code·Codex·agy (Grok 제외) + 남은 rank.5 충돌은 권장안으로** (Simon 지시 2026-12-14 "grok은 이제 필요 없어. 대신 agy는 사용할수 있어야 해. 다른 pc서 설치할때도 똑같이… 내가 결정할 사항들은 모두 권장하는 방법으로" · 사용자 결정) | claude
+  - **결정**: ① 스킬 설치 대상 CLI 에서 Grok 제외(기존 `~/.grok/skills` 링크는 건드리지 않음) ② agy 는 어느 PC 든 `update-local.ps1 -Apply` 한 번으로 Claude Code 와 같은 스킬을 본다 — 정션 스킬 6개 심볼릭 링크 + `~/.gemini/config/skills.json` 의 `~/.claude/skills` 항목(그 6개 제외)을 설치기가 만든다 ③ D-150 남은 충돌 권장안: CODE_SIMPLE 0순위·CODE_FIX 1순위 Sol low→medium(low=품질 1 < 바닥 2 라 늘 건너뛰어짐), CODE_CLEANUP 의 Codex 자리는 그대로(Simon 순위 유지).
+  - **이유**: 새 PC 에서 agy 설정이 손작업이라 재현되지 않았다(이 PC 는 수동 설정으로 215개 인식). Sol low 자리는 계획기에서 한 번도 선택될 수 없었다.
+  - **안전**: agy 단계는 검증 끝난 설치를 되돌리지 않음(실패는 agy.error·종료코드 2) · 사용자 include_only·다른 폴더는 보고만 · skills.json 변경 전 사본을 flat-link-archive 에 · JSON 깨짐이면 아무것도 바꾸지 않음 · 미리보기는 쓰지 않음.
+  - **뒤집는 조건**: Simon 이 Grok 스킬을 다시 원하거나, Sol medium 실사용 결과가 품질·사용량 면에서 low 대비 손해라는 측정이 나오면.
+  - **후속**: PR(vibe 2.45.0 rank.6 · vibe-update 0.1.1 · 설치기) → CI → dist 승인 → 머지 → 이 PC 설치 → agy 무턴 /skills 확인. | claude
