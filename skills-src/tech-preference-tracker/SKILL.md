@@ -1,6 +1,6 @@
 ---
 name: tech-preference-tracker
-description: "Use when picking a language, framework or platform consistent with past projects — \"언어 뭐 쓰지\", \"이전 프로젝트랑 일관성 있게\", \"choose stack\". Produces a pick from the wiki tech matrix plus drift lint and matrix updates."
+description: "Use when picking a language, framework or platform consistent with past projects — \"언어 뭐 쓰지\", \"이전 프로젝트랑 일관성 있게\", \"choose stack\". Produces a pick and drift check from the wiki tech matrix; updates the matrix only when the user deliberately changes a preference."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 version: 1.0.1
 author: simon-stack

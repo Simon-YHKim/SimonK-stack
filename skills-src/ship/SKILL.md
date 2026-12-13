@@ -2,7 +2,7 @@
 name: ship
 preamble-tier: 4
 version: 1.1.0
-description: "Use when work is ready to ship — \"ship\", \"create a PR\", \"배포 준비\". Reviews scoped changes and fresh tests, then merges, pushes, opens a PR or deploys only with repo authorization. Produces a verified release status; paid evals need a proven subscription-included route."
+description: "Use when asked to ship, push, open a PR, deploy or prepare a release — \"ship\", \"push\", \"create a PR\", \"배포 준비\". Reviews scoped changes and fresh tests; release actions need repo authorization. Produces a verified release status; paid evals need verified subscription coverage."
 allowed-tools:
   - Bash
   - Read

@@ -2,7 +2,7 @@
 name: pair-agent
 preamble-tier: 2
 version: 0.2.0
-description: "Use when another AI agent should share this browser — \"pair agent\", \"share browser\", \"remote browser\", \"브라우저 공유\". Produces a setup key and connect instructions; the remote agent gets its own scoped tab."
+description: "Use when another agent should share this browser — \"pair agent\", \"share browser\", \"브라우저 공유\". Produces a setup key and connect instructions for its own tab with page read/write by default; browser-wide control only on request (--control), and --restrict narrows untrusted agents."
 triggers:
   - pair with agent
   - connect remote agent

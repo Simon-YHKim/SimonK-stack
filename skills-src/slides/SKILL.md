@@ -1,6 +1,6 @@
 ---
 name: slides
-description: "Use when a presentation deck is wanted as one HTML file — \"슬라이드 만들어\", \"발표자료 만들어\", \"pitch deck\". Produces a zero-dependency 16:9 deck after three style previews, with keyboard navigation and print-to-PDF."
+description: "Use when a presentation deck is wanted as one HTML file — \"슬라이드 만들어\", \"발표자료 만들어\", \"pitch deck\". Shows three style previews and waits for the user's pick, then Produces a zero-dependency 16:9 deck with keyboard navigation and print-to-PDF."
 version: 1.0.0
 allowed-tools:
   - Bash

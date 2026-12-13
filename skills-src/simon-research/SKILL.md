@@ -1,6 +1,6 @@
 ---
 name: simon-research
-description: "Use when a major plan or stack choice needs sources first — \"리서치 해줘\", \"조사 해줘\", \"research this stack\". Produces a dated docs/research note with citations, a 3+ product comparison and recommendations."
+description: "Use when research is asked for or before major planning or architecture — \"리서치 해줘\", \"조사 해줘\", \"research this stack\"; required before plan-ceo-review, ultraplan and the app-dev, dev and security orchestrators. Produces a dated docs/research note with citations and recommendations."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 version: 1.0.1
 author: simon

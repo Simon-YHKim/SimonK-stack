@@ -1,6 +1,6 @@
 ---
 name: llm-wiki-builder
-description: "Use when building a new Karpathy-style LLM wiki — \"지식베이스 만들어줘\", \"build a knowledge base\". Produces raw sources, an LLM-owned wiki, index.md and log.md. Deprecated for SimonKWiki: wiki-ingest, wiki-query, wiki-lint."
+description: "Use when building, ingesting into, querying or maintaining a Karpathy-style LLM wiki — \"지식베이스 만들어줘\", \"리서치 누적\", \"build a knowledge base\". Produces immutable raw sources, LLM-owned pages, a schema, index.md and log.md. For SimonKWiki v2 use wiki-ingest, wiki-query or wiki-lint."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 version: 1.0.0
 author: simon-stack

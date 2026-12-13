@@ -1,6 +1,6 @@
 ---
 name: ai-debate
-description: "Use when \"/ai-debate\", \"토론 붙여\", \"겐세이\" or \"debate this\": Claude, Codex, Grok and Gemini debate a contested or irreversible decision (PROTOCOL §35.1) at $0 extra cost; absent seats are logged for catch-up, never simulated. Produces a D-code in DECISIONS.md or a 겐세이 card."
+description: "Use when \"/ai-debate\", \"토론 붙여\" or \"겐세이\": a decision needs debate or an agent stalls; required for PROTOCOL §35.1 triggers. Seats Claude, Codex, Grok and Gemini at $0 extra cost; absent seats are logged with evidence for catch-up, never substituted. Produces a D-code or 겐세이 card."
 version: 0.2.12
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Agent
 compatibility:

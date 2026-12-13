@@ -1,6 +1,6 @@
 ---
 name: karpathy-guidelines
-description: "Use when a coding task needs Karpathy-style discipline — \"karpathy 원칙으로\", \"think before coding\". Produces work held to four rules: stated assumptions, simplest code, surgical diffs, goal-driven tests."
+description: "Use when starting any implementation, refactor, debugging task or code review — \"karpathy 원칙으로\", \"4원칙 적용\", \"think before coding\". Produces work held to four rules: stated assumptions, simplest code, surgical diffs and verifiable test-first goals."
 allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 version: 1.0.0
 author: simon-stack

@@ -1,6 +1,6 @@
 ---
 name: wiki-query
-description: "Use when SimonKWiki could answer a question — \"위키에서 찾아줘\", \"wiki에 물어봐\", \"query the wiki\". Produces an answer with [[wikilink]] citations from index-led pages and files answers of lasting value as new pages."
+description: "Use when SimonKWiki could answer a question — \"위키에서 찾아줘\", \"wiki에 물어봐\", \"query the wiki\". Produces a [[wikilink]]-cited answer from index-led pages, reading raw/ only if needed; lasting answers become new pages with wiki/index.md and wiki/log.md updated."
 version: 0.1.0
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 compatibility:
