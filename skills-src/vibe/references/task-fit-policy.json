@@ -155,7 +155,7 @@
     "WRITING": ["document-generate", "make-pdf"],
     "KOREAN_DOC": ["html-default-output", "humanize-korean"],
     "KOREAN_PROSE": ["humanize-korean"],
-    "DESIGN_UI": ["simon-design-first", "design-review", "design-html"],
+    "DESIGN_UI": ["simon-design-first", "design-review", "design-html", "insane-search"],
     "VISION": ["qa-only", "browse"],
     "COMPUTER_USE": ["browse", "orca-computer-use"]
   }

@@ -3369,6 +3369,11 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(policy["skill_hints"]["KOREAN_PROSE"], ["humanize-korean"])
         self.assertIn("humanize-korean", policy["skill_hints"]["KOREAN_DOC"])
         self.assertIn("orchestration", policy["skill_hints"]["AGENTIC"])
+        # D-145: research and design reference work reopens blocked pages with insane-search.
+        for task_type in ("RESEARCH", "DESIGN_UI"):
+            self.assertIn("insane-search", policy["skill_hints"][task_type])
+        self.assertTrue(any("insane-search" in rule for rule in self.m.RESEARCH_RULES))
+        self.assertTrue(set(self.m.RESEARCH_RULES) <= set(self.m.DESIGN_RULES))
         self.assertLessEqual(set(policy["skill_hints"]), set(policy["profiles"]))
         node = self.m.compile_task_type(self.typed("KOREAN_PROSE", skills=[]))
         self.assertEqual(node["principles"], list(self.m.PROSE_RULES))

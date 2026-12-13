@@ -2,7 +2,7 @@
 name: find-skill
 description: >
   Use when the user wants to find an existing skill for a task instead of writing one — triggers "스킬 찾아", "스킬 검색", "이런 거 하는 스킬 있어?", "X 하는 스킬", "find a skill", "search skills", "is there a skill for", or /find-skill. Searches two catalogs in parallel — the local simon-stack INDEX.md (~/.claude/skills/INDEX.md) and the external ComposioHQ/awesome-claude-skills GitHub README (64k★, 1000+ skills) — ranks hits by trigger-phrase overlap, and produces a ranked recommendation list (skill name, why it matched, how to invoke). Prefers an already-installed local skill; only surfaces external skills when no local equivalent exists. Different from manual INDEX.md browsing (this is keyword-ranked) and from /skill-gen-agent (which creates new skills — this finds existing ones).
-version: 1.1.1
+version: 1.1.2
 allowed-tools:
   - Read
   - Grep
@@ -85,7 +85,7 @@ WebFetch(
 )
 ```
 
-WebFetch 가 막히면(네트워크/404) gh API 폴백:
+WebFetch 가 차단되면(403·챌린지) `insane-search` 스킬로 다시 연다(D-145). 네트워크 오류·404 면 gh API 폴백:
 
 ```bash
 gh api repos/ComposioHQ/awesome-claude-skills/contents --jq '.[].name' \

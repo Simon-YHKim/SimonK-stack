@@ -136,7 +136,7 @@ budget and parallel cap. Accept GPT output after independent vendor review or re
 When selecting a model or changing rank, inspect X and AI 활용 갤러리 reports on the actual task. When ambiguous,
 follow applicable user experience and record disagreements and inaccessible sources within the prospective 24-hour window.
 
-<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 27e517bc067b by scripts/sync_task_ranking.py; edit the JSON, not this table -->
+<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 cc8d5cfdfaf2 by scripts/sync_task_ranking.py; edit the JSON, not this table -->
 | Task type | Default order (first = rank 1) | Every ranked route blocked | Read first |
 | --- | --- | --- | --- |
 | `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh | situational | `plan-eng-review`, `autoplan` |
@@ -151,7 +151,7 @@ follow applicable user experience and record disagreements and inaccessible sour
 | `RESEARCH` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | `simon-research`, `deep-research`, `insane-search`, `defuddle` |
 | `AGENTIC` | `gpt-6.2-sol` → `claude-opus-5-5` | situational | `orchestration`, `orca-cli`, `simon-worktree` |
 | `COMPUTER_USE` | local Playwright headless → local Computer Use | ask Simon | `browse`, `orca-computer-use` |
-| `DESIGN_UI` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-carbon` @high | situational | `simon-design-first`, `design-review`, `design-html` |
+| `DESIGN_UI` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-carbon` @high | situational | `simon-design-first`, `design-review`, `design-html`, `insane-search` |
 | `KOREAN_DOC` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh | situational | `html-default-output`, `humanize-korean` |
 | `BULK_LIGHT` | `claude-sonnet-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-hydrogen` @xhigh | situational | — |
 | `REASONING_ABSTRACT` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `claude-sonnet-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | — |
