@@ -524,6 +524,7 @@ class RunnerTests(unittest.TestCase):
     def test_missing_journal_stops_everything_until_simon_resets_it(self):
         self.start()
         self.record({"배경": "submit-clicked"})
+        self.assertEqual(call(*self.args("confirm", "--area", "배경", "--file", self.image("bg.png")))[0], 0)
         self.journal.unlink()
         for extra in (("--submit",), ()):  # Drafts too: a draft run would recreate an empty journal.
             with self.subTest(extra=extra), patch.object(ex, "launch") as launch:
@@ -535,7 +536,11 @@ class RunnerTests(unittest.TestCase):
         argv = self.start(submit=False, extra=("--reset-journal",))[0][0]
         self.assertIn("--require-journal", argv)
         self.assertEqual(json.loads(self.journal.read_text(encoding="utf-8")), {})
-        self.assertIn("journal_reset_at", json.loads(self.status_file.read_text(encoding="utf-8")))
+        status = json.loads(self.status_file.read_text(encoding="utf-8"))
+        self.assertIn("journal_reset_at", status)
+        self.assertEqual(status["areas"], {})  # The old confirmation can never match a new chat.
+        self.record({"배경": "submit-clicked"})  # A new chat with the same prompt.
+        self.assertEqual(call(*self.args("status"))[1]["areas"][0]["state"], "waiting_review")
         code, out = call(*self.args("run", "--reset-journal"))
         self.assertEqual((code, out["error"]), (3, "IMAGE_WEB_JOURNAL_PRESENT"))
 
@@ -629,6 +634,11 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual((code, out["error"], out["detail"]), (4, "IMAGE_WEB_STATE_WRITE_FAILED",
                                                               self.status_file.name + ": PermissionError"))
         self.assertEqual(self.status_file.read_bytes(), before)
+        self.assertFalse(lock.exists())
+        # So is a lock whose PID cannot be written; the lock does not stay behind.
+        with patch.object(ex.os, "fdopen", side_effect=OSError(28, "No space left on device")):
+            code, out = call(*self.args("confirm", "--area", "배경", "--file", "bg.png"))
+        self.assertEqual((code, out["error"], out["detail"]), (4, "IMAGE_WEB_STATE_WRITE_FAILED", lock.name + ": OSError"))
         self.assertFalse(lock.exists())
 
     def test_wrong_route_is_a_plan_error(self):

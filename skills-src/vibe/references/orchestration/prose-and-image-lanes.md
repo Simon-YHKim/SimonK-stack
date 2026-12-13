@@ -55,7 +55,7 @@ in for Codex, nor Codex for the host adapter.
 
 The web lane needs `chatgpt-asset-chats` in the catalog as a filesystem skill with a SHA-256. The planner binds it
 (name, path, sha256) like a `skills` entry and never assesses `runtime.image_tools` for the node. It also reads the
-skill's `scripts/open_chats.py` and `scripts/pro_model.py`, resolved inside the skill folder, and pins their SHA-256 in
+launcher `open_chats.py` and its helper `pro_model.py`, resolved inside the skill folder, and pins their SHA-256 in
 `handoff.skill.files`. Without the skill the node is blocked with `IMAGE_WEB_SKILL_NOT_FOUND`, and without either
 script with `IMAGE_WEB_LAUNCHER_MISSING`, each with `IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL`; `selection.on_blocked`
 says "ask Simon" and an eligible Codex tool is not taken. The route is surface `chatgpt`, vendor `openai`, transport
@@ -78,7 +78,8 @@ revises and approves in that tab; an approved sample that meets the delivery spe
 variants follow in the same chat. Simon downloads with ChatGPT's own button into `<brief stem>-images/`. The launcher
 copies each download out under its own name (Windows device names such as `NUL` get a `_` prefix) and links the
 finished copy in with one step that fails when the name exists, so no empty or partial file appears and an existing
-file is never replaced (` (2)`, ` (3)` …). Temporary files are created exclusively under unique names, and an images
+file is never replaced (` (2)`, ` (3)` …). On a Windows volume without hard links (exFAT, FAT) that step is a
+same-folder rename, which Windows also refuses onto an existing name. Temporary files are created exclusively under unique names, and an images
 folder that is a link or junction is refused before the browser opens. A copy cut off by closing the browser is named
 and makes the launcher exit nonzero.
 
@@ -94,7 +95,7 @@ python scripts/execute_chatgpt_assets.py confirm --plan plan.json --node <id> --
 ```
 
 - Every command checks the plan digest and the node's route and handoff, then the pinned files against the plan, never
-  against the status file. A changed `SKILL.md`, `scripts/open_chats.py` or `scripts/pro_model.py` is
+  against the status file. A changed `SKILL.md`, `open_chats.py` or `pro_model.py` of chatgpt-asset-chats is
   `IMAGE_WEB_SKILL_CHANGED` (exit 3, `detail` names the file), a script that resolves outside the skill folder is
   `IMAGE_WEB_LAUNCHER_OUTSIDE_SKILL`. No command runs skill code in the runner's process: the runner reads the brief
   with the launcher's rules (a test holds the two equal) and the journal itself. A `<brief stem>-images` that is a link
@@ -110,7 +111,9 @@ python scripts/execute_chatgpt_assets.py confirm --plan plan.json --node <id> --
   the process exists; a spawn error is exit 4. The command returns when Simon closes the browser, so start it in the
   background. From the sixth area on, each tab opens only after Simon closes one. When an earlier run exists and the
   journal is gone, every `run` is refused, drafts included (`IMAGE_WEB_JOURNAL_MISSING`): check the open chats, then
-  rerun with `--reset-journal`, which recreates an empty journal and records `journal_reset_at`.
+  rerun with `--reset-journal`, which recreates an empty journal, drops the stored confirmations (they belonged to
+  the old chats) and records `journal_reset_at`. The launcher reads the journal once at start and again after it
+  holds the browser profile, so work another launcher sent meanwhile is not sent again.
 - `run` and `confirm` hold `<brief>.vibe.lock` while they read and write the status file (a held lock is
   `IMAGE_WEB_STATUS_LOCKED` and names the file), and every state file is replaced through an exclusively created
   temporary file.

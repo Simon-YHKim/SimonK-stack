@@ -70,11 +70,18 @@ def write_atomic(path, data):
 
 class Journal:
     def __init__(self, path, must_exist=False):
-        self.path = path
-        if must_exist and not path.exists():
-            # /vibe creates the journal before any tab opens; if it is gone, chats may already exist.
-            raise ValueError(f"작업 기록 {path.name}이 없습니다. 이미 연 채팅을 확인하기 전에는 열거나 보내지 않습니다.")
-        self.entries = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        self.path, self.must_exist = path, must_exist
+        self.load()
+
+    def load(self):
+        """Read the journal once. /vibe creates it before any tab opens; if it is gone, chats may exist."""
+        try:
+            self.entries = json.loads(self.path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            if self.must_exist:
+                raise ValueError(f"작업 기록 {self.path.name}이 없습니다. 이미 연 채팅을 확인하기 전에는 "
+                                 "열거나 보내지 않습니다.") from None
+            self.entries = {}
         if not isinstance(self.entries, dict):
             raise ValueError("상태 파일 형식을 확인하세요.")
 
@@ -209,6 +216,17 @@ def publish(part, folder, name):
         except FileExistsError:
             number += 1
             continue
+        except OSError:
+            # No hard links on this volume (exFAT, FAT). On Windows a same-folder rename fails when the name
+            # exists; elsewhere it would replace the file, so the error stands.
+            if os.name != "nt":
+                raise
+            try:
+                os.rename(part, target)
+            except FileExistsError:
+                number += 1
+                continue
+            return target
         with contextlib.suppress(OSError):
             os.unlink(part)
         return target
@@ -297,6 +315,11 @@ async def open_chats(args, prompts, journal):
     profile = parent / "chatgpt-asset-chats" / "browser"
     async with async_playwright() as pw:
         context = await pw.chromium.launch_persistent_context(profile, headless=False)
+        # Read again now that this launcher holds the profile: another one may have sent while it waited.
+        journal.load()
+        if not any(True for _ in journal.pending(prompts)):
+            print("다른 실행이 이미 모든 영역을 열었습니다.", flush=True)
+            return
         closed = asyncio.Event()
         context.on("close", lambda *_: closed.set())
         downloads = None

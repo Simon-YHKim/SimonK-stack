@@ -149,6 +149,13 @@ def status_lock(paths):
     try:
         with os.fdopen(descriptor, "w") as stream:
             stream.write(str(os.getpid()))
+    except OSError as exc:
+        with contextlib.suppress(OSError):
+            os.close(descriptor)  # Still open only when fdopen itself failed.
+        with contextlib.suppress(OSError):
+            os.unlink(paths["lock"])
+        raise Refused("IMAGE_WEB_STATE_WRITE_FAILED", 4, f"{paths['lock'].name}: {type(exc).__name__}") from None
+    try:
         yield
     finally:
         with contextlib.suppress(OSError):
@@ -359,7 +366,8 @@ def run(args):
                             "sha256": node["handoff"]["skill"]["sha256"], "files": ctx["skill"]["files"]},
                   "dispatch": {"run_id": plan["run_id"], "node": node["id"], "plan_digest": plan["plan_digest"],
                                "areas": areas},
-                  "areas": previous["areas"] if same_run else {}}
+                  # A reset journal starts new chats: no earlier confirmation may match one of them.
+                  "areas": previous["areas"] if same_run and not args.reset_journal else {}}
         if args.reset_journal:
             status["journal_reset_at"] = utc_now()  # Simon checked the open chats first.
         elif same_run and previous.get("journal_reset_at"):

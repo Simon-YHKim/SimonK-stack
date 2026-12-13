@@ -54,9 +54,24 @@ class NameTest(unittest.TestCase):
             part.write_bytes(b"done")
             with patch.object(open_chats.os, "link", side_effect=PermissionError("denied")), \
                     patch.object(open_chats.os, "replace", side_effect=PermissionError("denied")), \
+                    patch.object(open_chats.os, "rename", side_effect=PermissionError("denied")), \
                     self.assertRaises(PermissionError):
                 publish(part, folder, "hero.png")
             self.assertEqual([p.name for p in folder.iterdir()], [".x.part"])  # Never an empty hero.png.
+
+    def test_without_hard_links_a_rename_publishes_without_overwriting(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / "hero.png").write_bytes(b"theirs")
+            part = folder / ".x.part"
+            part.write_bytes(b"new")
+            with patch.object(open_chats.os, "link", side_effect=OSError(1, "Incorrect function")):  # exFAT, FAT.
+                if os.name != "nt":  # A POSIX rename would replace the file: the error stands.
+                    self.assertRaises(OSError, publish, part, folder, "hero.png")
+                    return
+                self.assertEqual(publish(part, folder, "hero.png").name, "hero (2).png")
+            self.assertEqual(sorted((p.name, p.read_bytes()) for p in folder.iterdir()),
+                             [("hero (2).png", b"new"), ("hero.png", b"theirs")])
 
     def test_names_are_safe_on_windows(self):
         cases = {"..\\a/b:c?.png": "b_c_.png", " . ": "download", "report. ": "report", "NUL.png": "_NUL.png",
@@ -84,6 +99,10 @@ class StateTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             missing = Path(temp) / "brief.json.chats.json"
             with self.assertRaisesRegex(ValueError, "작업 기록"):
+                Journal(missing, must_exist=True)
+            missing.write_text("{}", encoding="utf-8")
+            with patch.object(Path, "read_text", side_effect=FileNotFoundError), \
+                    self.assertRaisesRegex(ValueError, "작업 기록"):  # Gone between any check and the read.
                 Journal(missing, must_exist=True)
             self.assertEqual(Journal(missing).entries, {})  # Run by hand, a first run starts empty.
 
@@ -128,11 +147,16 @@ class FakeContext(FakePage):
         return page
 
 
-class Bus:
-    """A fake page or context that keeps every handler, as Playwright does."""
+class FakeBrowserError(Exception):
+    pass
 
-    def __init__(self):
-        self.handlers, self.pages = {}, []
+
+class Bus:
+    """A fake page or context that keeps every handler, as Playwright does. A page's goto waits until the
+    context closes and then fails, as a navigation cut off by closing the browser does."""
+
+    def __init__(self, gone=None):
+        self.handlers, self.pages, self.gone = {}, [], gone or asyncio.Event()
 
     def on(self, event, handler):
         self.handlers.setdefault(event, []).append(handler)
@@ -140,56 +164,95 @@ class Bus:
     def emit(self, event, *args):
         for handler in list(self.handlers.get(event, [])):
             handler(*args)
+        if event == "close":
+            self.gone.set()
 
     def open(self):
-        page = Bus()
+        page = Bus(self.gone)
         self.pages.append(page)
         self.emit("page", page)
         return page
+
+    def is_closed(self):
+        return self.gone.is_set()
+
+    async def goto(self, *args, **kwargs):
+        await self.gone.wait()
+        raise FakeBrowserError("Target page, context or browser has been closed")
+
+    async def new_page(self):
+        return self.open()
 
 
 class EntryTest(unittest.IsolatedAsyncioTestCase):
     """open_chats() itself, with a fake Playwright: no browser, no network."""
 
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.temp = temp.name
+        self.brief = Path(temp.name) / "assets.json"
+        self.brief.write_text(json.dumps({"areas": [{"name": "a", "sample": "b"}]}), encoding="utf-8")
+        self.prompts = read_brief(self.brief)
+        self.journal_path = self.brief.with_name(self.brief.name + ".chats.json")
+        self.context, self.headless = Bus(), []
+
+    def run_entry(self, journal, while_waiting=lambda: None):
+        """open_chats() with a fake Playwright; while_waiting runs as the profile is acquired."""
+        test = self
+
+        class Chromium:
+            async def launch_persistent_context(self, profile, headless):
+                test.headless.append(headless)
+                while_waiting()
+                return test.context
+
+        class Driver:
+            chromium = Chromium()
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+        fake = types.ModuleType("playwright.async_api")
+        fake.Error, fake.async_playwright = FakeBrowserError, Driver
+        args = argparse.Namespace(brief=self.brief, tabs=5, submit=False)
+        # Kept until the test ends: the task imports Playwright only when it starts running.
+        self.enterContext(patch.dict(sys.modules, {"playwright": types.ModuleType("playwright"),
+                                                   "playwright.async_api": fake}))
+        self.enterContext(patch.dict(os.environ, {"LOCALAPPDATA": self.temp}))
+        return asyncio.create_task(open_chats.open_chats(args, self.prompts, journal))
+
     async def test_open_chats_keeps_downloads_from_tabs_opened_later(self):
-        with tempfile.TemporaryDirectory() as temp:
-            brief = Path(temp) / "assets.json"
-            brief.write_text(json.dumps({"areas": [{"name": "a", "sample": "b"}]}), encoding="utf-8")
-            prompts = read_brief(brief)
-            journal = Journal(brief.with_name(brief.name + ".chats.json"))
-            journal.record("a", prompts["a"], "submit-clicked")  # Nothing left to open: only downloads.
-            context = Bus()
+        task = self.run_entry(Journal(self.journal_path))
+        async with asyncio.timeout(5):
+            while not self.context.pages:  # The queue has opened its tab.
+                await asyncio.sleep(.01)
+        gate = asyncio.Event()
+        gate.set()
+        self.context.open().emit("download", FakeDownload("hero.png", b"ok", gate))  # A tab Simon opened.
+        self.context.emit("close")
+        await asyncio.wait_for(task, 5)
+        self.assertEqual(self.headless, [False])
+        self.assertEqual((self.brief.parent / "assets-images" / "hero.png").read_bytes(), b"ok")
 
-            class Chromium:
-                async def launch_persistent_context(self, profile, headless):
-                    self.headless = headless
-                    return context
+    async def test_work_sent_by_another_launcher_meanwhile_is_not_sent_again(self):
+        self.journal_path.write_text("{}", encoding="utf-8")
+        journal = Journal(self.journal_path, must_exist=True)  # The snapshot still has "a" pending.
+        other = Journal(self.journal_path)
 
-            class Driver:
-                chromium = Chromium()
+        def sent_meanwhile():  # Another launcher held the profile and sent "a".
+            other.record("a", self.prompts["a"], "submit-clicked")
 
-                async def __aenter__(self):
-                    return self
-
-                async def __aexit__(self, *exc):
-                    return False
-
-            fake = types.ModuleType("playwright.async_api")
-            fake.Error, fake.async_playwright = type("Error", (Exception,), {}), Driver
-            args = argparse.Namespace(brief=brief, tabs=5, submit=False)
-            with patch.dict(sys.modules, {"playwright": types.ModuleType("playwright"), "playwright.async_api": fake}), \
-                    patch.dict(os.environ, {"LOCALAPPDATA": temp}):
-                task = asyncio.create_task(open_chats.open_chats(args, prompts, journal))
-                async with asyncio.timeout(5):
-                    while len(context.handlers.get("close", [])) < 2:  # The queue has run.
-                        await asyncio.sleep(.01)
-                gate = asyncio.Event()
-                gate.set()
-                context.open().emit("download", FakeDownload("hero.png", b"ok", gate))  # A tab Simon opened.
-                context.emit("close")
-                await asyncio.wait_for(task, 5)
-            self.assertFalse(Driver.chromium.headless)
-            self.assertEqual((brief.parent / "assets-images" / "hero.png").read_bytes(), b"ok")
+        await asyncio.wait_for(self.run_entry(journal, sent_meanwhile), 5)
+        self.assertEqual(self.context.pages, [])  # No tab opened, nothing sent.
+        self.journal_path.write_text("{}", encoding="utf-8")
+        journal = Journal(self.journal_path, must_exist=True)
+        with self.assertRaisesRegex(ValueError, "작업 기록"):  # A required journal that vanished meanwhile.
+            await asyncio.wait_for(self.run_entry(journal, self.journal_path.unlink), 5)
+        self.assertEqual(self.context.pages, [])
 
 
 class DrainTest(unittest.IsolatedAsyncioTestCase):
