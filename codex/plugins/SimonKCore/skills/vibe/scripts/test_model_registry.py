@@ -321,11 +321,11 @@ class ModelRegistryTests(unittest.TestCase):
                 seen.update(probe["lanes"])
         # D-101 (2026-10-12): the only Codex lane a probe may offer is gpt-6-astra. Withdrawn lanes and
         # the deprecated Daybreak alias (gate only) never enter a new matchup.
-        self.assertTrue({"claude-opus-5", "claude-opus-5-5", "gpt-6.2-astra"} <= seen)
+        self.assertTrue({"claude-opus-5", "claude-opus-5-5", "gpt-6.3-astra"} <= seen)
         retired = (ast.literal_eval(module_literal("routing.py", "WITHDRAWN_LANES"))
                    | ast.literal_eval(module_literal("routing.py", "DEPRECATED_LANES")))
         self.assertEqual(seen & retired, set())
-        self.assertEqual({lane for lane in seen if vendors[lane] == "codex"}, {"gpt-6.2-astra", "gpt-6.2-sol"})
+        self.assertEqual({lane for lane in seen if vendors[lane] == "codex"}, {"gpt-6.3-astra", "gpt-6.2-sol"})
 
     def test_migration_cannot_reference_an_unknown_model(self):
         data = registry()
@@ -504,7 +504,7 @@ class ModelRegistryTests(unittest.TestCase):
         withdrawn = {"candidate": "gpt-6-astra", "status": "held-withdrawn-by-owner"}
         for lane in ("gpt-6.1-sol", "gpt-5.6-sol", "gpt-5.6-terra"):
             with self.subTest(withdrawn=lane):
-                self.assertEqual(migration[lane], dict(withdrawn, candidate="gpt-6.2-astra" if lane.endswith("terra") else "gpt-6.2-sol"))
+                self.assertEqual(migration[lane], dict(withdrawn, candidate="gpt-6.3-astra" if lane.endswith("terra") else "gpt-6.2-sol"))
         # The class A work of the two Luna lanes went to claude-haiku-5-5.
         for lane in ("gpt-6-luna", "gpt-5.6-luna"):
             with self.subTest(withdrawn=lane):
@@ -594,9 +594,11 @@ class ModelRegistryTests(unittest.TestCase):
         # D-134 (same day): the registry refresh at 12:22:07 renewed the window to 2026-12-05 12:22:07.
         # D-137 (2026-12-05): the registry refresh at 22:42:24 renewed it again to 2026-12-12 22:42:24.
         # D-141 (2026-12-06): vendor balance widened rank 0; the window is unchanged.
-        self.assertEqual(policy["version"], "2026-12-06-rank.1")
+        # D-142 (2026-12-13): GPT-6.3 Astra took the Astra rows; the registry refresh at 11:14:40 renewed the window
+        # to 2026-12-20 11:14:40.
+        self.assertEqual(policy["version"], "2026-12-13-rank.1")
         self.assertEqual((policy["checked_at"], policy["valid_until"]),
-                         ("2026-12-05T22:42:24+09:00", "2026-12-12T22:42:24+09:00"))
+                         ("2026-12-13T11:14:40+09:00", "2026-12-20T11:14:40+09:00"))
         self.assertFalse([row for rows in profiles_of(policy) for row in rows if "argon" in str(row)])
         for task in ("REASONING_ABSTRACT", "CODE_REVIEW_FINAL"):
             self.assertIn("gemini-4-carbon", [row["model"] for row in policy["profiles"][task] if row["rank"] == 0])
@@ -605,8 +607,8 @@ class ModelRegistryTests(unittest.TestCase):
                             ("WRITING", "claude-opus-5-5"), ("PLAN_ARCHITECTURE", "claude-opus-5-5")):
             claude = [row for row in profiles[task] if row["model"].startswith("claude-")]
             self.assertEqual((claude[0]["model"], claude[0]["rank"]), (first, 0))
-        for task, model in (("CODE_NEW", "gpt-6.2-sol"), ("RESEARCH", "gpt-6.2-astra"),
-                            ("CODE_REVIEW_FINAL", "gpt-6.2-astra"), ("BULK_LIGHT", "gemini-4-hydrogen")):
+        for task, model in (("CODE_NEW", "gpt-6.2-sol"), ("RESEARCH", "gpt-6.3-astra"),
+                            ("CODE_REVIEW_FINAL", "gpt-6.3-astra"), ("BULK_LIGHT", "gemini-4-hydrogen")):
             self.assertIn(model, [row["model"] for row in profiles[task] if row["rank"] == 0])
         # D-141: balance only works inside one rank, so these rows seat a second vendor at rank 0.
         for task, model in (("AGENTIC", "claude-opus-5-5"), ("CODE_REVIEW_FINAL", "claude-opus-5-5"),
@@ -693,7 +695,9 @@ class ModelRegistryTests(unittest.TestCase):
         # Simon's 2026-10-05 instruction resumed the first held entry (claude-sonnet-5, D-90).
         # D-101 (2026-10-12) holds the five GPT lanes the owner withdrew; the Daybreak key is a keep-*
         # pin again. The held-* checks below stay generic for any future hold.
-        self.assertEqual(held, ["gpt-5.6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-6-astra", "gpt-6-luna", "gpt-6.1-sol", "gpt-6.1-terra"])
+        # D-142 (2026-12-13) holds gpt-6.2-astra as well: GPT-6.3 Astra took its seats.
+        self.assertEqual(held, ["gpt-5.6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-6-astra", "gpt-6-luna", "gpt-6.1-sol", "gpt-6.1-terra",
+                                "gpt-6.2-astra"])
         self.assertEqual(set(held), ast.literal_eval(module_literal("routing.py", "WITHDRAWN_LANES")))
         # D-125 (2026-11-16): the two successors keep their predecessors' statuses.
         self.assertEqual(keep, ["claude-fable-5-1", "claude-fable-5-2", "gemini-3.8-flash", "gemini-4-argon",
@@ -728,11 +732,12 @@ class ModelRegistryTests(unittest.TestCase):
         deprecated = ast.literal_eval(module_literal("routing.py", "DEPRECATED_LANES"))
         pins = ast.literal_eval(module_literal("routing.py", "DEPRECATED_LANE_PINS"))
         pinned_effort = ast.literal_eval(module_literal("routing.py", "EFFORT_PINNED"))
-        astra, daybreak, gate = "gpt-6.2-astra", "gpt-daybreak-blue-latest", "security-artifact-gate"
+        astra, daybreak, gate = "gpt-6.3-astra", "gpt-daybreak-blue-latest", "security-artifact-gate"
         codex = {lane for lane, spec in lanes.items() if spec["vendor"] == "codex"}
 
         # Every Codex key is exactly one of: the single working lane, the deprecated gate alias, withdrawn.
-        self.assertEqual(withdrawn, {"gpt-6-astra", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"})
+        self.assertEqual(withdrawn, {"gpt-6.2-astra", "gpt-6-astra", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra",
+                                     "gpt-5.6-luna"})
         self.assertEqual(deprecated, {daybreak})
         self.assertEqual(codex, {astra, "gpt-6.2-sol"} | deprecated | withdrawn)
         self.assertFalse(withdrawn & deprecated)
@@ -740,7 +745,8 @@ class ModelRegistryTests(unittest.TestCase):
         # D-130 (2026-11-16): gpt-6.1-sol stands again in two processes only, also pinned to xhigh.
         scopes = ast.literal_eval(module_literal("routing.py", "WITHDRAWN_LANE_SCOPES"))
         self.assertEqual(scopes, {})
-        self.assertEqual(pinned_effort, {"gpt-6-astra": "xhigh", astra: "xhigh", "gpt-6.1-sol": "xhigh"})
+        # D-142: the withdrawn gpt-6.2-astra keeps its xhigh pin for ledger replays.
+        self.assertEqual(pinned_effort, {"gpt-6-astra": "xhigh", astra: "xhigh", "gpt-6.2-astra": "xhigh", "gpt-6.1-sol": "xhigh"})
         self.assertEqual((lanes["gpt-6.1-sol"]["std"], lanes["gpt-6.1-sol"]["top"]), ("xhigh", "xhigh"))
         self.assertEqual((lanes[astra]["std"], lanes[astra]["top"]), ("xhigh", "xhigh"))
         self.assertEqual(lanes[astra]["orca_efforts"][-1], "xhigh")
@@ -825,7 +831,7 @@ class ModelRegistryTests(unittest.TestCase):
         fixed = {p[0]: p[3] for p in ast.literal_eval(module_literal("routing.py", "PROCESSES")) if p[3]}
         gate = "gpt-daybreak-blue-latest"
         self.assertEqual(fixed["security-artifact-gate"], (gate, "xhigh"))
-        self.assertEqual(fixed["security-bizlogic-2nd"], ("gpt-6.2-astra", "xhigh"))
+        self.assertEqual(fixed["security-bizlogic-2nd"], ("gpt-6.3-astra", "xhigh"))
         # G1_SEC_SAME_MODEL: the two gates are different models. G1: both are Codex and the coding
         # lanes are Claude only, so the gate never grades its own vendor's work.
         self.assertNotEqual(fixed["security-artifact-gate"][0], fixed["security-bizlogic-2nd"][0])
@@ -851,12 +857,12 @@ class ModelRegistryTests(unittest.TestCase):
                       SCRIPT.with_name("routing.py").read_text(encoding="utf-8"))
 
         data = self.m.load_registry()
-        self.assertEqual(data["version"], "2026-12-05.2")
+        self.assertEqual(data["version"], "2026-12-13.1")
         # D-138: docs.x.ai 301s to docs.grok.com; no xAI source keeps the old host.
         xai = [url for key, url in data["sources"].items() if key.startswith("x_")]
         self.assertEqual(len(xai), 6)
         self.assertTrue(all(url.startswith("https://docs.grok.com/") for url in xai), xai)
-        self.assertEqual((data["checked_at"], data["data_as_of"]), ("2026-11-16T00:08:40+09:00", "2026-12-05"))
+        self.assertEqual((data["checked_at"], data["data_as_of"]), ("2026-11-16T00:08:40+09:00", "2026-12-13"))
         models = {m["id"]: m for m in data["models"]}
         self.assertEqual(models[gate]["lifecycle"], "deprecated")  # the move does not revive the alias.
         migration = data["legacy_lane_migration"]
@@ -1053,8 +1059,8 @@ class ModelRegistryTests(unittest.TestCase):
         new = "claude-haiku-5-5"
         self.assertEqual(classes["A"], [new, "claude-sonnet-5-5", "claude-opus-5-5"])
         # Class B, A-verify and D are untouched by D-99 (D-125 later moved their Fable seat to 5.2).
-        self.assertEqual(classes["B"], ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5"])
-        self.assertEqual(classes["A-verify"], ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5"])
+        self.assertEqual(classes["B"], ["gpt-6.3-astra", "claude-fable-5-2", "claude-opus-5-5"])
+        self.assertEqual(classes["A-verify"], ["gpt-6.3-astra", "claude-fable-5-2", "claude-opus-5-5"])
         self.assertEqual(classes["D"], ["claude-opus-5-5"])
         elsewhere = {lane for name, order in classes.items() if name != "A" for lane in order} | set(coding)
         elsewhere |= {lane for lane, _effort in fixed.values()}
@@ -1154,7 +1160,7 @@ class ModelRegistryTests(unittest.TestCase):
         working_codex = ({lane for lane, spec in lanes.items() if spec["vendor"] == "codex"}
                          - ast.literal_eval(module_literal("routing.py", "WITHDRAWN_LANES"))
                          - ast.literal_eval(module_literal("routing.py", "DEPRECATED_LANES")))
-        self.assertEqual(working_codex, {"gpt-6.2-astra", "gpt-6.2-sol"})
+        self.assertEqual(working_codex, {"gpt-6.3-astra", "gpt-6.2-sol"})
 
     def test_registry_and_task_fit_windows_cover_the_2026_11_16_recheck(self):
         data = self.m.load_registry()
@@ -1166,6 +1172,30 @@ class ModelRegistryTests(unittest.TestCase):
         earliest = min(checked + timedelta(seconds=self.m.MAX_FACT_AGE_SECONDS),
                        datetime.fromisoformat(policy["valid_until"]))
         self.assertGreaterEqual(earliest, datetime.fromisoformat("2026-11-23T00:00:00+09:00"))
+
+    def test_d142_astra_seat_is_gpt_6_3_and_persistent_is_not_a_worker_effort(self):
+        # D-142 (2026-12-13): GPT-6.3 Astra took every Astra seat. Its "persistent" reasoning keeps working
+        # for up to a day on one request, so it must stay a harness mode that no worker or registry effort uses.
+        data = self.m.load_registry()
+        models = {m["id"]: m for m in data["models"]}
+        self.assertIn("persistent", self.m.HARNESS_MODES)
+        self.assertEqual(models["gpt-6.3-astra"]["api_efforts"], ["low", "medium", "high", "xhigh", "max"])
+        self.assertEqual(models["gpt-6.2-astra"].get("generation"), "legacy")
+        self.assertNotIn("routing_checked_at", models["gpt-6.2-astra"])
+        broken = copy.deepcopy(data)
+        next(m for m in broken["models"] if m["id"] == "gpt-6.3-astra")["api_efforts"].append("persistent")
+        with self.assertRaises(ValueError):
+            self.m.validate_registry(broken)
+        policy = json.loads((REFERENCES / "task-fit-policy.json").read_text(encoding="utf-8"))
+        ranked = [(task, row["model"]) for task, rows in policy["profiles"].items() for row in rows if "model" in row]
+        self.assertNotIn("gpt-6.2-astra", {model for _, model in ranked})
+        astra_tasks = sorted(task for task, model in ranked if model == "gpt-6.3-astra")
+        self.assertEqual(astra_tasks, ["AGENTIC", "CODE_COMPLEX", "CODE_REVIEW_FINAL", "DESIGN_UI", "PLAN_ARCHITECTURE",
+                                       "REASONING_ABSTRACT", "RESEARCH", "VISION"])
+        withdrawn = ast.literal_eval(module_literal("routing.py", "WITHDRAWN_LANES"))
+        self.assertIn("gpt-6.2-astra", withdrawn)
+        self.assertNotIn("gpt-6.3-astra", withdrawn)
+        self.assertEqual(ast.literal_eval(module_literal("routing.py", "COORDINATOR")), ("gpt-6.3-astra", "xhigh"))
 
 if __name__ == "__main__":
     unittest.main()

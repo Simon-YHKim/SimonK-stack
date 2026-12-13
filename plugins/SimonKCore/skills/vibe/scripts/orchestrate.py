@@ -503,7 +503,7 @@ def host_usage(runtime, surface, step, now, policy=None, producer_vendor=None, t
                 or c.get("host_ref") not in (None, host_ref)):
             continue
         if surface == "codex" and transport == "computer-use" and (
-                c.get("model") != "gpt-6.2-astra" or c.get("host_ref") != host_ref):
+                c.get("model") != "gpt-6.3-astra" or c.get("host_ref") != host_ref):
             continue
         found, _, amount = assess_candidate(c, view, policy or DEFAULT_GUI_POLICY, now, producer_vendor)
         found = set(found) - HOST_GATE_IGNORED
@@ -1986,7 +1986,7 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                 s["handoff"] = {"kind": c["transport"], "read_skills": s["skill_paths"],
                                 "reuse_coordinator": any(b.get("canonical_name", b.get("name")) in ORCHESTRATORS
                                                          for b in s["skill_bindings"])}
-                if c.get("model") in {"gpt-6.2-astra", "gpt-6.2-sol"}:
+                if c.get("model") in {"gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol"}:
                     s["handoff"]["acceptance_rule"] = ("Verify each requirement with test evidence or independent vendor "
                                                        "review. Check for stubs, invented facts and unrelated edits.")
                 if c["transport"] == "agy-brief":

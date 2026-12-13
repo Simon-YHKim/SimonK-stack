@@ -284,6 +284,19 @@ A 클래스 레인 두 개를 같은 방식으로 더했다(표의 셋째·넷�
 
 `gemini-4-argon` 은 2026-10-13 Gemini API GA 라 2026-10-18.1 레지스트리에 등록했지만 `routing.py` 레인은 없다. 그래서 계획에 넣으면 지금처럼 `ORCA_UNREGISTERED_PROCESS_OR_MODEL` 로 막힌다. 이유는 둘이다. Orca 의 antigravity 에이전트는 기동 때 모델을 고를 수 없고(D-28 #12), agy CLI 직행 실행기도 없다. 실행기를 만들더라도 다른 실행기처럼 코디네이터 인증서(모델 포함·남은 쿼터·초과 과금 OFF·API 폴백 OFF)가 있어야 돌고, Antigravity 초과 과금 여부는 아직 확인하지 못했다. 허브 토론 D-104 의 B 판정은 이 사실을 빠뜨린 근거로 나와, 사실을 넣어 다시 연 D-105(FINAL 4/4, A, 확신도 92)가 먼저 agy 인증서 경로를 확인하고 토론 좌석 사용을 최대 5건 계측한 뒤 실행기를 다시 보기로 정했다. 지금 Argon 이 실제로 쓰이는 곳은 ai-debate 의 Gemini 좌석(`gemini-4-argon-high`, ai-debate 0.2.8)이다. 2026-10-18 canary 두 건(화면 녹화 검토, 심어 둔 주장 10개 대조)은 통과했지만 둘 다 n=1 합성 표본이다.
 
+## Refresh record (2026-12-13, D-142)
+
+Simon "vibe 스킬 관련 해서, gpt 업데이트 가 있어. 확인하고 배정하자." 하위 조사 에이전트가 경로가 있던 모델 10개·`gemini-4-argon`·`gpt-6.3-astra` 의 공식 출처 27개와 보조 공식 페이지를 모델 호출 없이 다시 읽었다(첫 응답 저장 11:14:40 KST, 전부 HTTP 200). 일치 121 · 불일치 4 · 확인불가 5.
+
+| 벤더 | 결과 |
+| --- | --- |
+| OpenAI | 12-11 `gpt-6.3-astra` 출시(모델 페이지 "Latest", effort low~max, persistent reasoning 은 effort 를 비우는 별도 베타 모드, Ultrafast·Pro mode 없음, 단가는 6.2 Astra 와 같음). 6.2 Astra 는 "Latest" 배지가 빠졌고 Codex 0.177.4 목록에서 Previous generation. 6.3 Sol 은 없다. 같은 날 `video_read` 도구·Healthcare 구성 출시, `gpt-5`·`o3` 계열 shutdown 날짜 |
+| Anthropic | 새 모델·은퇴 없음 |
+| Google | `gemini-4-argon` 12-01 deprecated, 12-15 부터 요청이 `gemini-4-carbon` 으로 간다(레지스트리 lifecycle·도입가 정정). 12-08 `gemini-nano-banana-3` GA, 12-10 `gemini-transcribe-1` 출시(경로 대상 밖). 2027-01-12 부터 Gemini 4 캐시 쓰기 1.25배 예고 |
+| xAI | 새 모델 없음. 문서 사이트 제목이 "SpaceXSI Docs" 로 바뀜(경로 그대로) |
+
+확인불가 5건: 6.2 Sol·Astra 의 api_efforts 허용 목록, Opus 별칭 `opus`(cl_billing 으로만 확인), Argon source_updated_at, grok-4.7 의 200,000 경계 문구.
+
 ## Refresh record (2026-12-05, D-138)
 
 Simon "벤더별 모델 최신화 해서 업데이트 하자". 하위 조사 에이전트가 4사 공식 모델 목록·변경 기록·뉴스를 모델 호출 없이 다시 읽었다(23:37 KST). 웹 검색 색인은 9월 무렵까지만 반영돼 있어 근거로 쓰지 않았다.

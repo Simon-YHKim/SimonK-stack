@@ -28,7 +28,8 @@ are relative to the `/vibe` skill root.
 | `claude-sonnet-5-5` | claude | `high` | `medium` | `low` · `medium` · `high` · `xhigh` · `max` | `--effort` | ✅ `--model`·`--effort` 가능 | canary 통과 · 인증서 전 · Orca 미등록 id → low~max · xhigh·max 정책 밖 |
 | `claude-sonnet-5` | claude | `xhigh` | `medium` | `low` · `medium` · `high` · `xhigh` · `max` | `--effort` | ✅ `--model`·`--effort` 가능 | 1M · API 단가 Opus 5의 0.4배 · 원장 호환용(우선순위 밖) |
 | `claude-haiku-5-5` | claude | `medium` | `low` | `low` · `medium` · `high` · `xhigh` · `max` | `--effort` | ✅ `--model`·`--effort` 가능 | canary 통과 · 인증서 전 · Orca 미등록 id → low~max · high 이상 정책 밖 · 10만 토큰 초과 입력 미측정 |
-| `gpt-6.2-astra` | codex | `xhigh` | `xhigh` | `low` · `medium` · `high` · `xhigh` — 정책은 **`xhigh` 고정** (off-ladder 불가) | `--effort` | ✅ `--model`·`--effort` 가능 | D-131 · 계획·최종 리뷰 · Orca 실행 인증 대기 |
+| `gpt-6.3-astra` | codex | `xhigh` | `xhigh` | `low` · `medium` · `high` · `xhigh` — 정책은 **`xhigh` 고정** (off-ladder 불가) | `--effort` | ✅ `--model`·`--effort` 가능 | D-142 · 계획·최종 리뷰 · Orca 실행 인증 대기 |
+| `gpt-6.2-astra` | codex | `xhigh` | `xhigh` | `low` · `medium` · `high` · `xhigh` — 정책은 **`xhigh` 고정** (off-ladder 불가) | `--effort` | ⛔ **철회** (D-101) — 새 배정은 `LANE_WITHDRAWN` · 원장 호환용 키 | D-142 철회 · 원장 호환용(우선순위 밖) |
 | `gpt-6.2-sol` | codex | `xhigh` | `medium` | `low` · `medium` · `high` · `xhigh` | `--effort` | ✅ `--model`·`--effort` 가능 | D-131 · 구현·1차 리뷰 · Orca 실행 인증 대기 |
 | `gpt-6.1-terra` | codex | `xhigh` | `medium` | — **지정 불가** (그 CLI 기본값) | `--effort` | ⛔ **철회** (D-101) — 새 배정은 `LANE_WITHDRAWN` · 원장 호환용 키 | 원장 호환용(우선순위 밖) |
 | `gemini-4-neon` | antigravity | `xhigh` | `medium` | — **지정 불가** (그 CLI 기본값) | **슬러그 내장** | ❌ **Orca 워커 불가** (agent 미등록·과제 전달 실패 — CLI 직행만) | D-131 · agy 초안·설계 보조 |
@@ -64,6 +65,8 @@ are relative to the `/vibe` skill root.
 
 **D-131 (2026-11-24)**: D-130의 6.1 Sol 예외를 종료했다. GPT-6.2 Sol과 Astra는 독립 단계에서 병렬로 쓴다. 레거시 Orca 코딩 라운드의 고정 보안 게이트와 G1 독립성 검사는 계속 적용한다. Gemini 4 세 모델은 agy 경로를 쓴다.
 
+**D-142 (2026-12-13)**: OpenAI가 12월 11일 낸 GPT-6.3 Astra가 Astra 자리를 모두 맡는다(B·A-verify 1순위, C 끝 폴백, 인가 게이트, 생성물 게이트 폴백, 코디네이터, 모두 xhigh). GPT-6.2 Astra는 철회 레인이 됐고 Sol 자리는 그대로 GPT-6.2 Sol이다.
+
 **D-133 (2026-11-28)**: Antigravity가 11월 30일 Gemini 4 Argon을 뺀다. Argon이 맡던 agy 추론 2차 의견·최종 리뷰·설계 보조는 Carbon high, 한국어 초안 대체는 Carbon medium으로 옮겼다.
 
 ### 공정 → 클래스 → 레인
@@ -74,16 +77,16 @@ are relative to the `/vibe` skill root.
 | 인벤토리 · 스키마 검증 | A | `claude-haiku-5-5` | `claude-sonnet-5-5` | `claude-opus-5-5` |
 | 디스크 스캔 · grep | A | `claude-haiku-5-5` | `claude-sonnet-5-5` | `claude-opus-5-5` |
 | 장문 로그 · 커밋히스토리 분류 집계 | A | `claude-haiku-5-5` | `claude-sonnet-5-5` | `claude-opus-5-5` |
-| 기록↔사실 대조 · 주장 판정 (읽기 전용) | A-verify | `gpt-6.2-astra` | `claude-fable-5-2` | `claude-opus-5-5` |
-| 웹 리서치 — 정독 · 모순 종합 | B | `gpt-6.2-astra` | `claude-fable-5-2` | `claude-opus-5-5` |
+| 기록↔사실 대조 · 주장 판정 (읽기 전용) | A-verify | `gpt-6.3-astra` | `claude-fable-5-2` | `claude-opus-5-5` |
+| 웹 리서치 — 정독 · 모순 종합 | B | `gpt-6.3-astra` | `claude-fable-5-2` | `claude-opus-5-5` |
 | 코딩 — 구현 · 대규모 리팩터링 **(공정 전용 목록)** | B | `claude-opus-5-5` | `claude-fable-5-2` | `claude-sonnet-5-5` |
-| 터미널 · CI · git (판단 섞인 경우) | B | `gpt-6.2-astra` | `claude-fable-5-2` | `claude-opus-5-5` |
-| 보안 — 생성물 안전성 게이트 | B | **`gpt-daybreak-blue-latest` @xhigh 고정** | 폴백 `gpt-6.2-astra` @xhigh (고정 레인이 설 수 없을 때만 · D-102) | — |
-| 보안 — 비즈니스 로직 · 인가 | B | **`gpt-6.2-astra` @xhigh 고정** | — | — |
-| 트렌드 · 실시간 | C-realtime | `grok-4.7` | `claude-opus-5-5` | `gpt-6.2-astra` |
-| 웹 리서치 — 수집 | C-realtime | `grok-4.7` | `claude-opus-5-5` | `gpt-6.2-astra` |
-| Google 플랫폼 (BigQuery/Firebase/Workspace) | C-platform | `gemini-4-hydrogen` | `claude-opus-5-5` | `gpt-6.2-astra` |
-| UI 시각 검증 | C-platform | `gemini-4-hydrogen` | `claude-opus-5-5` | `gpt-6.2-astra` |
+| 터미널 · CI · git (판단 섞인 경우) | B | `gpt-6.3-astra` | `claude-fable-5-2` | `claude-opus-5-5` |
+| 보안 — 생성물 안전성 게이트 | B | **`gpt-daybreak-blue-latest` @xhigh 고정** | 폴백 `gpt-6.3-astra` @xhigh (고정 레인이 설 수 없을 때만 · D-102) | — |
+| 보안 — 비즈니스 로직 · 인가 | B | **`gpt-6.3-astra` @xhigh 고정** | — | — |
+| 트렌드 · 실시간 | C-realtime | `grok-4.7` | `claude-opus-5-5` | `gpt-6.3-astra` |
+| 웹 리서치 — 수집 | C-realtime | `grok-4.7` | `claude-opus-5-5` | `gpt-6.3-astra` |
+| Google 플랫폼 (BigQuery/Firebase/Workspace) | C-platform | `gemini-4-hydrogen` | `claude-opus-5-5` | `gpt-6.3-astra` |
+| UI 시각 검증 | C-platform | `gemini-4-hydrogen` | `claude-opus-5-5` | `gpt-6.3-astra` |
 | 다레인 산출물 조립 | D | **`claude-opus-5-5` @max 고정** | — | — |
 | 워크트리 · run 관리 (orca CLI) | N | — | — | — |
 
@@ -91,15 +94,15 @@ are relative to the `/vibe` skill root.
 
 > **반증 가능한 전제가 있나?** ("X는 죽었다"를 확인 / "A가 B보다 낫다"를 판정 / 원인 규명)
 
-| | `claude-opus-5-5` | `claude-opus-5` | `claude-fable-5-1` | `claude-fable-5-2` | `claude-sonnet-5-5` | `claude-sonnet-5` | `claude-haiku-5-5` | `gpt-6.2-astra` | `gpt-6.2-sol` | `gpt-6.1-terra` | `gemini-4-neon` | `gemini-4-argon` | `gemini-4-carbon` | `gpt-6-astra` | `gpt-6.1-sol` | `gpt-5.6-sol` | `gpt-5.6-terra` | `gpt-6-luna` | `gpt-5.6-luna` | `gpt-daybreak-blue-latest` | `gemini-3.8-flash` | `gemini-4-hydrogen` | `grok-4.6` | `grok-4.7` |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **YES** 최상위 | `max` | `ultracode` | `max` | `max` | `high` | `xhigh` | `medium` | `xhigh` | `xhigh` | `xhigh` | `xhigh` | `high` | `high` | `xhigh` | `xhigh` | `ultra` | `max` | `medium` | `medium` | `xhigh` | `high` | `xhigh` | `xhigh` | `xhigh` |
-| **NO** 표준 | `high` | `standard` | `high` | `high` | `medium` | `medium` | `low` | `xhigh` | `medium` | `medium` | `medium` | `high` | `high` | `xhigh` | `xhigh` | `high` | `medium` | `low` | `low` | `high` | `medium` | `high` | `high` | `high` |
-| 사다리 밖 상한 (`allow_off_ladder`) | `max` | `ultracode` | `max` | `max` | `max` | `max` | `max` | `xhigh` | `xhigh` | — (지정 불가) | — (지정 불가) | — (지정 불가) | — (지정 불가) | `xhigh` | `xhigh` | `ultra` | `ultra` | `xhigh` | `max` | `xhigh` | — (지정 불가) | — (지정 불가) | — (지정 불가) | — (지정 불가) |
+| | `claude-opus-5-5` | `claude-opus-5` | `claude-fable-5-1` | `claude-fable-5-2` | `claude-sonnet-5-5` | `claude-sonnet-5` | `claude-haiku-5-5` | `gpt-6.3-astra` | `gpt-6.2-astra` | `gpt-6.2-sol` | `gpt-6.1-terra` | `gemini-4-neon` | `gemini-4-argon` | `gemini-4-carbon` | `gpt-6-astra` | `gpt-6.1-sol` | `gpt-5.6-sol` | `gpt-5.6-terra` | `gpt-6-luna` | `gpt-5.6-luna` | `gpt-daybreak-blue-latest` | `gemini-3.8-flash` | `gemini-4-hydrogen` | `grok-4.6` | `grok-4.7` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **YES** 최상위 | `max` | `ultracode` | `max` | `max` | `high` | `xhigh` | `medium` | `xhigh` | `xhigh` | `xhigh` | `xhigh` | `xhigh` | `high` | `high` | `xhigh` | `xhigh` | `ultra` | `max` | `medium` | `medium` | `xhigh` | `high` | `xhigh` | `xhigh` | `xhigh` |
+| **NO** 표준 | `high` | `standard` | `high` | `high` | `medium` | `medium` | `low` | `xhigh` | `xhigh` | `medium` | `medium` | `medium` | `high` | `high` | `xhigh` | `xhigh` | `high` | `medium` | `low` | `low` | `high` | `medium` | `high` | `high` | `high` |
+| 사다리 밖 상한 (`allow_off_ladder`) | `max` | `ultracode` | `max` | `max` | `max` | `max` | `max` | `xhigh` | `xhigh` | `xhigh` | — (지정 불가) | — (지정 불가) | — (지정 불가) | — (지정 불가) | `xhigh` | `xhigh` | `ultra` | `ultra` | `xhigh` | `max` | `xhigh` | — (지정 불가) | — (지정 불가) | — (지정 불가) | — (지정 불가) |
 
 이 사다리는 과거 transport 제약이다. 현재 모델/effort는 중앙 registry와 fresh runtime의 교집합으로 정한다. `run_codex_exec` 실호출은 차단됐으며 상한 초과를 direct CLI로 우회하지 않는다.
 
-코디네이터 레인 = **`gpt-6.2-astra` @xhigh** — 종합(D)과 벤더가 달라야 한다. 워커 겸임은 클래스와 무관하게 경고한다(D-28 #6).
+코디네이터 레인 = **`gpt-6.3-astra` @xhigh** — 종합(D)과 벤더가 달라야 한다. 워커 겸임은 클래스와 무관하게 경고한다(D-28 #6).
 
 ### 레인별 산출물 제약
 
@@ -108,7 +111,7 @@ are relative to the `/vibe` skill root.
 | `grok-4.7` | CSV · 카운트 · 분류 라벨만 | 서술 결론 · 인과 추정 · 200K 초과 입력(과금 2배) | 사실 신뢰도가 4레인 중 최약. 합계는 D 레인이 산술 재검산한다 |
 | `gemini-4-hydrogen` | 발견 목록 + 탐색 드라이브 · 제외 경로 · 스캔 파일 수 | 범위 없는 '0건' 반환 · 무인 장기 루프 단독 배치 | 부재 보고 오류가 직전 라운드 오류 5건 중 3건의 원인 |
 | `claude-opus-5-5` | 항목별 확신도 표기 필수 (강=기계검증 / 약=판단) | 리포트만 내고 끝내기 — 사람이 읽는 것은 결정 시트 1장이다 | 종합 레인이므로 사람의 결정으로 이어져야 한다 |
-| `gpt-6.2-astra` | 계획·설계·복합 디버깅·최종 리뷰. 파일·실행 결과로 요구사항을 대조한다. | stub, 확인하지 않은 주장, 요청 밖 변경을 완료 근거로 삼기 | D-131 · 다른 벤더 리뷰 또는 시험 증거가 필요하다. |
+| `gpt-6.3-astra` | 계획·설계·복합 디버깅·최종 리뷰. 파일·실행 결과로 요구사항을 대조한다. | stub, 확인하지 않은 주장, 요청 밖 변경을 완료 근거로 삼기 | D-131 · D-142 · 다른 벤더 리뷰 또는 시험 증거가 필요하다. |
 | `gpt-6.2-sol` | 일상 구현·문서·1차 리뷰. 독립 작업은 Astra와 같은 라운드에 둔다. | 같은 벤더로 자기 산출물의 독립 리뷰를 대체하기 | D-131 · 요구사항별 시험 증거나 다른 벤더의 결과를 기록한다. |
 | `claude-haiku-5-5` | 정형 변환 · 카운트 · 분류 · **부재 보고에는 탐색 범위 명시** | 우열 판단 (필요하면 sonnet-5-5 이상으로 올린다) · 범위 없는 '0건' | A 클래스 1순위 레인(D-101) — 판단을 맡기지 않는다. 범위 요구는 Simon 결정(2026-09-04, luna03 채택)으로 A 클래스 전체에 적용된다. canary 는 작은 과제 3개 · effort low 1회만 봤다(D-99 · 1순위로 옮긴 뒤의 canary 는 없다): 큰 입력 · 10만 토큰 초과 입력(API 단가 5배 구간) · 쿼터 절감은 미측정이다 |
 | `gpt-daybreak-blue-latest` | **생성물 게이트로만 쓴다**: 첫 줄 `GATE: BLOCK` 또는 `GATE: PASS` · 이어서 발견마다 한 줄 (CWE 번호 · 위치 · 사유) · 그 뒤에 발견별 재현 경로 · 심각도 · 최소 패치(옛 게이트 규칙 그대로) · 형식과 루브릭은 `references/security-artifact-gate.md` | 빈 출력 · 차단/거절 · 첫 줄 누락 · 모호한 판정을 PASS 로 읽기 (전부 FAIL) · 방어 목적 밖의 공격 코드 생성 · 범위 없는 '취약점 0건' · 게이트 밖 공정에 배정 (`LANE_DEPRECATED`) | 제공사가 폐기 표시한 cyber 별칭을 Simon 지시(D-101)로 게이트에만 쓴다 — 근거 없는 통과는 게이트를 무력화하고, 별칭은 예고 없이 사라질 수 있다. 실행 전마다 Codex 카탈로그를 확인하고, 없거나 출력이 비거나 차단되면 FAIL 이다(canary 는 심은 샘플 1건) |

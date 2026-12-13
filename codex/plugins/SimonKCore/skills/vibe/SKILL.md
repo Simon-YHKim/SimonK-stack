@@ -2,7 +2,7 @@
 name: vibe
 description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan from a per-task model ranking, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon within included usage, and reports blocked coding routes; executes only with verified $0 subscription coverage and checks CLI/API/MCP before vibe-bot (Grok Bot) handoff, with local Playwright/Chrome/Computer Use only when the Bot is blocked.'
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.33.0
+version: 2.34.0
 author: simon-stack
 ---
 
@@ -132,29 +132,29 @@ budget and parallel cap. Accept GPT output after independent vendor review or re
 When selecting a model or changing rank, inspect X and AI 활용 갤러리 reports on the actual task. When ambiguous,
 follow applicable user experience and record disagreements and inaccessible sources within the prospective 24-hour window.
 
-<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 6713eaef434b by scripts/sync_task_ranking.py; edit the JSON, not this table -->
+<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 2aa735fcffff by scripts/sync_task_ranking.py; edit the JSON, not this table -->
 | Task type | Default order (first = rank 1) | Every ranked route blocked |
 | --- | --- | --- |
-| `PLAN_ARCHITECTURE` | `gpt-6.2-astra` @xhigh = `gemini-4-neon` = `claude-opus-5-5` → `gemini-4-carbon` → `claude-fable-5-2` | situational |
-| `CODE_COMPLEX` | `gpt-6.2-astra` @xhigh = `gemini-4-neon` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
+| `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `gemini-4-neon` = `claude-opus-5-5` → `gemini-4-carbon` → `claude-fable-5-2` | situational |
+| `CODE_COMPLEX` | `gpt-6.3-astra` @xhigh = `gemini-4-neon` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
 | `CODE_SIMPLE` | `gpt-6.2-sol` = `claude-sonnet-5-5` → `claude-opus-5-5` | situational |
 | `WRITING` | `gpt-6.2-sol` = `claude-opus-5-5` → `claude-sonnet-5-5` | situational |
 | `CODE_NEW` | `gpt-6.2-sol` = `gemini-4-neon` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
 | `CODE_FIX` | `gpt-6.2-sol` = `gemini-4-neon` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
 | `CODE_CLEANUP` | `gpt-6.2-sol` = `claude-opus-5-5` → `claude-fable-5-2` → `claude-sonnet-5-5` | situational |
 | `CODE_REVIEW` | `gpt-6.2-sol` = `gemini-4-hydrogen` → `gemini-4-neon` = `claude-fable-5-2` → `claude-opus-5-5` | situational |
-| `CODE_REVIEW_FINAL` | `gpt-6.2-astra` @xhigh = `gemini-4-carbon` = `claude-fable-5-2` = `claude-opus-5-5` | situational |
-| `RESEARCH` | `gpt-6.2-astra` @xhigh → `claude-fable-5-2` → `claude-opus-5-5` | situational |
-| `AGENTIC` | `gpt-6.2-astra` @xhigh = `claude-fable-5-2` = `claude-opus-5-5` | situational |
+| `CODE_REVIEW_FINAL` | `gpt-6.3-astra` @xhigh = `gemini-4-carbon` = `claude-fable-5-2` = `claude-opus-5-5` | situational |
+| `RESEARCH` | `gpt-6.3-astra` @xhigh → `claude-fable-5-2` → `claude-opus-5-5` | situational |
+| `AGENTIC` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` = `claude-opus-5-5` | situational |
 | `COMPUTER_USE` | Grok Bot (vibe-bot) → local Playwright headless → local Claude in Chrome → local Computer Use | wait for the Bot or Simon |
-| `DESIGN_UI` | `gpt-6.2-astra` @xhigh = `claude-opus-5-5` | situational |
+| `DESIGN_UI` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` | situational |
 | `KOREAN_DOC` | `gpt-6.2-sol` = `gemini-4-neon` = `claude-opus-5-5` → `claude-sonnet-5-5` | situational |
 | `BULK_LIGHT` | `gemini-4-hydrogen` = `gpt-6.2-sol` = `claude-haiku-5-5` → `claude-sonnet-5-5` → `claude-opus-5-5` | situational |
-| `REASONING_ABSTRACT` | `gpt-6.2-astra` @xhigh = `gemini-4-carbon` = `claude-fable-5-2` = `claude-opus-5-5` | situational |
-| `VISION` | `gpt-6.2-astra` @xhigh = `claude-opus-5-5` | situational |
+| `REASONING_ABSTRACT` | `gpt-6.3-astra` @xhigh = `gemini-4-carbon` = `claude-fable-5-2` = `claude-opus-5-5` | situational |
+| `VISION` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` | situational |
 | `IMAGE_GENERATION` | Codex `image_gen` → host image adapter | situational |
 | `KOREAN_PROSE` | Neon @medium via agy → Carbon @medium via agy | replan as `KOREAN_DOC` |
-Valid 2026-12-05T22:42:24+09:00 to 2026-12-12T22:42:24+09:00 (`2026-12-06-rank.1`); outside that window every type is situational.
+Valid 2026-12-13T11:14:40+09:00 to 2026-12-20T11:14:40+09:00 (`2026-12-13-rank.1`); outside that window every type is situational.
 <!-- TASK-RANKING:END -->
 
 Judge the situation only when `selection.mode` is `situational`: the type is not ranked, the table is outside its

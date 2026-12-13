@@ -34,8 +34,8 @@ import orchestrate
 import runtime_collect
 from ledger import scan_secrets
 
-# D-131: use the current Astra driver for the dedicated image_gen call.
-DRIVER_MODEL = "gpt-6.2-astra"
+# D-131 · D-142: use the current Astra driver (GPT-6.3 Astra) for the dedicated image_gen call.
+DRIVER_MODEL = "gpt-6.3-astra"
 DRIVER_EFFORT = "xhigh"
 TIMEOUT_SECONDS = 600
 MAX_PROMPT_BYTES = 32768

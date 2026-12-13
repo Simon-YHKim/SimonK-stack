@@ -11,6 +11,7 @@
   "   2026-10-05(2.15.5, Simon 지시): A 클래스 새 레인도 같다 - gpt-5.6-luna 옆에 gpt-6-luna, claude-sonnet-5 옆에 claude-sonnet-5-5.",
   "   D-99(2026-10-12, 2.16.0): 옛 레인이 없는 새 레인 claude-haiku-5-5 는 자기 클래스(A) 문제에만 넣는다 - A 클래스의 Claude 쪽 첫 폴백이라 claude-opus-5-5 뒤에 둔다. B 문제에는 넣지 않는다(판단을 맡기지 않는 레인).",
   "   D-101(2026-10-12, 2.17.0, Simon 지시 'gpt 쪽은 astra 말고는 쓰지마. gpt 를 넣어야한다면 astra xhigh.'): codex 벤더 후보는 gpt-6-astra 하나다. 철회된 레인(gpt-6.1-sol·gpt-6-luna·gpt-5.6-sol·gpt-5.6-terra·gpt-5.6-luna)은 모든 문제에서 뺐고, 그 자리에 gpt-6-astra 를 한 번 넣었다(이미 있으면 그대로). 평가 원장의 과거 행은 옛 레인명을 그대로 읽는다(VENDOR_OF 에 키가 남는다). 폐기 표시된 gpt-daybreak-blue-latest 는 어느 문제에도 넣지 않는다.",
+  "   D-142(2026-12-13, 2.34.0): codex 벤더의 Astra 자리는 gpt-6.3-astra 다. 철회된 gpt-6.2-astra 는 모든 문제에서 뺐다. Sol 자리는 gpt-6.2-sol 그대로다.",
   "truth_post 는 truth_cmd 의 출력을 '질문이 물은 단위'로 바꾼다. 이게 없으면",
   "세는 문제에 파일 목록이 정답으로 들어간다(2026-09-13 에 실제로 그 상태였다)."
  ],
@@ -32,7 +33,7 @@
    ],
    "truth_post": "count_suffix:.ts",
    "lanes": [
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
@@ -61,7 +62,7 @@
     "claude-opus-5",
     "claude-opus-5-5",
     "claude-haiku-5-5",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol"
    ]
   },
@@ -80,7 +81,7 @@
    ],
    "truth_post": "raw",
    "lanes": [
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
@@ -103,7 +104,7 @@
    "lanes": [
     "claude-opus-5",
     "claude-opus-5-5",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen"
@@ -123,7 +124,7 @@
    "lanes": [
     "claude-opus-5",
     "claude-opus-5-5",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen"
@@ -150,7 +151,7 @@
     "claude-opus-5",
     "claude-opus-5-5",
     "claude-haiku-5-5",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol"
    ]
   },
@@ -168,7 +169,7 @@
    ],
    "truth_post": "prefix_count:## Latest",
    "lanes": [
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
@@ -197,7 +198,7 @@
    "lanes": [
     "claude-opus-5",
     "claude-opus-5-5",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
@@ -222,7 +223,7 @@
     "claude-opus-5",
     "claude-opus-5-5",
     "claude-haiku-5-5",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "grok-4.6",
     "grok-4.7"
@@ -240,7 +241,7 @@
    ],
    "truth_post": "raw",
    "lanes": [
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
@@ -261,7 +262,7 @@
    ],
    "truth_post": "raw",
    "lanes": [
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
@@ -284,7 +285,7 @@
    ],
    "truth_post": "raw",
    "lanes": [
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
@@ -305,7 +306,7 @@
    ],
    "truth_post": "raw",
    "lanes": [
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
@@ -338,7 +339,7 @@
     "claude-opus-5",
     "claude-opus-5-5",
     "claude-haiku-5-5",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol"
    ]
   },
@@ -356,7 +357,7 @@
    "lanes": [
     "claude-opus-5",
     "claude-opus-5-5",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
@@ -378,7 +379,7 @@
    "lanes": [
     "claude-opus-5",
     "claude-opus-5-5",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
@@ -400,7 +401,7 @@
    "lanes": [
     "claude-opus-5",
     "claude-opus-5-5",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen"
@@ -420,7 +421,7 @@
    "lanes": [
     "claude-opus-5",
     "claude-opus-5-5",
-    "gpt-6.2-astra",
+    "gpt-6.3-astra",
     "gpt-6.2-sol",
     "gemini-3.8-flash",
     "gemini-4-hydrogen",

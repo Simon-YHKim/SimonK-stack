@@ -852,7 +852,8 @@ hold. Source fixtures are not account, generation, OS-isolation or installation 
 
 ## Local GUI fallback (D-129)
 
-D-131 admits Codex Computer Use only on an observed `gpt-6.2-astra` candidate bound to this host.
+D-131 admits Codex Computer Use only on an observed Astra candidate bound to this host; since D-142
+(2026-12-13) that is `gpt-6.3-astra`.
 The observer uses `--host-surface codex --computer-use --interactive` for a genuinely available tool.
 The caller's GUI instructions still apply. A new Terra release triggers a fresh comparison.
 
@@ -909,7 +910,7 @@ work and needs no provider hard cap or idempotent lookup.
   under 85 percent. When several image tools pass, the least-used one wins.
 - **Handoff.** `{"kind": "codex-image", "tool_ref": "image_gen",
   "runner": "scripts/execute_codex_image.py", "one_send": true}`. The route has
-  `model=null`; the runner drives the call with `gpt-6.2-astra` at `xhigh` (D-101).
+  `model=null`; the runner drives the call with `gpt-6.3-astra` at `xhigh` (D-101, D-142).
 - **Runner.** `python scripts/execute_codex_image.py --prompt-file <brief>
   --out <absolute .png> [--transparent]` refuses an existing output or receipt
   path and a brief with a secret pattern before anything is sent, then reads
@@ -1272,7 +1273,7 @@ on the native Task before dispatch. No unrelated prompt is accepted at send time
 
 Security-gate fallback (hub D-102): when every Daybreak Orca candidate offered
 for the `security-artifact-gate` step was rejected because the model cannot
-stand, and the step is routed to `gpt-6.2-astra`, the planner writes
+stand, and the step is routed to `gpt-6.3-astra` (D-142), the planner writes
 `gate_fallback` on that step (pinned lane, fallback lane and effort, reasons).
 Only the planner writes it; a `gate_fallback` in a request step is dropped. It
 follows the route, so it is excluded from the task-intent digest and from the

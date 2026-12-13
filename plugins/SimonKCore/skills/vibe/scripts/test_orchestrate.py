@@ -1768,7 +1768,7 @@ class OrchestrationTests(unittest.TestCase):
         # lane of this check is now gpt-6-astra, which runs at xhigh only.
         all_vendors = {"quota_checked_vendors": ["claude", "codex", "gemini", "grok"]}
         for model, effort in (("claude-opus-5-5", "high"), ("claude-opus-5-5", "max"),
-                              ("gpt-6.2-astra", "xhigh")):
+                              ("gpt-6.3-astra", "xhigh")):
             with self.subTest(model=model, effort=effort):
                 node = {"id": "n", "proc": "research-deep", "class": "B",
                         "route": {"transport": "orca", "model": model, "requested_effort": effort}}
@@ -1777,7 +1777,7 @@ class OrchestrationTests(unittest.TestCase):
         # Orca caps the unknown Codex ids at xhigh (unknown-model fallback); ultracode is a prompt
         # keyword that a flag lane cannot carry. Neither opens with off_ladder either.
         for model, effort in (("gpt-6.1-sol", "max"), ("gpt-6.1-sol", "ultra"),
-                              ("gpt-6.2-astra", "max"), ("gpt-6.2-astra", "ultra"),
+                              ("gpt-6.3-astra", "max"), ("gpt-6.3-astra", "ultra"),
                               ("claude-opus-5-5", "ultracode")):
             for off_ladder in (False, True):
                 with self.subTest(model=model, effort=effort, off_ladder=off_ladder):
@@ -1801,7 +1801,7 @@ class OrchestrationTests(unittest.TestCase):
         # gpt-6.1-sol). gpt-6-astra @ xhigh, the only Codex lane left, is compared with the same
         # existing Claude flag lane instead.
         pairs = ((("claude", "claude-fable-5-1", "high"), ("claude", "claude-opus-5-5", "high")),
-                 (("claude", "claude-fable-5-1", "high"), ("codex", "gpt-6.2-astra", "xhigh")))
+                 (("claude", "claude-fable-5-1", "high"), ("codex", "gpt-6.3-astra", "xhigh")))
         all_vendors = ["claude", "codex", "gemini", "grok"]
 
         def orca_plan(surface, model, effort, billing_changes=None, drop=(), **runtime):
@@ -1860,7 +1860,7 @@ class OrchestrationTests(unittest.TestCase):
                 self.assertEqual(p["status"], "ready", p["errors"])
                 self.assertEqual(p["steps"][0]["route"]["model"], "gpt-6.2-sol")
         # gpt-6-astra below xhigh is not a lane effort any more, even though Orca would accept it.
-        p = orca_plan("codex", "gpt-6.2-astra", "high", quota_checked_vendors=all_vendors)
+        p = orca_plan("codex", "gpt-6.3-astra", "high", quota_checked_vendors=all_vendors)
         self.assertEqual((p["status"], p["errors"]), ("blocked", ["ORCA_DISPATCH_UNSUPPORTED"]))
 
     def test_current_class_a_lanes_pass_registration_and_stop_at_the_quota_gate(self):
@@ -1985,7 +1985,7 @@ class OrchestrationTests(unittest.TestCase):
         gates = [{"id": proc, "proc": proc, "class": "B",
                   "route": {"transport": "orca", "model": model, "requested_effort": "xhigh"}}
                  for proc, model in (("security-artifact-gate", "gpt-daybreak-blue-latest"),
-                                     ("security-bizlogic-2nd", "gpt-6.2-astra"))]
+                                     ("security-bizlogic-2nd", "gpt-6.3-astra"))]
         coding = {"id": "c", "proc": "coding", "class": "B",
                   "route": {"transport": "orca", "model": "claude-haiku-5-5", "requested_effort": "medium"}}
         self.assertEqual(self.m._legacy_validation([coding, *gates], all_vendors),
@@ -2007,20 +2007,20 @@ class OrchestrationTests(unittest.TestCase):
             return self.m._legacy_validation(list(nodes), all_vendors)
 
         gate = node("security-artifact-gate", daybreak, "xhigh")
-        authz = node("security-bizlogic-2nd", "gpt-6.2-astra", "xhigh")
+        authz = node("security-bizlogic-2nd", "gpt-6.3-astra", "xhigh")
         coding = node("coding", "claude-opus-5-5", "high")
         self.assertEqual(errors(coding, gate, authz), [])
         self.assertEqual(self.m._legacy_validation([coding, gate, authz], {}), ["ORCA_G5"])
         self.assertEqual(errors(coding), ["ORCA_MISSING_SECURITY_GATE"])
         self.assertEqual(errors(gate), [])  # the pin itself is the one valid position.
         # G1: coding (or any writing step) on a Codex lane while the gate is the Codex Daybreak alias.
-        got = errors(node("coding", "gpt-6.2-astra", "xhigh"), gate, authz)
+        got = errors(node("coding", "gpt-6.3-astra", "xhigh"), gate, authz)
         self.assertEqual(got, ["ORCA_CODING_LANE_NOT_ALLOWED", "ORCA_G1"])
         for model, effort in (("gpt-6.1-sol", "xhigh"), ("gpt-6-luna", "low"), ("gpt-5.6-sol", "high")):
             with self.subTest(coding=model):
                 self.assertEqual(errors(node("coding", model, effort), gate, authz),
                                  ["ORCA_CODING_LANE_NOT_ALLOWED", "ORCA_G1", "ORCA_LANE_WITHDRAWN"])
-        self.assertIn("ORCA_G1", errors(node("terminal-ci-git", "gpt-6.2-astra", "xhigh", writes=True), gate, authz))
+        self.assertIn("ORCA_G1", errors(node("terminal-ci-git", "gpt-6.3-astra", "xhigh", writes=True), gate, authz))
         # G1 the other way: a Claude gate would grade Claude's own code. This is why Simon's Opus
         # fallback was not built; D-102 chose gpt-6-astra instead, and nothing relaxes G1.
         for claude_gate in ("claude-fable-5-1", "claude-opus-5-5"):
@@ -2030,7 +2030,7 @@ class OrchestrationTests(unittest.TestCase):
         # G1_SEC_SAME_MODEL: the artifact gate and the authorization gate must be different models.
         # gpt-6-astra on both gates is a route only as the D-102 fallback, with the planner's record
         # (see the D-102 tests). Without that record it is still rejected.
-        self.assertEqual(errors(coding, node("security-artifact-gate", "gpt-6.2-astra", "xhigh"), authz),
+        self.assertEqual(errors(coding, node("security-artifact-gate", "gpt-6.3-astra", "xhigh"), authz),
                          ["ORCA_FIXED_LANE_OVERRIDDEN", "ORCA_G1_SEC_SAME_MODEL"])
         self.assertEqual(errors(coding, gate, node("security-bizlogic-2nd", daybreak, "xhigh")),
                          ["ORCA_FIXED_LANE_OVERRIDDEN", "ORCA_G1_SEC_SAME_MODEL", "ORCA_LANE_DEPRECATED"])
@@ -2073,8 +2073,9 @@ class OrchestrationTests(unittest.TestCase):
 
         import routing
         # D-130: gpt-6.1-sol (pinned to xhigh) stands again in its scoped processes only.
-        withdrawn = (("gpt-6-astra", "xhigh"), ("gpt-6.1-sol", "xhigh"), ("gpt-6-luna", "low"), ("gpt-5.6-sol", "high"),
-                     ("gpt-5.6-terra", "medium"), ("gpt-5.6-luna", "low"))
+        # D-142 (2026-12-13): gpt-6.2-astra joins them; GPT-6.3 Astra took its seats.
+        withdrawn = (("gpt-6.2-astra", "xhigh"), ("gpt-6-astra", "xhigh"), ("gpt-6.1-sol", "xhigh"), ("gpt-6-luna", "low"),
+                     ("gpt-5.6-sol", "high"), ("gpt-5.6-terra", "medium"), ("gpt-5.6-luna", "low"))
         for model, effort in withdrawn:
             for proc, cls in (("bulk-transform", "A"), ("claim-verify", "A-verify"), ("research-deep", "B"),
                               ("research-collect", "C-realtime"), ("google-platform", "C-platform")):
@@ -2085,18 +2086,18 @@ class OrchestrationTests(unittest.TestCase):
                         [node(proc, cls, model, effort, off_ladder=True)], all_vendors), want)
         self.assertEqual(routing.WITHDRAWN_LANE_SCOPES, {})
         self.assertEqual({model for model, _effort in withdrawn} | {"gpt-6.1-terra"}, routing.WITHDRAWN_LANES)
-        self.assertEqual(routing.active_codex_lanes(), ["gpt-6.2-astra", "gpt-6.2-sol"])
+        self.assertEqual(routing.active_codex_lanes(), ["gpt-6.3-astra", "gpt-6.2-sol"])
         for proc, cls in (("claim-verify", "A-verify"), ("research-deep", "B"), ("research-collect", "C-realtime")):
             with self.subTest(astra=proc):
-                self.assertEqual(self.m._legacy_validation([node(proc, cls, "gpt-6.2-astra", "xhigh")], all_vendors), [])
+                self.assertEqual(self.m._legacy_validation([node(proc, cls, "gpt-6.3-astra", "xhigh")], all_vendors), [])
                 for effort in ("minimal", "low", "medium", "high", "max", "ultra"):
                     for off_ladder in (False, True):
                         self.assertEqual(self.m._legacy_validation(
-                            [node(proc, cls, "gpt-6.2-astra", effort, off_ladder=off_ladder)], all_vendors),
+                            [node(proc, cls, "gpt-6.3-astra", effort, off_ladder=off_ladder)], all_vendors),
                             ["ORCA_DISPATCH_UNSUPPORTED"], (effort, off_ladder))
         # A retry that moves a step onto a withdrawn or deprecated key is rejected by the re-validation.
-        base = [{"proc": "research-deep", "lane": "gpt-6.2-astra", "class": "B"}]
-        verify = [{"proc": "claim-verify", "lane": "gpt-6.2-astra", "class": "A-verify"}]
+        base = [{"proc": "research-deep", "lane": "gpt-6.3-astra", "class": "B"}]
+        verify = [{"proc": "claim-verify", "lane": "gpt-6.3-astra", "class": "A-verify"}]
         for plan, proc, lane, code in ((verify, "claim-verify", "gpt-6.1-sol", "LANE_WITHDRAWN"),
                                        (base, "research-deep", "gpt-6-luna", "LANE_WITHDRAWN"),
                                        (base, "research-deep", "gpt-daybreak-blue-latest", "LANE_DEPRECATED")):
@@ -2121,14 +2122,14 @@ class OrchestrationTests(unittest.TestCase):
                     with self.subTest(proc=proc, falsifiable=falsifiable, writes=writes):
                         self.assertFalse(set(lanes) & retired)
                         self.assertLessEqual({l for l in lanes if routing.LANES[l]["vendor"] == "codex"},
-                                             {"gpt-6.2-astra"})
+                                             {"gpt-6.3-astra"})
         for proc in routing.explore_candidates():
             second = routing.lanes_for_proc(proc)[1]
             self.assertNotIn(second, retired)
             self.assertNotEqual(routing.LANES[second]["vendor"], "codex")
         for falsifiable in (False, True):
-            self.assertEqual(routing.effort_for("gpt-6.2-astra", falsifiable), "xhigh")
-        self.assertEqual(routing.ladder_for("gpt-6.2-astra"), ("xhigh", "xhigh"))
+            self.assertEqual(routing.effort_for("gpt-6.3-astra", falsifiable), "xhigh")
+        self.assertEqual(routing.ladder_for("gpt-6.3-astra"), ("xhigh", "xhigh"))
         # The only fixed process on a deprecated lane is the artifact gate, at its pinned effort.
         self.assertEqual([(p[0], p[3]) for p in routing.PROCESSES if p[3] and p[3][0] in retired],
                          [("security-artifact-gate", ("gpt-daybreak-blue-latest", "xhigh"))])
@@ -2186,7 +2187,7 @@ class OrchestrationTests(unittest.TestCase):
         # G1_SEC_SAME_MODEL only in that state. G1 and every other guard are unchanged.
         import routing
         all_vendors = {"quota_checked_vendors": ["claude", "codex", "gemini", "grok"]}
-        daybreak, astra, gate_proc = "gpt-daybreak-blue-latest", "gpt-6.2-astra", "security-artifact-gate"
+        daybreak, astra, gate_proc = "gpt-daybreak-blue-latest", "gpt-6.3-astra", "security-artifact-gate"
         self.assertEqual(routing.FIXED_FALLBACKS, {gate_proc: (astra, "xhigh")})
         self.assertEqual(routing.fixed_for(gate_proc), (daybreak, "xhigh"))  # the pin itself did not move.
         self.assertEqual(routing.fixed_fallback_for("security-bizlogic-2nd"), None)
@@ -2290,7 +2291,7 @@ class OrchestrationTests(unittest.TestCase):
         # Daybreak Orca candidate offered for the gate step was rejected because the model cannot
         # stand. A host cannot ask for the fallback, and leaving Daybreak out does not open it.
         all_vendors = ["claude", "codex", "gemini", "grok"]
-        daybreak, astra = "gpt-daybreak-blue-latest", "gpt-6.2-astra"
+        daybreak, astra = "gpt-daybreak-blue-latest", "gpt-6.3-astra"
 
         def steps(**gate_changes):
             return [step("gate", proc="security-artifact-gate", demand="critical", surface="codex",
@@ -2399,12 +2400,12 @@ class OrchestrationTests(unittest.TestCase):
         def reasons(plan):
             return {r for item in plan["steps"][0]["rejected_candidates"] for r in item["reasons"]}
 
-        ready = cli_plan("gpt-6.2-astra")
+        ready = cli_plan("gpt-6.3-astra")
         self.assertEqual(ready["status"], "ready", ready["steps"][0]["rejected_candidates"])
         self.assertEqual(ready["steps"][0]["route"]["requested_effort"], "xhigh")
         for demand in ("routine", "reasoning"):  # the fixture maps these to low and high.
             with self.subTest(demand=demand):
-                lower = cli_plan("gpt-6.2-astra", demand=demand)
+                lower = cli_plan("gpt-6.3-astra", demand=demand)
                 self.assertEqual(lower["status"], "blocked")
                 self.assertEqual(reasons(lower), {"EFFORT_PINNED_BY_OWNER"})
         import routing
@@ -3338,10 +3339,10 @@ class OrchestrationTests(unittest.TestCase):
                     self.assertNotIn("generation", model)
                     self.assertLessEqual(set(entry.get("efforts", [])), set(model["api_efforts"]))
                     if model["vendor"] == "openai":
-                        self.assertIn(model["id"], {"gpt-6.2-astra", "gpt-6.2-sol"})
+                        self.assertIn(model["id"], {"gpt-6.3-astra", "gpt-6.2-sol"})
         for profile in ("RESEARCH", "AGENTIC"):
             self.assertEqual([e["model"] for e in policy["profiles"][profile]],
-                             ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5"])
+                             ["gpt-6.3-astra", "claude-fable-5-2", "claude-opus-5-5"])
         for profile in ("CODE_NEW", "CODE_FIX", "CODE_SIMPLE"):
             self.assertIn("gpt-6.2-sol", {e["model"] for e in policy["profiles"][profile] if e["rank"] == 0})
 
@@ -3420,7 +3421,7 @@ class OrchestrationTests(unittest.TestCase):
                     self.assertNotIn(withdrawn, row)
                 self.assertNotIn("gpt-6.1", row)
                 if "gpt-" in row:
-                    self.assertRegex(row, r"gpt-6\.2-(?:astra` @xhigh|sol`)")
+                    self.assertRegex(row, r"gpt-6\.(?:3-astra` @xhigh|2-sol`)")
         self.assertNotIn("shadow-only", text)
         self.assertNotIn("Advisory starting points", text)
 
@@ -3438,10 +3439,10 @@ class OrchestrationTests(unittest.TestCase):
             ("unknown basis", lambda p: p["profiles"]["PLAN_ARCHITECTURE"][0].update(basis=["nope"]), "entry"),
             ("withdrawn GPT", lambda p: p["profiles"]["PLAN_ARCHITECTURE"][0].update(model="gpt-6.1-sol"), "withdrawn"),
             ("sol off its pin", lambda p: p["profiles"].update(RESEARCH=[
-                {"model": "gpt-6.2-astra", "rank": 0, "basis": ["D-131"], "efforts": ["high"]}]), "pinned"),
+                {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-131"], "efforts": ["high"]}]), "pinned"),
             ("sol outside its tasks", lambda p: p["profiles"].update(WRITING=[
                 {"model": "gpt-6.1-sol", "rank": 0, "basis": ["D-130"], "efforts": ["xhigh"]}]), "withdrawn"),
-            ("astra off its pin", lambda p: p["profiles"]["PLAN_ARCHITECTURE"][0].update(model="gpt-6.2-astra"), "pinned"),
+            ("astra off its pin", lambda p: p["profiles"]["PLAN_ARCHITECTURE"][0].update(model="gpt-6.3-astra"), "pinned"),
             ("duplicate", lambda p: p["profiles"]["PLAN_ARCHITECTURE"].append(
                 dict(p["profiles"]["PLAN_ARCHITECTURE"][0], rank=1)), "Duplicate"),
             ("tool on a text type", lambda p: p["profiles"].update(

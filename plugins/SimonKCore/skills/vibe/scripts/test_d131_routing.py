@@ -14,7 +14,7 @@ def inputs():
     raw = dict(agy_raw(), _agy_models=list(agy_lanes.MODELS))
     runtime = runtime_collect.snapshot([runtime_collect.normalize("antigravity", raw, now, "/fixture/agy")], now)
     for model, effort, surface, transport in (("gpt-6.2-sol", "high", "codex", "host"),
-                                              ("gpt-6.2-astra", "xhigh", "codex", "cli"),
+                                              ("gpt-6.3-astra", "xhigh", "codex", "cli"),
                                               ("claude-opus-5-5", "high", "claude", "host")):
         c = candidate(model, surface=surface, model=model, transport=transport, quality_tier=3, observed_at=now,
                       effective_effort=effort, effort_by_demand=dict.fromkeys(orchestrate.DEMAND_TIER, effort))
@@ -43,7 +43,7 @@ class D131Routes(unittest.TestCase):
         self.assertEqual(plan["status"], "ready", [(s["id"], s["errors"]) for s in plan["steps"]])
         routes = {s["id"]: s["route"]["model"] for s in plan["steps"]}
         self.assertEqual([routes[key] for key in ("implement", "research", "design", "batch", "opinion", "draft")],
-                         ["gpt-6.2-sol", "gpt-6.2-astra", agy_lanes.NEON, agy_lanes.HYDROGEN,
+                         ["gpt-6.2-sol", "gpt-6.3-astra", agy_lanes.NEON, agy_lanes.HYDROGEN,
                           agy_lanes.CARBON, agy_lanes.NEON])
         self.assertEqual(orchestrate.ready_steps(plan, [], now)[:2], ["implement", "research"])
 
@@ -68,7 +68,7 @@ class D131Routes(unittest.TestCase):
 
     def test_codex_computer_use_requires_current_host_and_exact_model(self):
         req, runtime, now = inputs()
-        seat = next(c for c in runtime["candidates"] if c["model"] == "gpt-6.2-astra")
+        seat = next(c for c in runtime["candidates"] if c["model"] == "gpt-6.3-astra")
         seat.update(transport="host", host_ref="current")
         tool = {"id": "cu", "transport": "computer-use", "host_surface": "codex", "host_ref": "current",
                 "observed_at": now, "available": True, "interactive": True, "evidence": ["fixture tool inventory"]}
@@ -78,6 +78,6 @@ class D131Routes(unittest.TestCase):
         catalog = {"vibe-bot": {"name": "vibe-bot", "path": "/fixture/bot"}}
         def route():
             return orchestrate.make_plan(req, catalog, runtime, now)["steps"][0]["route"]
-        self.assertEqual(route()["model"], "gpt-6.2-astra")
+        self.assertEqual(route()["model"], "gpt-6.3-astra")
         seat["host_ref"] = "another"
         self.assertIsNone(route())
