@@ -435,6 +435,25 @@ class CopyTests(unittest.TestCase):
             finally:
                 vu.is_link_like = original
 
+    def test_agents_copy_of_a_codex_edition_skill_is_compared_to_that_edition(self):
+        src = {"SKILL.md": b"claude\n", "LICENSE": b"mit\n", "references/r.md": b"r\n",
+               "codex/SKILL.codex.md": b"codex\n", "codex/agents/openai.yaml": b"y\n",
+               "claude-agents/a.md": b"agent\n", "evals/cases.json": b"{}\n"}
+        index = {"hk": {rel: vu.git_blob_id(data) for rel, data in src.items()}}
+        codex = {"SKILL.md": b"codex\n", "LICENSE": b"mit\n", "references/r.md": b"r\n", "agents/openai.yaml": b"y\n"}
+        with tempfile.TemporaryDirectory() as tmp:
+            self.make(Path(tmp) / ".claude" / "skills" / "hk", src)
+            self.make(Path(tmp) / ".agents" / "skills" / "hk", codex)
+            report = vu.scan_copies(tmp, index)
+            self.assertEqual(report[".claude/skills"]["hk"]["state"], "same")
+            self.assertEqual(report[".agents/skills"]["hk"]["state"], "same", report[".agents/skills"]["hk"])
+            # The Claude SKILL.md in the Codex folder is drift.
+            self.make(Path(tmp) / ".agents" / "skills" / "hk", {"SKILL.md": b"claude\n"})
+            self.assertEqual(vu.scan_copies(tmp, index)[".agents/skills"]["hk"]["changed"], ["SKILL.md"])
+        self.assertEqual(vu.codex_edition({"SKILL.md": "1"}), {"SKILL.md": "1"})
+        collide = vu.codex_edition({"codex/SKILL.codex.md": "1", "codex/LICENSE": "2", "LICENSE": "3"})
+        self.assertIsNone(collide["LICENSE"])
+
     def test_area_uses_installed_commit_tree_and_splits_line_endings(self):
         oid = vu.git_blob_id(b"new\n").encode()
         tree = (b"100644 blob " + oid + b"\tskills-src/alpha/SKILL.md\0"

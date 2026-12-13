@@ -928,6 +928,32 @@ def compare_copy(path, want):
     return result
 
 
+def codex_edition(files):
+    """What install-physical.ps1 puts in ~/.agents/skills/<name> for a skill with a Codex edition.
+
+    codex/SKILL.codex.md becomes SKILL.md, the rest of codex/ loses its prefix, and every other
+    file except SKILL.md, claude-agents/ and evals/ is shared. Same rule as Get-SkCompanionSpecs;
+    a collision makes the copy unsupported (None) instead of guessing."""
+    if "codex/SKILL.codex.md" not in files:
+        return files
+    mapped = {}
+    for rel, oid in files.items():
+        if rel == "codex/SKILL.codex.md":
+            key = "SKILL.md"
+        elif rel.startswith("codex/"):
+            key = rel[len("codex/"):]
+        elif rel != "SKILL.md" and not rel.startswith(("claude-agents/", "evals/")):
+            key = rel
+        else:
+            continue
+        mapped[key] = None if key in mapped else oid
+    return mapped
+
+
+def copy_want(rel_home, files):
+    return codex_edition(files) if rel_home == ".agents/skills" else files
+
+
 def scan_copies(home, index):
     """{home dir: {skill: comparison}} for physical folders named like a skills-src skill."""
     report = {}
@@ -940,7 +966,7 @@ def scan_copies(home, index):
             if entry.name.startswith(".") or entry.name not in index or is_link_like(entry):
                 continue
             if entry.is_dir():
-                found[entry.name] = compare_copy(entry, index[entry.name])
+                found[entry.name] = compare_copy(entry, copy_want(rel_home, index[entry.name]))
         report[rel_home] = found
     return report
 
@@ -977,7 +1003,7 @@ def check_skill_copies(ctx):
                                         or result["links"])
                 if main_index and base != main["sha"] and name in main_index:
                     entry["equals_main"] = compare_copy(Path(ctx.home) / rel_home / name,
-                                                        main_index[name])["state"] == "same"
+                                                        copy_want(rel_home, main_index[name]))["state"] == "same"
                 drift.setdefault(rel_home, {})[name] = entry
     d["checked"] = {h: len(s) for h, s in scanned.items()}
     d["drift"] = drift
