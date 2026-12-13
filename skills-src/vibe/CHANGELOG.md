@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.36.0 — 2026-12-13 (D-143, D-144)
+
+- Panels: `CODE_REVIEW`, `RESEARCH` and `DESIGN_UI` steps now carry `panel` routes, the best ranked admitted route of every other vendor, and a `handoff.panel` rule (same question in parallel, merge, debate disagreements, one conclusion). Simon asked that every vendor take part in reviews, research and design references.
+- `CODE_COMPLEX` and `CODE_CLEANUP` handoffs name `escalate_to` with the first rank of `REASONING_ABSTRACT`, the route to ask before a wide or unclear change.
+- Skill hints: `task-fit-policy.json` gains `skill_hints` (SKILL.md's new Read first column) so each task type reads the right SimonK-stack and Orca skills (for example `investigate`, `debug` and `simon-tdd` for `CODE_FIX`, `orchestration` and `orca-cli` for `AGENTIC`, `humanize-korean` for Korean prose). Installed hints join `read_skills`; absent ones are reported in `skill_hints.absent` and never block a step.
+- `KOREAN_PROSE` steps carry `PROSE_RULES`: write and polish with humanize-korean (im-not-ai, D-144), keep every number, name and fact.
+- Grok Bot runs only when the in-effect screen ranking lists it or the step sets `use_bot: true`; otherwise Bot candidates are rejected with `BOT_NOT_RANKED` and the step needs no vibe-bot skill (D-143 took the Bot out of the screen order). The ranking table's blocked-GUI column now says "ask Simon".
+
 ## 2.35.0 — 2026-12-13 (D-143)
 
 - Ranking `2026-12-13-rank.2` is Simon's own order from the ranking editor, with an effort on almost every row. First ranks: `PLAN_ARCHITECTURE` and `REASONING_ABSTRACT` GPT-6.3 Astra @xhigh = Fable 5.2 @xhigh = Carbon @high; `CODE_COMPLEX` Opus 5.5 @xhigh alone; `CODE_NEW`, `CODE_FIX`, `CODE_CLEANUP` and `CODE_REVIEW` GPT-6.2 Sol = Opus 5.5 = Neon, all @xhigh; `CODE_SIMPLE` Sol = Sonnet 5.5 @xhigh; `RESEARCH` Astra = Opus = Neon @xhigh; `AGENTIC` Sol, then Opus; `WRITING` Neon @xhigh, then Astra; `KOREAN_DOC` Sol = Opus @xhigh; `BULK_LIGHT` Sonnet @xhigh, then Sol = Hydrogen @xhigh; `DESIGN_UI` Astra = Opus @xhigh = Carbon @high; `VISION` Sol @xhigh = Opus = Neon @xhigh, then Astra; `CODE_REVIEW_FINAL` Astra = Opus = Fable @xhigh = Carbon @high; `KOREAN_PROSE` Neon @xhigh; `COMPUTER_USE` local Playwright, then local Computer Use. Haiku 5.5, Grok Bot and Claude in Chrome are no longer ranked, and four rows (`CODE_COMPLEX`, `AGENTIC`, `WRITING`, `BULK_LIGHT`) seat one vendor first by Simon's choice, so D-141 balance starts at their second rank there.

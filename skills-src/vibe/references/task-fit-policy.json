@@ -140,5 +140,23 @@
   },
   "fallback_task_types": {
     "KOREAN_PROSE": "KOREAN_DOC"
+  },
+  "skill_hints": {
+    "PLAN_ARCHITECTURE": ["plan-eng-review", "autoplan"],
+    "CODE_COMPLEX": ["karpathy-guidelines", "simon-tdd"],
+    "CODE_SIMPLE": ["karpathy-guidelines"],
+    "CODE_NEW": ["karpathy-guidelines", "simon-tdd"],
+    "CODE_FIX": ["investigate", "debug", "simon-tdd"],
+    "CODE_CLEANUP": ["refactor", "code-health-guard", "deslop-shared-libs"],
+    "CODE_REVIEW": ["pr-review"],
+    "CODE_REVIEW_FINAL": ["pr-review", "cso"],
+    "RESEARCH": ["simon-research", "deep-research", "insane-search", "defuddle"],
+    "AGENTIC": ["orchestration", "orca-cli", "simon-worktree"],
+    "WRITING": ["document-generate", "make-pdf"],
+    "KOREAN_DOC": ["html-default-output", "humanize-korean"],
+    "KOREAN_PROSE": ["humanize-korean"],
+    "DESIGN_UI": ["simon-design-first", "design-review", "design-html"],
+    "VISION": ["qa-only", "browse"],
+    "COMPUTER_USE": ["browse", "orca-computer-use"]
   }
 }

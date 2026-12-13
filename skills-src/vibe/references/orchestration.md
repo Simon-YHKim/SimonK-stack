@@ -627,6 +627,26 @@ Simon (2026-12-13, ranking editor) added rules that `compile_task_type` writes t
   behind a toggle, and turn each decision into buttons that assemble one copyable prompt. This applies to
   /vibe report steps; the global report grades are unchanged.
 
+### Panels, escalation, skill hints and the Bot (D-143)
+
+- Panel (`PANEL_TASKS`: `CODE_REVIEW`, `RESEARCH`, `DESIGN_UI`): after the ranked pick, the planner adds the best
+  ranked, gated, cheapest route of every other vendor as `step.panel` (each a full route with billing and quota) and
+  lists them in `selection.panel` and `handoff.panel.members`. The coordinator sends the same question to every member
+  in parallel through its own transport, merges the answers, settles disagreements in a debate and records one
+  conclusion. A vendor over the usage ceiling or otherwise gated is not a member; its reasons stay in
+  `rejected_candidates`. Members spend included usage only, like the primary route.
+- Escalation (`ESCALATE_TASKS`): `CODE_COMPLEX` and `CODE_CLEANUP` handoffs carry `escalate_to` with the current first
+  rank of `REASONING_ABSTRACT`. Before a change that spreads across many files or modules, or whose direction is
+  unclear, plan one `REASONING_ABSTRACT` step for that question and follow its answer.
+- Skill hints: `task-fit-policy.json` `skill_hints` names the skills each task type reads first (SKILL.md's Read first
+  column). The planner adds installed ones to `read_skills` and records `skill_hints.read` and `.absent`; hints never
+  enter `skills`, so a missing hint never blocks a step and agy briefs stay skill-free. `KOREAN_PROSE` and `KOREAN_DOC`
+  read humanize-korean (im-not-ai, D-144); `PROSE_RULES` asks for its quick rules in the brief and its polish on the
+  draft before the fact-check review.
+- Bot: a GUI step considers Grok Bot only when the in-effect `COMPUTER_USE` ranking lists `bot` or the step sets
+  `use_bot: true` (Simon named it). Otherwise Bot candidates are rejected with `BOT_NOT_RANKED` and the step needs no
+  vibe-bot skill; local tools follow the ranking.
+
 ## Execution and evidence
 
 Save plan and event snapshots with the host's authorized file tools. Events

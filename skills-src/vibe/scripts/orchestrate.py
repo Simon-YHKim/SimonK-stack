@@ -127,11 +127,24 @@ REPORT_RULES = (
     "When the user must decide, say what is being decided and offer the choices as buttons; assemble "
     "every choice into one prompt the user can copy.",
 )
+# D-143 (Simon): these work as a panel of every ranked vendor its measured usage admits; the
+# coordinator merges the answers, settles disagreements in a debate and records one conclusion.
+PANEL_TASKS = frozenset({"CODE_REVIEW", "RESEARCH", "DESIGN_UI"})
+# D-143: a wide or unclear change asks this task type's route for direction first.
+ESCALATE_TASKS = {"CODE_COMPLEX": "REASONING_ABSTRACT", "CODE_CLEANUP": "REASONING_ABSTRACT"}
+SKILL_HINT_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+PROSE_RULES = (
+    "Write and polish Korean text people will read with the humanize-korean skill (im-not-ai): put its "
+    "quick rules in the drafting brief, run its polish on the draft, and keep its change-rate and gate "
+    "results as evidence.",
+    "Keep every number, name and fact from the source; the review step checks them against the brief.",
+)
 TASK_PRINCIPLES = {"CODE_COMPLEX": SIMPLE_RULES + ESCALATE_RULES, "CODE_SIMPLE": SIMPLE_RULES,
                    "CODE_NEW": SIMPLE_RULES, "CODE_FIX": SIMPLE_RULES,
                    "CODE_CLEANUP": CLEANUP_RULES + ESCALATE_RULES, "CODE_REVIEW": REVIEW_PANEL_RULES,
                    "CODE_REVIEW_FINAL": REVIEW_RULES, "PLAN_ARCHITECTURE": PLAN_RULES,
-                   "RESEARCH": RESEARCH_RULES, "DESIGN_UI": DESIGN_RULES, "KOREAN_DOC": REPORT_RULES}
+                   "RESEARCH": RESEARCH_RULES, "DESIGN_UI": DESIGN_RULES, "KOREAN_DOC": REPORT_RULES,
+                   "KOREAN_PROSE": PROSE_RULES}
 # Hub D-106 (2026-10-18, owner directive): complex coding runs on claude-opus-5-5 at xhigh.
 # Dispatched transports (cli, orca) are held to it; a host session's own effort is not.
 OWNER_TASK_EFFORTS = {"CODE_COMPLEX": {"claude-opus-5-5": "xhigh"}}
@@ -260,7 +273,7 @@ def validate_task_fit_policy(policy):
     required = {"schema_version", "version", "status", "checked_at", "valid_until",
                 "sources", "profiles"}
     if (not isinstance(policy, dict) or not required <= set(policy)
-            or set(policy) - required - {"notes", "fallback_task_types"}
+            or set(policy) - required - {"notes", "fallback_task_types", "skill_hints"}
             or type(policy["schema_version"]) is not int or policy["schema_version"] != 2
             or policy["status"] != "active"
             or not isinstance(policy["version"], str) or not policy["version"]):
@@ -320,6 +333,13 @@ def validate_task_fit_policy(policy):
                    or value not in TASK_TYPE_MAP or TASK_TYPE_MAP[value]["kind"] != "llm"
                    for key, value in fallbacks.items())):
         raise ValueError("Invalid task-fit fallback")
+    hints = policy.get("skill_hints", {})
+    if (not isinstance(hints, dict)
+            or any(key not in TASK_TYPE_MAP or not isinstance(names, list) or not names
+                   or len(set(names)) != len(names)
+                   or any(not isinstance(n, str) or not SKILL_HINT_NAME.fullmatch(n) for n in names)
+                   for key, names in hints.items())):
+        raise ValueError("Invalid task-fit skill hints")
     return policy
 
 
@@ -460,6 +480,34 @@ def pick_route(step, choices, offered, rejected, fit_policy, now):
         balanced=balanced)
 
 
+def panel_members(step, choices, primary, fit_policy, now):
+    """D-143: for a panel task, the best ranked admitted route of every other vendor, best first."""
+    entries, _ = task_ranking(fit_policy, step.get("task_type"), now)
+    if step.get("task_type") not in PANEL_TASKS or not entries:
+        return []
+    cheapest = min(v[3] for v in choices)
+    best = {}
+    for score, c, effort, amount in choices:
+        vendor, rank = SURFACES[c["surface"]], entry_rank(entries, c, effort)
+        if rank is None or amount > cheapest or vendor == SURFACES[primary["surface"]]:
+            continue
+        if vendor not in best or (rank, score) < best[vendor][0]:
+            best[vendor] = ((rank, score), c, effort, amount, rank)
+    return [item[1:] for item in sorted(best.values(), key=lambda item: item[0])]
+
+
+def llm_route(c, effort, amount):
+    return {"candidate_id": c["id"], "surface": c["surface"],
+            "vendor": SURFACES[c["surface"]], "transport": c["transport"],
+            "model": c.get("model"), "requested_model": c.get("requested_model"),
+            "resolved_model": c.get("resolved_model"), "requested_effort": effort,
+            "effective_effort": c.get("effective_effort") if c["transport"] == "host" else None,
+            "billing": copy.deepcopy(c["billing"]), "quota": copy.deepcopy(c["quota"]),
+            "reserved_upper_usd": float(amount), "actual_usd": None,
+            "valid_until": c["valid_until"],
+            "runtime_observed_at": c["observed_at"]}
+
+
 def pick_tool(step, eligible, offered, rejected, fit_policy, now):
     """D-127 for tool task types: rank the tool transports, then the lowest usage."""
     entries, why = task_ranking(fit_policy, step.get("task_type"), now)
@@ -477,6 +525,12 @@ def pick_tool(step, eligible, offered, rejected, fit_policy, now):
     tool = min(eligible, key=lambda item: (item["quota"]["used_pct"], item["id"]))
     return tool, selection_record(fit_policy, "situational", why,
                                   skipped=skipped_ranks(entries or [], offered, rejected, tool=True))
+
+
+def bot_allowed(step, fit_policy, now):
+    """D-143: Grok Bot runs when the in-effect screen ranking lists it or Simon names it (use_bot)."""
+    entries, _ = task_ranking(fit_policy, step.get("task_type") or "COMPUTER_USE", now)
+    return step.get("use_bot") is True or entries is None or any(e.get("tool") == "bot" for e in entries)
 
 
 def screen_actions(step):
@@ -1799,6 +1853,7 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
         s["route"], s["handoff"] = None, None
         s.pop("gate_fallback", None)  # Only this planner writes it (D-102); a request cannot supply one.
         s.pop("selection", None)  # Likewise for the D-127 selection record.
+        s.pop("panel", None)  # And the D-143 panel members.
         s["skill_paths"] = []
         s["skill_bindings"] = []
         if (s.get("kind") not in ("local", "llm", "gui", "image", "prose")
@@ -1833,6 +1888,20 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                     s["skill_paths"].append(item["path"])
                 if item.get("origin") == "host" and s["kind"] != "llm":
                     errors.append("HOST_SKILL_REQUIRES_HOST")
+        # D-143: the table's skills for this task type are read first when installed. A missing one is
+        # reported, never a blocker, and hints stay out of `skills`, which holds the caller's demands.
+        s["skill_hints"] = {"read": [], "absent": []}
+        for name in fit_policy.get("skill_hints", {}).get(s.get("task_type"), ()):
+            item = catalog.get(name)
+            if name in s.get("skills", []):
+                continue
+            if (item is None or name in ancestor_names or item.get("canonical_name", name) in ancestor_names
+                    or (item.get("origin") == "host" and s["kind"] != "llm")):
+                s["skill_hints"]["absent"].append(name)
+                continue
+            s["skill_hints"]["read"].append(name)
+            if item["path"] is not None:
+                s["skill_paths"].append(item["path"])
         tools = set(s.get("software", []))
         if tools and (not fresh(runtime.get("observed_at"), now) or not tools <= set(runtime.get("tools", []))):
             errors.append("SOFTWARE_UNAVAILABLE")
@@ -1841,7 +1910,9 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                 errors.append("PREFER_TOOL_ROUTE")
             if not s.get("target"):
                 errors.append("GUI_TARGET_REQUIRED")
-            if "vibe-bot" not in s.get("skills", []):
+            if type(s.get("use_bot", False)) is not bool:
+                raise ValueError("use_bot must be a boolean")
+            if bot_allowed(s, fit_policy, now) and "vibe-bot" not in s.get("skills", []):
                 errors.append("BOT_SKILL_REQUIRED")
         if s["kind"] == "image":
             image_tools = runtime.get("image_tools", [])
@@ -1967,6 +2038,8 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
             pin_eligible, pin_rejections = False, []
             for c in candidates:
                 reasons, effort, amount = assess_candidate(c, s, policy, now, vendor, debate)
+                if s["kind"] == "gui" and not bot_allowed(s, fit_policy, now):
+                    reasons = sorted(set(reasons) | {"BOT_NOT_RANKED"})
                 if pin and c.get("transport") == "orca" and c.get("model") == pin[0]:
                     if reasons:
                         pin_rejections.append(set(reasons) & GATE_UNAVAILABLE_REASONS)
@@ -2003,15 +2076,14 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
             elif choices:
                 c, effort, amount, s["selection"] = pick_route(s, choices, candidates, rejected, fit_policy, now)
                 reserved += amount
-                s["route"] = {"candidate_id": c["id"], "surface": c["surface"],
-                              "vendor": SURFACES[c["surface"]], "transport": c["transport"],
-                              "model": c.get("model"), "requested_model": c.get("requested_model"),
-                              "resolved_model": c.get("resolved_model"), "requested_effort": effort,
-                              "effective_effort": c.get("effective_effort") if c["transport"] == "host" else None,
-                              "billing": copy.deepcopy(c["billing"]), "quota": copy.deepcopy(c["quota"]),
-                              "reserved_upper_usd": float(amount), "actual_usd": None,
-                              "valid_until": c["valid_until"],
-                              "runtime_observed_at": c["observed_at"]}
+                s["route"] = llm_route(c, effort, amount)
+                members = panel_members(s, choices, c, fit_policy, now) if s["kind"] == "llm" else []
+                if members:
+                    s["panel"] = [dict(llm_route(m, e, a), rank=r) for m, e, a, r in members]
+                    s["selection"]["panel"] = [{"candidate_id": m["id"], "vendor": SURFACES[m["surface"]],
+                                                "rank": r} for m, _, _, r in members]
+                    for _, _, a, _ in members:
+                        reserved += a
                 if (pin and c["transport"] == "orca" and c.get("model") == pin[1][0]
                         and not pin_eligible and pin_rejections and all(pin_rejections)):
                     # Every pinned candidate offered for this step was rejected because the model
@@ -2023,6 +2095,17 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                 s["handoff"] = {"kind": c["transport"], "read_skills": s["skill_paths"],
                                 "reuse_coordinator": any(b.get("canonical_name", b.get("name")) in ORCHESTRATORS
                                                          for b in s["skill_bindings"])}
+                if s.get("panel"):
+                    s["handoff"]["panel"] = {
+                        "members": [c["id"]] + [m["candidate_id"] for m in s["panel"]],
+                        "rule": ("Send the same question to every member in parallel, each by its own "
+                                 "transport; merge, settle disagreements in a debate, record one conclusion.")}
+                if s.get("task_type") in ESCALATE_TASKS:
+                    target = ESCALATE_TASKS[s["task_type"]]
+                    entries = task_ranking(fit_policy, target, now)[0] or []
+                    first = min((e["rank"] for e in entries), default=None)
+                    s["handoff"]["escalate_to"] = {"task_type": target,
+                                                   "first_rank": sorted(e["model"] for e in entries if e["rank"] == first)}
                 if c.get("model") in {"gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol"}:
                     s["handoff"]["acceptance_rule"] = ("Verify each requirement with test evidence or independent vendor "
                                                        "review. Check for stubs, invented facts and unrelated edits.")
