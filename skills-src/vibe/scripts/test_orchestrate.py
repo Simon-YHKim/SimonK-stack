@@ -92,11 +92,11 @@ def codex_image_tool(**changes):
 
 
 def agy_prose_tool(**changes):
-    """Hub D-126/D-143: Gemini 4 Neon xhigh prose drafting as runtime_collect.agy_prose_tool reports it."""
+    """Hub D-126/D-150: Gemini 4 Neon medium prose drafting as runtime_collect.agy_prose_tool reports it."""
     evidence = ["fixture agy-usage-command /usage num_turns=0"]
     item = {
         "id": "antigravity:neon-prose", "surface": "antigravity", "transport": "agy-prose",
-        "tool_ref": "gemini-4-neon-xhigh", "model": "gemini-4-neon", "available": True,
+        "tool_ref": "gemini-4-neon-medium", "model": "gemini-4-neon", "available": True,
         "observed_at": NOW, "evidence": evidence,
         "billing": {"mode": "subscription", "verified": True, "auth_method": "google-account",
                     "account_ref": "fixture-agy-profile", "api_fallback_disabled": True,
@@ -1192,7 +1192,7 @@ class OrchestrationTests(unittest.TestCase):
         evidence = ["fixture codex app-server usage"]
         item = {"id": "codex:computer-use:gpt-6.1-terra", "transport": "codex-computer-use",
                 "tool_ref": "codex-computer-use", "surface": "codex", "host_surface": "codex",
-                "model": "gpt-6.1-terra", "effort": "xhigh", "model_listed": True, "available": True,
+                "model": "gpt-6.1-terra", "effort": "medium", "model_listed": True, "available": True,
                 "observed_at": NOW, "evidence": evidence, "host_ref": "fixture-host", "interactive": True,
                 "reachability": dict.fromkeys(("feature", "plugin", "node_repl", "pipe", "node_runtime"), True),
                 "billing": {"mode": "subscription", "verified": True, "auth_method": "chatgpt",
@@ -1243,24 +1243,24 @@ class OrchestrationTests(unittest.TestCase):
         node = p["steps"][0]
         self.assertEqual((node["route"]["transport"], node["selection"]["rank"]), ("playwright", 1))
         self.assertEqual(node["selection"]["skipped"], [{"rank": 0, "tool": "dots", "reasons": ["GUI_DOTS_SCOPE_LOCAL"]}])
-        # Playwright down: GPT-6.1 Terra at xhigh through Codex Computer Use, attended, one run.
+        # Playwright down: GPT-6.1 Terra through Codex Computer Use, attended, one run; D-150 ranks it at medium.
         down = [tools[0], self.gui_tool(available=False), tools[2], tools[3]]
         p = self.plan([self.screen(target="Example Console")], [self.opus_seat()], gui_tools=down,
                       host_ref="fixture-host", task_fit_policy=ranking)
         node = p["steps"][0]
         self.assertEqual(p["status"], "ready", node["errors"])
         self.assertEqual((node["route"]["transport"], node["route"]["model"], node["route"]["requested_effort"],
-                          node["selection"]["rank"]), ("codex-computer-use", "gpt-6.1-terra", "xhigh", 2))
+                          node["selection"]["rank"]), ("codex-computer-use", "gpt-6.1-terra", "medium", 2))
         argv = node["handoff"]["argv"]
         self.assertEqual(argv[argv.index("-m") + 1], "gpt-6.1-terra")
-        self.assertIn('model_reasoning_effort="xhigh"', argv)
+        self.assertIn('model_reasoning_effort="medium"', argv)
         self.assertEqual(argv[argv.index("--enable") + 1], "computer_use")
         self.assertNotIn("--ignore-user-config", argv)  # The Codex app registers Computer Use in the user config.
         self.assertIn("--ignore-rules", argv)
         self.assertTrue(node["handoff"]["attended"] and node["handoff"]["one_send"])
         self.assertFalse(node["handoff"]["verified_end_to_end"])
         run_state.validate_plan(p, NOW)
-        # Terra over the usage ceiling: this session's Computer Use on Opus 5.5 xhigh.
+        # Terra over the usage ceiling: this session's Computer Use on Opus 5.5 (here running at xhigh).
         busy = self.terra_tool(quota=dict(self.terra_tool()["quota"], used_pct=85))
         p = self.plan([self.screen(target="Example Console")], [self.opus_seat()],
                       gui_tools=[tools[0], down[1], busy, tools[3]], host_ref="fixture-host", task_fit_policy=ranking)
@@ -1318,7 +1318,8 @@ class OrchestrationTests(unittest.TestCase):
             "GUI_CODEX_COMPUTER_USE_UNREACHABLE": [
                 {"reachability": dict(self.terra_tool()["reachability"], **{key: False})}
                 for key in ("feature", "plugin", "node_repl", "pipe", "node_runtime")] + [{"reachability": None}],
-            "GUI_CODEX_TERRA_UNVERIFIED": [{"model_listed": False}, {"effort": "high"}, {"model": "gpt-6.2-sol"}],
+            "GUI_CODEX_TERRA_UNVERIFIED": [{"model_listed": False}, {"effort": "high"}, {"effort": "xhigh"},
+                                           {"model": "gpt-6.2-sol"}],
             "GUI_REQUIRES_INTERACTIVE_HOST": [{"interactive": False}],
             "GUI_TOOL_HOST_MISMATCH": [{"host_ref": "other"}],
             "GUI_TOOL_UNSUPPORTED": [{"tool_ref": "computer-use"}, {"host_surface": "claude"}],
@@ -1338,10 +1339,16 @@ class OrchestrationTests(unittest.TestCase):
         self.assertIn("GUI_ACTION_NEEDS_BOT", self.m.assess_gui_tool(self.terra_tool(), login, runtime, NOW))
         self.assertIn("SAME_VENDOR_REVIEW", self.m.assess_gui_tool(self.terra_tool(), s, runtime, NOW, "openai"))
 
-    def test_d143_local_computer_use_runs_only_on_opus_xhigh_in_a_claude_session(self):
+    def test_d143_local_computer_use_runs_only_on_opus_medium_or_above_in_a_claude_session(self):
+        # D-150 ranks rank 3 at Opus medium. The session cannot lower its own effort, so medium or above runs.
         ranking = self.d143_screen_ranking()
         tools = [self.gui_tool("computer-use")]
-        for seat in (self.opus_seat(effort="high"), self.host_seat()):
+        for effort in ("medium", "high", "max"):
+            with self.subTest(effort=effort):
+                p = self.plan([self.screen()], [self.opus_seat(effort=effort)], gui_tools=tools,
+                              host_ref="fixture-host", task_fit_policy=ranking)
+                self.assertEqual(p["steps"][0]["route"]["requested_effort"], effort)
+        for seat in (self.opus_seat(effort="low"), self.opus_seat(effort=None), self.host_seat()):
             with self.subTest(seat=seat["model"]):
                 p = self.plan([self.screen()], [seat], gui_tools=tools, host_ref="fixture-host",
                               task_fit_policy=ranking)
@@ -1357,10 +1364,12 @@ class OrchestrationTests(unittest.TestCase):
                          ("claude-opus-5-5", "host-opus"))
 
     def prose_ranking(self):
-        """D-143: Neon xhigh via agy, then GPT-6.3 Astra high (Codex CLI), then Sonnet 5.5 xhigh (subagent)."""
+        """The D-143 shape on today's prose lane: Neon via agy, then GPT-6.3 Astra high (Codex CLI), then Sonnet
+        5.5 xhigh (subagent). D-150 ranks Opus instead of Astra and Sonnet; this fixture keeps the Astra exception
+        and the length ladder covered."""
         policy = self.task_fit_fixture(task_type="KOREAN_PROSE")
         policy["profiles"] = {"KOREAN_PROSE": [
-            {"tool": "gemini-4-neon-xhigh", "rank": 0, "basis": ["D-143"]},
+            {"tool": "gemini-4-neon-medium", "rank": 0, "basis": ["D-143"]},
             {"model": "gpt-6.3-astra", "rank": 1, "basis": ["D-143"], "efforts": ["high"]},
             {"model": "claude-sonnet-5-5", "rank": 2, "basis": ["D-143"], "efforts": ["xhigh"]}]}
         policy["fallback_task_types"] = {"KOREAN_PROSE": "KOREAN_DOC"}
@@ -1412,7 +1421,7 @@ class OrchestrationTests(unittest.TestCase):
                                  {"length_chars": length, "ranked_effort": "high", "effort": effort})
                 self.assertEqual(node["principles"], list(self.m.PROSE_RULES))
         self.assertEqual(node["selection"]["skipped"],
-                         [{"rank": 0, "tool": "gemini-4-neon-xhigh", "reasons": ["PROSE_QUOTA_UNVERIFIED"]}])
+                         [{"rank": 0, "tool": "gemini-4-neon-medium", "reasons": ["PROSE_QUOTA_UNVERIFIED"]}])
         # Astra busy too: Sonnet 5.5 as a subagent of this session, xhigh for long text.
         for length, effort in ((5000, "xhigh"), (1000, "high"), (120, "medium")):
             with self.subTest(sonnet=length):
@@ -1443,15 +1452,24 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual([effort("xhigh", n) for n in (300, 1500, 1501)], ["medium", "high", "xhigh"])
         self.assertEqual(effort("low", 10), "low")
         astra = candidate("astra", transport="cli", model="gpt-6.3-astra")
-        prose, writing = {"task_type": "KOREAN_PROSE"}, {"task_type": "WRITING"}
+        prose = {"task_type": "KOREAN_PROSE"}
         for level in ("low", "medium", "high"):
             self.assertEqual(self.m.owner_gpt_policy(astra, level, prose), [])
         self.assertIn("EFFORT_PINNED_BY_OWNER", self.m.owner_gpt_policy(astra, "xhigh", prose))
-        self.assertIn("EFFORT_PINNED_BY_OWNER", self.m.owner_gpt_policy(astra, "high", writing))
-        self.assertEqual(self.m.owner_gpt_policy(astra, "xhigh", writing), [])
+        # D-150: an exception replaces the xhigh pin for its one task type; other types keep the pin.
+        for task, allowed in (("WRITING", "medium"), ("CODE_CLEANUP", "high"), ("DESIGN_UI", "high")):
+            with self.subTest(task=task):
+                node = {"task_type": task}
+                self.assertEqual(self.m.owner_gpt_policy(astra, allowed, node), [])
+                for other in {"low", "medium", "high", "xhigh"} - {allowed}:
+                    self.assertIn("EFFORT_PINNED_BY_OWNER", self.m.owner_gpt_policy(astra, other, node))
+        for task in ("CODE_NEW", "PLAN_ARCHITECTURE"):
+            self.assertEqual(self.m.owner_gpt_policy(astra, "xhigh", {"task_type": task}), [])
+            self.assertIn("EFFORT_PINNED_BY_OWNER", self.m.owner_gpt_policy(astra, "high", {"task_type": task}))
         ranking = self.prose_ranking()
         self.m.validate_task_fit_policy(ranking)
-        for task, efforts in (("KOREAN_PROSE", ["xhigh"]), ("KOREAN_PROSE", ["max"]), ("WRITING", ["high"])):
+        for task, efforts in (("KOREAN_PROSE", ["xhigh"]), ("KOREAN_PROSE", ["max"]), ("WRITING", ["high"]),
+                              ("CODE_CLEANUP", ["medium"]), ("CODE_NEW", ["high"])):
             with self.subTest(task=task, efforts=efforts), self.assertRaises(ValueError):
                 bad = copy.deepcopy(ranking)
                 bad["profiles"][task] = [{"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-143"], "efforts": efforts}]
@@ -3405,7 +3423,7 @@ class OrchestrationTests(unittest.TestCase):
         self.assertIn("SURFACE_MISMATCH",
                       self.m.assess_image_tool(codex_image_tool(), {}, claude_step, NOW))
 
-    def test_korean_prose_routes_to_neon_xhigh_under_the_usage_gate_with_a_fact_check(self):
+    def test_korean_prose_routes_to_neon_medium_under_the_usage_gate_with_a_fact_check(self):
         # D-126 (Simon 2026-11-16): D-107's Korean prose rule inside /vibe. One agy --print per
         # node through the runner, and a review step that fact-checks the draft (D-107).
         prose = self.typed("KOREAN_PROSE", task="Draft a Korean maintenance notice from the brief")
@@ -3418,9 +3436,9 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(node["route"]["transport"], "agy-prose")
         self.assertEqual(node["route"]["vendor"], "google")
         self.assertEqual(node["route"]["model"], "gemini-4-neon")
-        self.assertEqual((node["route"]["requested_effort"], node["route"]["effective_effort"]), ("xhigh", None))
+        self.assertEqual((node["route"]["requested_effort"], node["route"]["effective_effort"]), ("medium", None))
         self.assertEqual(node["handoff"]["kind"], "agy-prose")
-        self.assertEqual(node["handoff"]["model"], "gemini-4-neon-xhigh")
+        self.assertEqual(node["handoff"]["model"], "gemini-4-neon-medium")  # D-150 KOREAN_PROSE rank 0
         self.assertEqual(node["handoff"]["runner"], "scripts/execute_agy_prose.py")
         self.assertTrue(node["handoff"]["one_send"])
         self.assertEqual(node["handoff"]["fact_check"], "host-review-step")
@@ -3718,11 +3736,12 @@ class OrchestrationTests(unittest.TestCase):
             c["quota"].update(used_pct=used, observed_at=now)
             return c
 
-        def chosen(task_type, seats):
+        def chosen(task_type, seats, effort="xhigh"):
             critical = self.m.TASK_TYPE_MAP[task_type]["demand"] == "critical"
             node = dict(self.typed(task_type), demand="critical" if critical else "reasoning")
-            # A host runs at its own effort; these seats run at the xhigh Simon ranked (D-143).
-            seats = [dict(c, effective_effort="xhigh", effort_by_demand=dict.fromkeys(self.m.DEMAND_TIER, "xhigh"))
+            # A host runs at its own effort; these seats run at the effort Simon ranked (D-143, D-150).
+            seats = [dict(c, effective_effort=effort, effort_by_demand=dict.fromkeys(self.m.DEMAND_TIER, effort),
+                          provider_efforts=list(self.m.EFFORT_SCALE[1:5]), transport_efforts=list(self.m.EFFORT_SCALE[1:5]))
                      for c in seats]
             registry = dict(fixture_registry(seats), checked_at=now)
             p = self.m.make_plan({"run_id": "rank", "steps": [node], "budget": {}}, self.catalog,
@@ -3735,14 +3754,16 @@ class OrchestrationTests(unittest.TestCase):
         model, selection = chosen("CODE_COMPLEX", team)
         self.assertEqual((model, selection["mode"], selection["rank"]), ("claude-opus-5-5", "ranked", 0))
         self.assertEqual(selection["policy_version"], policy["version"])
-        self.assertEqual(chosen("CODE_SIMPLE", team)[0], "claude-sonnet-5-5")
-        self.assertEqual(chosen("BULK_LIGHT", team)[0], "claude-sonnet-5-5")
-        self.assertEqual(chosen("REASONING_ABSTRACT", team)[0], "claude-fable-5-2")
-        busy = [seat("sonnet", "claude-sonnet-5-5"), seat("fable", "claude-fable-5-2", used=88),
-                seat("opus", "claude-opus-5-5")]
-        model, selection = chosen("REASONING_ABSTRACT", busy)
-        self.assertEqual(selection["rank"], 1)
-        self.assertIn(model, {"claude-opus-5-5", "claude-sonnet-5-5"})
+        # D-150: each seat matches only at the effort Simon ranked for that type.
+        self.assertEqual(chosen("CODE_SIMPLE", team, "medium")[0], "claude-sonnet-5-5")
+        self.assertEqual(chosen("BULK_LIGHT", team, "low")[0], "claude-haiku-5-5")
+        model, selection = chosen("REASONING_ABSTRACT", team, "high")
+        self.assertEqual((model, selection["rank"]), ("claude-fable-5-2", 1))  # Rank 0 is Astra and Carbon.
+        self.assertEqual(chosen("CODE_SIMPLE", team, "xhigh")[1]["mode"], "situational")  # No row at xhigh.
+        busy = [seat("sonnet", "claude-sonnet-5-5"), seat("fable", "claude-fable-5-2"),
+                seat("opus", "claude-opus-5-5", used=88)]
+        model, selection = chosen("AGENTIC", busy)
+        self.assertEqual((model, selection["rank"]), ("claude-sonnet-5-5", 1))
         self.assertIn("INCLUDED_USAGE_CEILING", {r for item in selection["skipped"] for r in item["reasons"]})
         self.assertEqual(policy["fallback_task_types"], {"KOREAN_PROSE": "KOREAN_DOC"})
 
@@ -3770,11 +3791,14 @@ class OrchestrationTests(unittest.TestCase):
                     self.assertLessEqual(set(entry.get("efforts", [])), set(model["api_efforts"]))
                     if model["vendor"] == "openai":
                         self.assertIn(model["id"], {"gpt-6.3-astra", "gpt-6.2-sol"})
+        # D-150 (Simon's rank.5): research and agent work on Claude; new code and fixes start on Astra.
         self.assertEqual([e["model"] for e in policy["profiles"]["RESEARCH"]],
-                         ["gpt-6.3-astra", "claude-opus-5-5", "gemini-4-neon"])
-        self.assertEqual([e["model"] for e in policy["profiles"]["AGENTIC"]], ["gpt-6.2-sol", "claude-opus-5-5"])
-        for profile in ("CODE_NEW", "CODE_FIX", "CODE_SIMPLE"):
-            self.assertIn("gpt-6.2-sol", {e["model"] for e in policy["profiles"][profile] if e["rank"] == 0})
+                         ["claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5"])
+        self.assertEqual([e["model"] for e in policy["profiles"]["AGENTIC"]],
+                         ["claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"])
+        for profile in ("CODE_NEW", "CODE_FIX"):
+            self.assertIn("gpt-6.3-astra", {e["model"] for e in policy["profiles"][profile] if e["rank"] == 0})
+        self.assertIn("gpt-6.2-sol", {e["model"] for e in policy["profiles"]["CODE_SIMPLE"] if e["rank"] == 0})
 
     def test_legacy_generation_loses_only_to_an_equally_ranked_current_model(self):
         # Candidate-ID order let a legacy model beat an equally ranked current one.
@@ -3869,11 +3893,12 @@ class OrchestrationTests(unittest.TestCase):
                 for withdrawn in ("gpt-6-sol", "gpt-6-luna", "gpt-5.6"):
                     self.assertNotIn(withdrawn, row)
                 self.assertNotIn("gpt-6.1", row)
-                if row.startswith("| `KOREAN_PROSE`"):
-                    # D-143: Simon ranked Astra @high for Korean prose; shorter text runs lower.
-                    self.assertIn("`gpt-6.3-astra` @high", row)
-                elif re.search(r"\bgpt-", row):  # A model id; "chatgpt-asset-chats" (D-149) is a skill.
-                    self.assertRegex(row, r"gpt-6\.(?:3-astra` @xhigh|2-sol`)")
+                # Astra runs at its D-101 xhigh pin unless Simon ranked another effort for that one type (D-150).
+                task = re.match(r"\| `(\w+)`", row).group(1)
+                for effort in re.findall(r"`gpt-6\.3-astra` @(\w+)", row):
+                    self.assertIn(effort, self.m.OWNER_EFFORT_EXCEPTIONS.get((task, "gpt-6.3-astra"), {"xhigh"}) | {"xhigh"})
+                if re.search(r"\bgpt-", row):  # A model id; "chatgpt-asset-chats" (D-149) is a skill.
+                    self.assertRegex(row, r"gpt-6\.(?:3-astra` @|2-sol`)")
         self.assertNotIn("shadow-only", text)
         self.assertNotIn("Advisory starting points", text)
 

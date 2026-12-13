@@ -581,12 +581,13 @@ class ModelRegistryTests(unittest.TestCase):
                 self.assertNotIn("`" + lane + "`", blocked)
         self.assertIn("run_0a369252175f", " ".join(section.split()))
 
-    def test_task_fit_policy_d143_owner_ranking(self):
-        # D-143 (2026-12-13, Simon's ranking editor): Simon chose every rank and effort. The table orders
-        # candidates only; measured included usage and measured capability decide at plan time, so the
-        # notes state the orchestration structure and make no availability claims.
+    def test_task_fit_policy_owner_ranking(self):
+        # D-143 (2026-12-13, Simon's ranking editor) and D-150 (rank.5, Simon's picks from the D-147 report):
+        # Simon chose every rank and effort. The table orders candidates only; measured included usage and
+        # measured capability decide at plan time, so the notes state the orchestration structure and make no
+        # availability claims.
         policy = json.loads((REFERENCES / "task-fit-policy.json").read_text(encoding="utf-8"))
-        self.assertEqual(policy["version"], "2026-12-13-rank.4")
+        self.assertEqual(policy["version"], "2026-12-13-rank.5")
         start, end = (datetime.fromisoformat(policy[k]) for k in ("checked_at", "valid_until"))
         self.assertEqual(end - start, timedelta(days=7))
         self.assertFalse([row for rows in profiles_of(policy) for row in rows if "argon" in str(row)])
@@ -595,21 +596,34 @@ class ModelRegistryTests(unittest.TestCase):
         def rank(task, number):
             return [(row.get("model") or row["tool"]) + "@" + "/".join(row.get("efforts", ["any"]))
                     for row in profiles[task] if row["rank"] == number]
-        self.assertEqual(rank("CODE_COMPLEX", 0), ["claude-opus-5-5@xhigh"])
-        self.assertEqual(rank("CODE_COMPLEX", 1), ["gpt-6.2-sol@xhigh", "gemini-4-neon@xhigh"])
-        for task in ("PLAN_ARCHITECTURE", "REASONING_ABSTRACT"):
-            self.assertEqual(rank(task, 0), ["gpt-6.3-astra@xhigh", "claude-fable-5-2@xhigh", "gemini-4-carbon@high"])
-        self.assertEqual(rank("CODE_REVIEW_FINAL", 0), ["gpt-6.3-astra@xhigh", "claude-opus-5-5@xhigh",
-                                                        "claude-fable-5-2@xhigh", "gemini-4-carbon@high"])
-        for task in ("CODE_NEW", "CODE_FIX", "CODE_CLEANUP", "CODE_REVIEW"):
-            self.assertEqual(rank(task, 0), ["gpt-6.2-sol@xhigh", "claude-opus-5-5@xhigh", "gemini-4-neon@xhigh"])
-        self.assertEqual(rank("CODE_SIMPLE", 0), ["gpt-6.2-sol@xhigh", "claude-sonnet-5-5@xhigh"])
-        self.assertEqual(rank("BULK_LIGHT", 0), ["claude-sonnet-5-5@xhigh"])
-        self.assertEqual((rank("AGENTIC", 0), rank("AGENTIC", 1)), (["gpt-6.2-sol@any"], ["claude-opus-5-5@any"]))
-        self.assertEqual((rank("WRITING", 0), rank("WRITING", 1)), (["gemini-4-neon@xhigh"], ["gpt-6.3-astra@xhigh"]))
-        self.assertEqual(rank("KOREAN_PROSE", 0), ["gemini-4-neon-xhigh@any"])
-        self.assertEqual((rank("KOREAN_PROSE", 1), rank("KOREAN_PROSE", 2)),
-                         (["gpt-6.3-astra@high"], ["claude-sonnet-5-5@xhigh"]))
+
+        def order(task):
+            return [rank(task, n) for n in range(1 + max(row["rank"] for row in profiles[task]))]
+        astra, sol = "gpt-6.3-astra", "gpt-6.2-sol"
+        opus, fable, sonnet, haiku = "claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"
+        neon, carbon, hydrogen = "gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen"
+        expected = {
+            "PLAN_ARCHITECTURE": [[astra + "@xhigh", carbon + "@high"], [fable + "@high"], [opus + "@xhigh", neon + "@high"]],
+            "REASONING_ABSTRACT": [[astra + "@xhigh", carbon + "@high"], [fable + "@high"], [neon + "@high", opus + "@xhigh"]],
+            "CODE_COMPLEX": [[opus + "@xhigh"], [astra + "@xhigh"], [fable + "@high", neon + "@high"]],
+            "CODE_NEW": [[astra + "@xhigh"], [sonnet + "@xhigh"], [sol + "@medium"]],
+            "CODE_FIX": [[astra + "@xhigh", opus + "@high"], [sol + "@low"], [neon + "@high"]],
+            "CODE_CLEANUP": [[astra + "@high", sonnet + "@high"], [sol + "@high"], [hydrogen + "@medium"]],
+            "CODE_SIMPLE": [[sonnet + "@medium", sol + "@low"], [hydrogen + "@medium"], [haiku + "@medium"]],
+            "CODE_REVIEW": [[sol + "@high", neon + "@high"], [opus + "@high"], [hydrogen + "@medium"]],
+            "CODE_REVIEW_FINAL": [[astra + "@xhigh", carbon + "@high"], [opus + "@xhigh"], [fable + "@high"]],
+            "RESEARCH": [[opus + "@high"], [fable + "@high"], [sonnet + "@medium"]],
+            "AGENTIC": [[opus + "@xhigh"], [sonnet + "@xhigh"], [fable + "@high"]],
+            "WRITING": [[neon + "@medium"], [astra + "@medium"]],
+            "KOREAN_DOC": [[sol + "@xhigh", opus + "@high"]],
+            "KOREAN_PROSE": [["gemini-4-neon-medium@any"], ["gemini-4-carbon-medium@any"], [opus + "@medium"]],
+            "BULK_LIGHT": [[hydrogen + "@medium", haiku + "@low"], [sol + "@low"], [sonnet + "@medium"]],
+            "DESIGN_UI": [[opus + "@high"], [astra + "@high"], [fable + "@high", neon + "@high"]],
+            "VISION": [[opus + "@medium"], [fable + "@high"], [haiku + "@medium"]],
+        }
+        for task, value in expected.items():
+            with self.subTest(task=task):
+                self.assertEqual(order(task), value)
         self.assertEqual([row["tool"] for row in profiles["COMPUTER_USE"]],
                          ["dots", "playwright", "codex-computer-use", "computer-use"])
         # D-149: the ChatGPT web lane first; Codex image_gen only when the request names it.
@@ -619,17 +633,17 @@ class ModelRegistryTests(unittest.TestCase):
         vendor = lambda name: name.split("-", 1)[0]
         single = {task for task, rows in profiles.items() if all("model" in r for r in rows)
                   and len({vendor(r["model"]) for r in rows if r["rank"] == 0}) == 1}
-        self.assertEqual(single, {"CODE_COMPLEX", "AGENTIC", "WRITING", "BULK_LIGHT"})
-        # A Gemini row needs an agy lane that takes the task at the ranked effort.
+        self.assertEqual(single, {"CODE_COMPLEX", "CODE_NEW", "RESEARCH", "AGENTIC", "WRITING", "DESIGN_UI", "VISION"})
+        # Every Gemini row has an agy lane that takes the task at the ranked effort, and every lane serves a row:
+        # the lanes follow the table (D-150), so a lane nobody ranks is dead weight in every snapshot.
         import agy_lanes
-        for task, rows in profiles.items():
-            for row in rows:
-                if row.get("model", "").startswith("gemini-"):
-                    with self.subTest(task=task, model=row["model"]):
-                        slug = row["model"] + "-" + row["efforts"][0]
-                        self.assertIn(task, agy_lanes.ADVISORY_MODELS.get(slug, ()))
+        seats = {(row["model"] + "-" + row["efforts"][0], task) for task, rows in profiles.items() for row in rows
+                 if row.get("model", "").startswith("gemini-")}
+        lanes = {(slug, task) for slug, tasks in agy_lanes.ADVISORY_MODELS.items() for task in tasks}
+        self.assertEqual(seats - {(slug, "KOREAN_PROSE") for slug in agy_lanes.PROSE_MODELS}, lanes)
+        self.assertEqual(tuple(row["tool"] for row in profiles["KOREAN_PROSE"] if "tool" in row), agy_lanes.PROSE_MODELS)
         notes = " ".join(policy["notes"])
-        for needle in ("D-143", "오케스트레이션 구조", "실제 포함 사용량", "selection.skipped"):
+        for needle in ("D-143", "D-150", "오케스트레이션 구조", "실제 포함 사용량", "selection.skipped"):
             self.assertIn(needle, notes)
         for claim in ("못 쓴다", "쓸 수 없", "바로 사용", "후보가 없", "포함되지 않", "not included"):
             self.assertNotIn(claim, notes)
@@ -1079,8 +1093,9 @@ class ModelRegistryTests(unittest.TestCase):
         policy = json.loads((REFERENCES / "task-fit-policy.json").read_text(encoding="utf-8"))
         named = {profile for profile, entries in policy["profiles"].items()
                  if new in {entry.get("model") for entry in entries}}
-        # D-127 ranked it first for the class A bulk type only; D-143 (Simon's ranking) names it nowhere.
-        self.assertEqual(named, set())
+        # D-127 ranked it first for the class A bulk type only; D-143 (Simon's ranking) named it nowhere;
+        # D-150 (rank.5) ranks it as this session's subagent for simple code, bulk work and image reading.
+        self.assertEqual(named, {"CODE_SIMPLE", "BULK_LIGHT", "VISION"})
         # Eval probes offer it for class A problems only.
         probes = json.loads((SCRIPT.parent.parent / "eval" / "probes.json").read_text(encoding="utf-8"))["probes"]
         for probe in probes:
@@ -1171,14 +1186,17 @@ class ModelRegistryTests(unittest.TestCase):
         ranked = [(task, row["model"]) for task, rows in policy["profiles"].items() for row in rows if "model" in row]
         self.assertNotIn("gpt-6.2-astra", {model for _, model in ranked})
         astra_tasks = sorted(task for task, model in ranked if model == "gpt-6.3-astra")
-        # D-143 (Simon's ranking) moved AGENTIC and CODE_COMPLEX off Astra and added WRITING and KOREAN_PROSE.
-        self.assertEqual(astra_tasks, ["CODE_REVIEW_FINAL", "DESIGN_UI", "KOREAN_PROSE", "PLAN_ARCHITECTURE",
-                                       "REASONING_ABSTRACT", "RESEARCH", "VISION", "WRITING"])
-        # Astra stays at the D-101 xhigh pin everywhere but KOREAN_PROSE, where Simon ranked it at high.
+        # D-150 (Simon's rank.5) puts Astra on the coding rows and takes it off RESEARCH, VISION and KOREAN_PROSE.
+        self.assertEqual(astra_tasks, ["CODE_CLEANUP", "CODE_COMPLEX", "CODE_FIX", "CODE_NEW", "CODE_REVIEW_FINAL",
+                                       "DESIGN_UI", "PLAN_ARCHITECTURE", "REASONING_ABSTRACT", "WRITING"])
+        # Astra stays at the D-101 xhigh pin except where Simon ranked another effort for one task type.
         efforts = {task: row["efforts"] for task, rows in policy["profiles"].items() for row in rows
                    if row.get("model") == "gpt-6.3-astra"}
-        self.assertEqual({task for task, value in efforts.items() if value != ["xhigh"]}, {"KOREAN_PROSE"})
-        self.assertEqual(efforts["KOREAN_PROSE"], ["high"])
+        self.assertEqual({task: value for task, value in efforts.items() if value != ["xhigh"]},
+                         {"CODE_CLEANUP": ["high"], "WRITING": ["medium"], "DESIGN_UI": ["high"]})
+        import orchestrate
+        self.assertEqual({task for task, model in orchestrate.OWNER_EFFORT_EXCEPTIONS if model == "gpt-6.3-astra"},
+                         {"KOREAN_PROSE", "CODE_CLEANUP", "WRITING", "DESIGN_UI"})
         withdrawn = ast.literal_eval(module_literal("routing.py", "WITHDRAWN_LANES"))
         self.assertIn("gpt-6.2-astra", withdrawn)
         self.assertNotIn("gpt-6.3-astra", withdrawn)

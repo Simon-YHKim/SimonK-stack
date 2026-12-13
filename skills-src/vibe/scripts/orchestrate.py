@@ -145,15 +145,20 @@ PROSE_RULES = (
     "results as evidence.",
     "Keep every number, name and fact from the source; the review step checks them against the brief.",
 )
-# Hub D-143 (Simon 2026-12-13): KOREAN_PROSE is Neon xhigh through agy, then GPT-6.3 Astra high (Codex CLI),
-# then Sonnet 5.5 xhigh (a subagent of this Claude session). The ranked effort is the ceiling and shorter
-# text steps down (glossed in references/orchestration.md): up to 300 characters two steps, up to 1500 one.
+# Hub D-143 (Simon 2026-12-13) mixed agy prose tools and model rows in KOREAN_PROSE; D-150 ranks Neon medium and
+# Carbon medium through agy, then Opus 5.5 medium (a subagent of this Claude session). A model row's ranked effort
+# is the ceiling and shorter text steps down (references/orchestration/prose-and-image-lanes.md): up to 300
+# characters two steps, up to 1500 one.
 PROSE_EFFORT_LADDER = ("low", "medium", "high", "xhigh")
 PROSE_LENGTH_STEPS = ((300, 2), (1500, 1))
-# The routes Simon ranked: Astra through the Codex CLI runner, Sonnet as a subagent of this Claude session.
+# The routes a prose model row may take: Astra through the Codex CLI runner, a Claude model as a subagent.
 PROSE_LLM_ROUTES = frozenset({("codex", "cli"), ("claude", "host-subagent")})
-# D-143 ranks Astra at high for KOREAN_PROSE (shorter text lower); elsewhere the D-101 xhigh pin stands.
-OWNER_EFFORT_EXCEPTIONS = {("KOREAN_PROSE", "gpt-6.3-astra"): frozenset({"low", "medium", "high"})}
+# The D-101 xhigh pin on Astra 6.3 holds except where Simon ranked another effort for one task type:
+# D-143 KOREAN_PROSE (shorter text lower), D-150 CODE_CLEANUP high, WRITING medium and DESIGN_UI high.
+OWNER_EFFORT_EXCEPTIONS = {("KOREAN_PROSE", "gpt-6.3-astra"): frozenset({"low", "medium", "high"}),
+                           ("CODE_CLEANUP", "gpt-6.3-astra"): frozenset({"high"}),
+                           ("WRITING", "gpt-6.3-astra"): frozenset({"medium"}),
+                           ("DESIGN_UI", "gpt-6.3-astra"): frozenset({"high"})}
 TASK_PRINCIPLES = {"CODE_COMPLEX": SIMPLE_RULES + ESCALATE_RULES, "CODE_SIMPLE": SIMPLE_RULES,
                    "CODE_NEW": SIMPLE_RULES, "CODE_FIX": SIMPLE_RULES,
                    "CODE_CLEANUP": CLEANUP_RULES + ESCALATE_RULES, "CODE_REVIEW": REVIEW_PANEL_RULES,
@@ -264,13 +269,15 @@ SCALES = {"small": ("host", "host-subagent", "cli", "agy-brief", "orca"),
 BALANCE_TOLERANCE_PCT = 10
 # Hub D-129 (Simon 2026-11-16) put this host's own GUI tools behind Grok Bot. Hub D-143 (Simon 2026-12-13)
 # set the order: GPT dots for what it can finish on its own cloud computer, local Playwright headless,
-# GPT-6.1 Terra xhigh through Codex Computer Use, then this host's Computer Use on Opus 5.5 xhigh. Grok Bot
+# GPT-6.1 Terra through Codex Computer Use, then this host's Computer Use on Opus 5.5 (D-150: medium). Grok Bot
 # runs only when Simon names it (use_bot); Claude in Chrome stays only in the order used without a table.
 GUI_LOCAL_TOOLS = ("playwright", "claude-in-chrome", "computer-use")
 DOTS_TOOL = "dots"
 CODEX_COMPUTER_TOOL = "codex-computer-use"
-CODEX_COMPUTER_MODEL, CODEX_COMPUTER_EFFORT = "gpt-6.1-terra", "xhigh"
-HOST_COMPUTER_MODEL, HOST_COMPUTER_EFFORT = "claude-opus-5-5", "xhigh"
+# D-150: Simon ranks both screen models at medium. This session cannot lower its own effort, so the host
+# step accepts Opus at medium or above and records the effort it actually ran at.
+CODEX_COMPUTER_MODEL, CODEX_COMPUTER_EFFORT = "gpt-6.1-terra", "medium"
+HOST_COMPUTER_MODEL, HOST_COMPUTER_EFFORT = "claude-opus-5-5", "medium"
 # The read-only facts collect_gui_tools.py checks before it reports Codex Computer Use as reachable.
 CODEX_COMPUTER_FACTS = ("feature", "plugin", "node_repl", "pipe", "node_runtime")
 # dots works on its own computer: the public web and the apps connected to Simon's ChatGPT.
@@ -474,6 +481,43 @@ def _ranked_names(candidate, tool):
     if tool:
         return {candidate.get("transport"), candidate.get("tool_ref")}
     return {candidate.get("model"), candidate.get("resolved_model")} - {None}
+
+
+EFFORT_SCALE = ("none", "low", "medium", "high", "xhigh", "max")
+
+
+def at_least_effort(effort, floor):
+    """True when effort is floor or a higher step on the reasoning-effort scale."""
+    return effort in EFFORT_SCALE and EFFORT_SCALE.index(effort) >= EFFORT_SCALE.index(floor)
+
+
+def ranked_subagent_variants(candidates, step, fit_policy, now):
+    """D-150: a Claude subagent runs at the effort its ranked seat asks for.
+
+    claude_host offers each subagent model once, at SUBAGENT_EFFORT. For every other effort the task's table
+    ranks for that model (and the Agent tool and model accept), add a copy at that effort with its own ID, so
+    the table's order decides between them like any other route. Without a table nothing is added.
+    """
+    entries = task_ranking(fit_policy, step.get("task_type"), now)[0] if isinstance(fit_policy, dict) else None
+    out = list(candidates)
+    for c in candidates:
+        if not isinstance(c, dict) or c.get("transport") != "host-subagent" or not isinstance(c.get("id"), str):
+            continue
+        import claude_host  # Lazy: only a Claude host runtime offers subagents.
+        names = _ranked_names(c, False)
+        wanted = []
+        for entry in entries or ():
+            if entry.get("model") in names:
+                wanted.extend(e for e in entry.get("efforts", ()) if e not in wanted)
+        for effort in wanted:
+            if (effort == c.get("requested_effort") or effort not in c.get("transport_efforts", [])
+                    or effort not in c.get("provider_efforts", []) or effort not in claude_host.EFFORT_TIER):
+                continue
+            tier = min(claude_host.EFFORT_TIER[effort], claude_host.MODEL_TIER_CAP.get(c.get("model"), 3))
+            out.append(dict(c, id="%s@%s" % (c["id"], effort), requested_effort=effort, quality_tier=tier,
+                            effort_by_demand=dict.fromkeys(("routine", "reasoning", "critical"), effort),
+                            evidence="%s; D-150 ranked seat: Agent tool effort %s" % (c.get("evidence", ""), effort)))
+    return out
 
 
 def entry_rank(entries, candidate, effort=None, tool=False, any_effort=False):
@@ -807,9 +851,9 @@ def host_usage(runtime, surface, step, now, policy=None, producer_vendor=None, t
                 or c.get("host_ref") not in (None, host_ref)):
             continue
         if transport == "computer-use" and (
-                c.get("model") != HOST_COMPUTER_MODEL or c.get("effective_effort") != HOST_COMPUTER_EFFORT
+                c.get("model") != HOST_COMPUTER_MODEL or not at_least_effort(c.get("effective_effort"), HOST_COMPUTER_EFFORT)
                 or c.get("host_ref") != host_ref):
-            reasons.add("GUI_HOST_MODEL_NOT_RANKED")  # D-143: rank 3 is Opus 5.5 at xhigh on this host.
+            reasons.add("GUI_HOST_MODEL_NOT_RANKED")  # D-150: rank 3 is Opus 5.5 at medium or above on this host.
             continue
         found, _, amount = assess_candidate(c, view, policy or DEFAULT_GUI_POLICY, now, producer_vendor)
         found = set(found) - HOST_GATE_IGNORED
@@ -2542,11 +2586,14 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                     # The runner applies `run_state.py gstack-env` output to this process.
                     s["handoff"]["gstack_isolation"] = True
         elif s["kind"] not in ("image", "prose") and not errors:
+            # D-150: subagent copies at the efforts this task's table ranks; other kinds see the runtime as is.
+            offered = (ranked_subagent_variants(candidates, s, fit_policy, now) if s["kind"] == "llm"
+                       else candidates)
             # D-102: for a process with a declared fallback, remember why its pinned Orca
             # candidates were rejected. The fallback opens only on those rejections.
             pin = gate_pin(s) if any(c.get("transport") == "orca" for c in candidates) else None
             pin_eligible, pin_rejections = False, []
-            for c in candidates:
+            for c in offered:
                 reasons, effort, amount = assess_candidate(c, s, policy, now, vendor, debate)
                 if s["kind"] == "gui" and not bot_allowed(s, fit_policy, now):
                     reasons = sorted(set(reasons) | {"BOT_NOT_RANKED"})
@@ -2580,7 +2627,7 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                                     "requires_nonconfidential_card": True, "card": dots_card(s, actions),
                                     "rules": list(DOTS_RULES)}
                 elif local is not None and local["transport"] == CODEX_COMPUTER_TOOL:
-                    # D-143 rank 2: one attended codex exec on Terra xhigh with Codex Computer Use.
+                    # D-143 rank 2: one attended codex exec on Terra (D-150: medium) with Codex Computer Use.
                     s["route"] = codex_computer_route(local)
                     s["handoff"] = {"kind": CODEX_COMPUTER_TOOL, "tool": CODEX_COMPUTER_TOOL, "target": s["target"],
                                     "model": CODEX_COMPUTER_MODEL, "effort": CODEX_COMPUTER_EFFORT,
@@ -2601,9 +2648,9 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                 if s["kind"] != "gui":
                     entries, why = task_ranking(fit_policy, s.get("task_type"), now)
                     s["selection"] = selection_record(fit_policy, "situational", why or "RANKED_ROUTES_BLOCKED",
-                                                      skipped=skipped_ranks(entries or [], candidates, rejected))
+                                                      skipped=skipped_ranks(entries or [], offered, rejected))
             elif choices:
-                c, effort, amount, s["selection"] = pick_route(s, choices, candidates, rejected, fit_policy, now)
+                c, effort, amount, s["selection"] = pick_route(s, choices, offered, rejected, fit_policy, now)
                 reserved += amount
                 s["route"] = llm_route(c, effort, amount)
                 members = panel_members(s, choices, c, fit_policy, now) if s["kind"] == "llm" else []

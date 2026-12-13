@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Observe this host's screen tools for the /vibe planner (hub D-129, D-143).
+"""Observe this host's screen tools for the /vibe planner (hub D-129, D-143, D-150).
 
 D-143 (Simon 2026-12-13) orders screen work: GPT dots (a card Simon pastes into ChatGPT), local
-Playwright headless, GPT-6.1 Terra xhigh through Codex Computer Use, then this session's Computer
-Use on Opus 5.5 xhigh. Grok Bot runs only when Simon names it. This script prints `gui_tools`
+Playwright headless, GPT-6.1 Terra through Codex Computer Use, then this session's Computer Use on
+Opus 5.5. D-150 ranks both at medium (Opus at medium or above). Grok Bot runs only when Simon names it. This script prints `gui_tools`
 entries for the runtime snapshot; the dots entry is always listed, and it needs --interactive.
 
 It reads only three things: the `mcpServers.playwright` entry of ~/.claude.json, the Playwright
@@ -51,8 +51,8 @@ GUARD_SCRIPT = ("// " + GUARD_MARKER + ": headless Chromium once locked and trap
                 "  try { Document.prototype.exitPointerLock = () => {}; } catch (error) {}\n"
                 "})();\n")
 INSTALL_ARGV = ["npx", "-y", "playwright", "install", "chromium"]
-# D-143 rank 2: GPT-6.1 Terra at xhigh through Codex Computer Use.
-TERRA, TERRA_EFFORT = "gpt-6.1-terra", "xhigh"
+# D-143 rank 2: GPT-6.1 Terra through Codex Computer Use; D-150 ranks it at medium.
+TERRA, TERRA_EFFORT = "gpt-6.1-terra", "medium"
 COMPUTER_PLUGIN = "computer-use@openai-bundled"
 CODEX_COMPUTER_FACTS = ("feature", "plugin", "node_repl", "pipe", "node_runtime")
 
