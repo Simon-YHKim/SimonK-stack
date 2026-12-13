@@ -3,7 +3,7 @@ name: vibe-update
 description: >
   Use when "vibe 업데이트", "스택 업데이트 확인", "모델 카탈로그 확인" or
   "vibe-update" asks what changed for SimonK-stack, gstack, Orca, vendor CLIs,
-  model catalogs, skill copies or plugins on this PC; apply runs only official installers.
+  model catalogs, skill copies or plugins on this PC; apply runs only official installers and link repair.
   Produces a Korean one-line-per-area summary and vibe-update.json.
 version: 0.1.0
 allowed-tools:
@@ -39,7 +39,7 @@ python -B "<skill>/scripts/vibe_update.py" apply
 | Vendor CLIs | `claude`, `codex`, `agy`, `grok` versions; npm latest for Codex; the /vibe agy usage-contract list | a version moved since the last run, Codex is behind npm, or agy is outside the usage contract |
 | Skill copies | physical folders in `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills` against skills-src at the installed commit (git blob ids) | a copy's bytes differ; links and `.simonk-no-install` folders are skipped |
 | Third-party pins | upstream pin files in skills-src folders (repo URL plus tag or commit) | the upstream has a newer stable release than the pin |
-| External plugins | insane-search (`insane-search@gptaku-plugins`, not vendored): latest GitHub release, the version in `~/.claude/plugins/installed_plugins.json`, its `[plugins."insane-search@gptaku-plugins"]` table in `~/.codex/config.toml`, the `~/.agents/skills/insane-search` link | the installed version is older, Codex no longer enables it, or the link points at a missing or older cache |
+| External plugins | insane-search (`insane-search@gptaku-plugins`, not vendored): latest GitHub release, the version in `~/.claude/plugins/installed_plugins.json`, its `[plugins."insane-search@gptaku-plugins"]` table in `~/.codex/config.toml`, the stable junction `~/.simonk/outside/insane-search` and the vendor links on it | the installed version is older, Codex no longer enables it, the stable junction is not on the newest cache version, or a vendor link is missing, broken or a real folder |
 
 For an older insane-search the report names the update path for Simon to run: `claude plugin marketplace update gptaku-plugins`, then `claude plugin update insane-search@gptaku-plugins`, then a new session. Only the one Codex table value is read from `config.toml`.
 
@@ -51,10 +51,11 @@ Claude Code has no model-list command, so the Claude catalog is out of scope; Cl
 
 1. `update-local.ps1 -Apply -Selftest` from the same reviewed main bytes, when its preview has work or a `~/.claude/skills` copy drifted, and every check run on that main commit is green. Drifted names are added to `-PhysicalSkills` together with update-local's defaults, so the official installer replaces them and archives the old copies.
 2. `orca_skills.py --orca <exe> --sync`, when Orca's dry-run plans an update. It updates only unmodified Orca skills.
+3. insane-search links, without asking: point the stable junction `~/.simonk/outside/insane-search` at the highest cache version folder (compared as versions) that holds `skills/insane-search/SKILL.md`, then recreate each missing or broken vendor link on the stable junction where its parent `skills` folder exists: `~/.agents/skills` (symbolic link, junction when symlinks are not allowed), `~/.grok/skills`, `~/.gemini/skills`, `~/.gemini/antigravity/skills`. `~/.codex/skills` gets no link because Codex loads the enabled plugin. Only the link itself is removed, never recursively; a real folder at any of these paths is refused and left as it is.
 
 After an action it re-checks the affected areas and records the result. A refused action is recorded with its reason.
 
-It never re-pins gstack or a third-party skill (that needs a PR and review), hand-copies a skill, installs or upgrades a vendor CLI or a plugin, acknowledges the Orca skill snapshot, deletes or repoints a link, or edits routing, the registry or the ranking. Drift in `~/.agents/skills` and `~/.codex/skills` is reported only.
+It never re-pins gstack or a third-party skill (that needs a PR and review), hand-copies a skill, installs or upgrades a vendor CLI or a plugin, acknowledges the Orca skill snapshot, deletes a real folder, or edits routing, the registry or the ranking. Drift in `~/.agents/skills` and `~/.codex/skills` is reported only.
 
 ## 4. Safety rules
 

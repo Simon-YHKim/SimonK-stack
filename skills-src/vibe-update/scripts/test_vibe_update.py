@@ -440,11 +440,14 @@ CODEX_ON = '[mcp_servers.x]\napi_key = "sk-secret-value"\n\n[plugins."%s"]\nenab
 
 
 class PluginTests(unittest.TestCase):
-    def run_plugins(self, installed="0.19.1", release="v0.19.1", codex=CODEX_ON, link=None):
+    def run_plugins(self, installed="0.19.1", release="v0.19.1", codex=CODEX_ON):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             plugins = home / ".claude" / "plugins"
-            plugins.mkdir(parents=True)
+            skill = home.joinpath(*SPEC["cache"], installed or "0.19.1", "skills", "insane-search")
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("x", encoding="utf-8")
+            fixture_link(home / SPEC["stable"], skill)  # The stable junction is already current.
             doc = {"version": 2, "plugins": {KEY: [{"scope": "user", "version": installed}] if installed else []}}
             (plugins / "installed_plugins.json").write_text(json.dumps(doc), encoding="utf-8")
             if codex is not None:
@@ -452,14 +455,7 @@ class PluginTests(unittest.TestCase):
                 (home / ".codex" / "config.toml").write_text(codex, encoding="utf-8")
             handlers = [(has("releases/latest"), ok({"tag_name": release})),
                         (has("ls-remote"), ok("1" * 40 + "\trefs/tags/%s\n" % release))]
-            originals = (vu.is_link_like, vu.link_target)
-            if link is not None:
-                vu.is_link_like = lambda p: Path(p).name == "insane-search"
-                vu.link_target = lambda p: link
-            try:
-                return vu.check_plugins(context(FakeRunner(handlers), tmp))
-            finally:
-                vu.is_link_like, vu.link_target = originals
+            return vu.check_plugins(context(FakeRunner(handlers), tmp))
 
     def test_current_version_is_same(self):
         area = self.run_plugins()
@@ -493,16 +489,123 @@ class PluginTests(unittest.TestCase):
         self.assertIs(vu.codex_plugin_enabled(broken, KEY), True)
         self.assertIsNone(vu.codex_plugin_enabled("broken = = x\n", KEY))
 
-    def test_dangling_agents_link_is_reported_not_touched(self):
-        area = self.run_plugins(link="C:/x/cache/gptaku-plugins/insane-search/0.16.0/skills/insane-search")
-        text = " ".join(area["changes"])
-        self.assertIn("지워진 대상(캐시 0.16.0)", text)
-        self.assertIn("보고만", text)
-
     def test_apply_never_plans_a_plugin_update(self):
         area = self.run_plugins(installed="0.18.0")
         ctx = context(FakeRunner(), ".")
-        self.assertEqual(vu.plan_actions(ctx, {"plugins": area}), [])
+        ids = [a["id"] for a in vu.plan_actions(ctx, {"plugins": area})]
+        self.assertFalse(any("update" in i for i in ids))
+
+
+SPEC = vu.WATCHED_PLUGINS[0]
+
+
+def fixture_link(path, target):
+    """Make a directory link without the code under test: a junction on Windows, a symlink elsewhere."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        import _winapi
+        _winapi.CreateJunction(str(target), str(path))
+    else:
+        os.symlink(str(target), str(path), target_is_directory=True)
+
+
+class LinkTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self._tmp.name)
+        self.cache = self.home.joinpath(*SPEC["cache"])
+        for version in ("0.9.0", "0.16.0", "0.19.1"):
+            self.skill(version)
+        (self.cache / "0.20.0").mkdir()  # Newer name, but no SKILL.md: must not win.
+        self.skill("latest")  # Not a version folder.
+        self.stable = self.home / SPEC["stable"]
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def skill(self, version):
+        folder = self.cache / version / "skills" / "insane-search"
+        folder.mkdir(parents=True)
+        (folder / "SKILL.md").write_text("v" + version, encoding="utf-8")
+        return folder
+
+    def vendor(self, parent):
+        return self.home / parent / "insane-search"
+
+    def test_newest_is_highest_version_with_skill_md(self):
+        version, folder = vu.newest_cache(self.home, SPEC)
+        self.assertEqual(version, "0.19.1")
+        self.assertEqual(folder, self.cache / "0.19.1" / "skills" / "insane-search")
+
+    def test_check_plans_but_changes_nothing(self):
+        fixture_link(self.stable, self.cache / "0.16.0" / "skills" / "insane-search")
+        gone = self.home / "deleted-cache"
+        gone.mkdir()
+        fixture_link(self.vendor(".agents/skills"), gone)
+        gone.rmdir()  # The link now dangles, like the old 0.16.0 cache link.
+        (self.home / ".grok" / "skills").mkdir(parents=True)
+        plan = vu.inspect_links(self.home, SPEC)
+        self.assertEqual([op["label"] for op in plan["ops"]],
+                         ["~/.simonk/outside/insane-search", "~/.agents/skills/insane-search",
+                          "~/.grok/skills/insane-search"])
+        self.assertIn("다른 버전(0.16.0)", " ".join(t for _, t in plan["findings"]))
+        self.assertTrue(vu.same_path(vu.link_target(self.stable), self.cache / "0.16.0" / "skills" / "insane-search"))
+        self.assertFalse(os.path.lexists(self.vendor(".grok/skills")))
+
+    def test_apply_repoints_stable_and_recreates_vendor_links(self):
+        old = self.cache / "0.16.0" / "skills" / "insane-search"
+        fixture_link(self.stable, old)
+        gone = self.home / "deleted-cache"
+        gone.mkdir()
+        fixture_link(self.vendor(".agents/skills"), gone)
+        gone.rmdir()
+        (self.home / ".grok" / "skills").mkdir(parents=True)
+        (self.home / ".codex" / "skills").mkdir(parents=True)
+        plan = vu.inspect_links(self.home, SPEC)
+        result = vu.execute_links(context(FakeRunner(), str(self.home)), {"ops": plan["ops"]})
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(len(result["changed"]), 3)
+        self.assertEqual((self.stable / "SKILL.md").read_text(encoding="utf-8"), "v0.19.1")
+        self.assertEqual((old / "SKILL.md").read_text(encoding="utf-8"), "v0.16.0")  # Target kept.
+        for parent in (".agents/skills", ".grok/skills"):
+            self.assertEqual(vu.link_state(self.vendor(parent), self.stable), "ok")
+            self.assertEqual((self.vendor(parent) / "SKILL.md").read_text(encoding="utf-8"), "v0.19.1")
+        self.assertFalse(os.path.lexists(self.vendor(".gemini/skills")))  # No parent: not created.
+        self.assertFalse(os.path.lexists(self.vendor(".codex/skills")))  # Codex uses the plugin.
+        self.assertEqual(vu.inspect_links(self.home, SPEC)["ops"], [])
+
+    def test_real_folders_are_refused_and_kept(self):
+        self.stable.mkdir(parents=True)
+        (self.stable / "keep.txt").write_text("x", encoding="utf-8")
+        plan = vu.inspect_links(self.home, SPEC)
+        self.assertIn("실제 폴더", plan["refused"])
+        grok = self.vendor(".grok/skills")
+        grok.mkdir(parents=True)
+        (grok / "keep.txt").write_text("y", encoding="utf-8")
+        result = vu.execute_links(context(FakeRunner(), str(self.home)), {"ops": [
+            {"path": str(grok), "target": str(self.stable), "kind": "junction", "label": "grok",
+             "target_label": "stable", "needs_parent": True}]})
+        self.assertEqual(result["changed"], [])
+        self.assertTrue((self.stable / "keep.txt").is_file())
+        self.assertTrue((grok / "keep.txt").is_file())
+
+    def test_remove_link_never_deletes_a_real_folder(self):
+        empty = self.home / "empty-real-folder"
+        empty.mkdir()
+        with self.assertRaises(OSError):
+            vu.remove_link(empty)
+        self.assertTrue(empty.is_dir())
+
+    def test_refused_action_is_skipped_by_apply(self):
+        self.stable.mkdir(parents=True)
+        (self.home / ".grok" / "skills").mkdir(parents=True)
+        area = vu.new_area("plugins")
+        area["details"] = {"insane-search": {"links": vu.inspect_links(self.home, SPEC)}}
+        ctx = context(FakeRunner(), str(self.home))
+        actions = vu.apply_actions(ctx, {"plugins": area})
+        self.assertEqual(actions[0]["id"], "plugin-links:insane-search")
+        self.assertIn("실제 폴더", actions[0]["result"]["skipped"])
+        self.assertFalse(os.path.lexists(self.vendor(".grok/skills")))
 
 
 class ApplyTests(unittest.TestCase):

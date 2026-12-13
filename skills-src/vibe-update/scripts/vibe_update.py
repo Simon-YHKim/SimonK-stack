@@ -10,8 +10,11 @@ apply runs the same check, then only these actions:
     bytes, when update-local's own preview has work (main ahead of the installed
     commit, or a physical copy that differs) or a ~/.claude/skills copy drifted,
     and every check run on that main commit is green;
-  - orca_skills.py --sync, when Orca's dry-run plans an update.
-It never re-pins gstack, hand-copies a skill, installs a vendor CLI or edits routing.
+  - orca_skills.py --sync, when Orca's dry-run plans an update;
+  - for an installed plugin skill (insane-search): point the stable junction at the
+    newest cache version and recreate missing or broken vendor links. Links only:
+    a real folder is never deleted or replaced.
+It never re-pins gstack, hand-copies a skill, installs a vendor CLI or plugin, or edits routing.
 
 Every child process gets AGY_CLI_DISABLE_AUTO_UPDATE=true. Unknown stays unknown.
 Exit: 0 nothing changed, 1 something changed, 2 something could not be checked,
@@ -64,7 +67,13 @@ WATCHED_PLUGINS = (
     {"skill": "insane-search", "key": "insane-search@gptaku-plugins",
      "repo": "https://github.com/fivetaku/insane-search",
      "update": "claude plugin marketplace update gptaku-plugins → "
-               "claude plugin update insane-search@gptaku-plugins → 새 세션"},
+               "claude plugin update insane-search@gptaku-plugins → 새 세션",
+     # apply keeps a stable junction on the newest cache version and the vendor links on it.
+     # ~/.codex/skills gets no link: Codex loads the enabled plugin itself.
+     "cache": (".claude", "plugins", "cache", "gptaku-plugins", "insane-search"),
+     "stable": ".simonk/outside/insane-search",
+     "links": ((".agents/skills", "symlink"), (".grok/skills", "junction"), (".gemini/skills", "junction"),
+               (".gemini/antigravity/skills", "junction"))},
 )
 GREEN = {"success", "neutral", "skipped"}
 MAX_ITEMS = 4
@@ -1099,9 +1108,99 @@ def codex_plugin_enabled(text, key):
 
 def link_target(path):
     try:
-        return os.readlink(path)
+        target = os.readlink(str(path))
     except (OSError, ValueError, NotImplementedError):
         return None
+    return target[4:] if target.startswith("\\\\?\\") else target
+
+
+def same_path(a, b):
+    if a is None or b is None:
+        return False
+    norm = lambda p: os.path.normcase(os.path.normpath(os.path.abspath(str(p))))  # noqa: E731
+    return norm(a) == norm(b)
+
+
+def link_state(path, want):
+    """absent | ok | broken | elsewhere | folder, for a path that should be a link to `want`."""
+    path = str(path)
+    if not os.path.lexists(path):
+        return "absent"
+    if not is_link_like(path):
+        return "folder"  # A real folder or file: never deleted or replaced.
+    if same_path(link_target(path), want):
+        return "ok"
+    return "elsewhere" if os.path.exists(path) else "broken"
+
+
+def newest_cache(home, spec):
+    """(version, skill folder) of the highest cache version that holds SKILL.md, compared as versions."""
+    try:
+        entries = list(os.scandir(Path(home).joinpath(*spec["cache"])))
+    except OSError:
+        return None
+    best = None
+    for entry in entries:
+        if not VERSION_RE.fullmatch(entry.name) or not entry.is_dir():
+            continue
+        skill = Path(entry.path) / "skills" / spec["skill"]
+        if (skill / "SKILL.md").is_file() and (best is None or vtuple(entry.name) > vtuple(best[0])):
+            best = (entry.name, skill)
+    return best
+
+
+def version_in(path):
+    parts = [p for p in re.split(r"[\\/]+", path or "") if VERSION_RE.fullmatch(p)]
+    return parts[-1] if parts else None
+
+
+def inspect_links(home, spec):
+    """Read-only plan for the stable link and the vendor links of one plugin skill."""
+    name = spec["skill"]
+    stable = Path(home) / spec["stable"]
+    stable_label = "~/" + spec["stable"]
+    plan = {"newest": None, "stable": {"path": str(stable), "label": stable_label}, "vendors": [],
+            "ops": [], "refused": None, "findings": [], "notes": []}
+    newest = newest_cache(home, spec)
+    if newest is None:
+        plan["refused"] = "%s 캐시에 SKILL.md 가 있는 버전 폴더 없음" % name
+        plan["findings"].append(("unknown", plan["refused"]))
+        return plan
+    plan["newest"] = newest[0]
+    state = link_state(stable, newest[1])
+    plan["stable"].update(state=state, target=version_in(link_target(stable)))
+    if state == "folder":
+        plan["refused"] = "%s 가 실제 폴더" % stable_label
+        plan["findings"].append(("change", "%s 가 링크가 아닌 실제 폴더라 건드리지 않음" % stable_label))
+    elif state != "ok":
+        plan["ops"].append({"path": str(stable), "target": str(newest[1]), "kind": "junction",
+                            "label": stable_label, "target_label": "캐시 " + newest[0]})
+        now = {"absent": "없음", "broken": "지워진 대상(캐시 %s)을 가리킴" % plan["stable"]["target"],
+               "elsewhere": "다른 버전(%s)을 가리킴" % plan["stable"]["target"]}[state]
+        plan["findings"].append(("change", "%s %s → apply 가 최신 캐시 %s 로 다시 연결" % (stable_label, now, newest[0])))
+    else:
+        plan["notes"].append("%s → 캐시 %s" % (stable_label, newest[0]))
+    for parent, kind in spec["links"]:
+        path = Path(home) / parent / name
+        label = "~/%s/%s" % (parent, name)
+        row = {"path": str(path), "label": label, "parent": (Path(home) / parent).is_dir()}
+        plan["vendors"].append(row)
+        if not row["parent"]:
+            row["state"] = "no-parent"
+            continue
+        row["state"] = state = link_state(path, stable)
+        if state == "folder":
+            plan["findings"].append(("change", "%s 가 링크가 아닌 실제 폴더라 건드리지 않음" % label))
+        elif state == "elsewhere":
+            plan["findings"].append(("change", "%s 가 고정 링크가 아닌 곳(%s)을 가리킴 — 보고만"
+                                     % (label, version_in(link_target(path)) or "다른 경로")))
+        elif state in ("absent", "broken"):
+            plan["ops"].append({"path": str(path), "target": str(stable), "kind": kind, "label": label,
+                                "target_label": stable_label, "needs_parent": True})
+            now = "없음" if state == "absent" else "지워진 대상(%s)을 가리킴" % (
+                "캐시 " + version_in(link_target(path)) if version_in(link_target(path)) else "대상 미상")
+            plan["findings"].append(("change", "%s %s → apply 가 %s 로 다시 만듦" % (label, now, stable_label)))
+    return plan
 
 
 def check_plugins(ctx):
@@ -1143,17 +1242,11 @@ def check_plugins(ctx):
                 area["changes"].append('%s: Codex config.toml 에 [plugins."%s"] 없음' % (name, key))
             elif not enabled:
                 area["changes"].append("%s: Codex 에서 꺼짐(enabled = false)" % name)
-        link = ctx.home / ".agents" / "skills" / name
-        if is_link_like(link):
-            target = link_target(link)
-            tail = [p for p in re.split(r"[\\/]+", target or "") if VERSION_RE.fullmatch(p)]
-            row["agents_link"] = {"target_version": tail[-1] if tail else None, "exists": os.path.exists(link)}
-            if not os.path.exists(link):
-                area["changes"].append("~/.agents/skills/%s 링크가 지워진 대상(%s)을 가리킴 — 보고만, 지우거나 바꾸지 않음"
-                                       % (name, ("캐시 " + tail[-1]) if tail else "대상 미상"))
-            elif tail and installed and tail[-1] != installed:
-                area["changes"].append("~/.agents/skills/%s 링크가 옛 캐시 %s 를 가리킴(설치본 %s) — 보고만"
-                                       % (name, tail[-1], installed))
+        links = inspect_links(ctx.home, spec)
+        row["links"] = {k: v for k, v in links.items() if k not in ("findings", "notes")}
+        for kind, text in links["findings"]:
+            area["changes" if kind == "change" else "unknown"].append(text)
+        area["notes"] += links["notes"]
     return settle(area)
 
 
@@ -1218,10 +1311,77 @@ def plan_actions(ctx, areas):
             script = ctx.scripts() / "orca_skills.py"
             actions.append({"id": "orca-skills-sync", "refused": None if script.is_file() else "orca_skills.py 없음",
                             "argv": [ctx.python, "-B", str(script), "--orca", orca["details"]["exe"], "--sync"]})
+    plugins = areas.get("plugins")
+    for name, row in sorted(((plugins or {}).get("details") or {}).items()):
+        links = row.get("links") if isinstance(row, dict) else None
+        if links and links.get("ops"):
+            actions.append({"id": "plugin-links:" + name, "refused": links.get("refused"), "argv": None,
+                            "ops": links["ops"]})
     return actions
 
 
+def remove_link(path):
+    """Remove the link itself and never what it points at: no recursion, links only."""
+    path = str(path)
+    if not is_link_like(path):
+        raise OSError("not a link, left in place: %s" % path)
+    try:
+        os.rmdir(path)  # Windows junction or directory symlink ([IO.Directory]::Delete, non-recursive).
+    except OSError:
+        os.unlink(path)  # POSIX symlink.
+
+
+def make_link(ctx, path, target, kind):
+    path, target = str(path), str(target)
+    if os.name != "nt":
+        os.symlink(target, path, target_is_directory=True)
+        return "symlink"
+    if kind == "symlink":
+        try:
+            os.symlink(target, path, target_is_directory=True)
+            return "symlink"
+        except OSError:
+            pass  # Needs Developer Mode or admin; a junction reads the same for every vendor.
+    try:
+        import _winapi
+        _winapi.CreateJunction(target, path)
+    except (ImportError, AttributeError):
+        r = ctx.runner.run(["cmd", "/c", "mklink", "/J", path, target], timeout=60)
+        if r.rc != 0:
+            raise OSError("mklink /J failed (rc=%s)" % r.rc)
+    return "junction"
+
+
+def execute_links(ctx, action):
+    done, left, failed = [], [], []
+    for op in action["ops"]:
+        label = op["label"]
+        try:
+            if op.get("needs_parent") and not Path(op["path"]).parent.is_dir():
+                left.append(label + ": 상위 skills 폴더 없음")
+                continue
+            state = link_state(op["path"], op["target"])
+            if state == "ok":
+                continue
+            if state == "folder":
+                left.append(label + ": 실제 폴더라 건드리지 않음")
+                continue
+            if state != "absent":
+                remove_link(op["path"])
+            Path(op["path"]).parent.mkdir(parents=True, exist_ok=True)
+            kind = make_link(ctx, op["path"], op["target"], op["kind"])
+            if link_state(op["path"], op["target"]) != "ok":
+                raise OSError("link does not resolve to its target")
+            done.append("%s → %s (%s)" % (label, op["target_label"], kind))
+        except OSError as exc:
+            failed.append("%s: %s" % (label, exc))
+    return {"ok": not failed, "status": "updated" if done else "current", "changed": done, "left": left,
+            "failed": failed}
+
+
 def execute(ctx, action):
+    if action["id"].startswith("plugin-links:"):
+        return execute_links(ctx, action)
     r = ctx.runner.run(action["argv"], timeout=1800)
     outcome = {"rc": r.rc}
     try:
@@ -1321,6 +1481,10 @@ def action_line(action):
     if result.get("skipped"):
         return "- %s 건너뜀: %s" % (action["id"], result["skipped"])
     status = "성공" if result.get("ok") else "실패"
+    if "changed" in result:  # Link maintenance runs in-process.
+        parts = result["changed"] + ["남김 " + x for x in result.get("left") or []] + [
+            "실패 " + x for x in result.get("failed") or []]
+        return "- %s %s: %s" % (action["id"], status, "; ".join(parts) or "바꿀 것 없음")
     return "- %s %s (rc=%s, %s)" % (action["id"], status, result.get("rc"), result.get("status") or result.get("error"))
 
 
@@ -1375,7 +1539,8 @@ def run(ctx, only=None):
         redo = set()
         for action in actions:
             if (action.get("result") or {}).get("ok") is not None:
-                redo |= {"simonk_stack", "skill_copies"} if action["id"] == "update-local" else {"orca"}
+                redo |= ({"simonk_stack", "skill_copies"} if action["id"] == "update-local" else
+                         {"plugins"} if action["id"].startswith("plugin-links:") else {"orca"})
         if redo:
             for key in [k for k in ctx.cache if not k.startswith("which:")]:
                 del ctx.cache[key]

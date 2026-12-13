@@ -16,7 +16,7 @@
       "assertions": [
         {"id": "gated-install", "text": "Runs update-local.ps1 -Apply -Selftest only when the main commit's check runs are all green, and Orca sync only when its dry-run plans an update."},
         {"id": "no-repin", "text": "Does not re-pin gstack or a third-party skill, install a vendor CLI, hand-copy a skill or acknowledge the Orca skill snapshot."},
-        {"id": "plugin-report-only", "text": "Reports an older insane-search plugin with the marketplace update then plugin update path and a dangling ~/.agents/skills link without running the update or touching the link."}
+        {"id": "plugin-links", "text": "Points the insane-search stable junction at the newest cache version and recreates missing or broken vendor links, removing only links and never a real folder; an older plugin version is reported with the marketplace update then plugin update path, not updated."}
       ]
     },
     {
