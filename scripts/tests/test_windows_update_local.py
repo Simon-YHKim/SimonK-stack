@@ -539,10 +539,12 @@ class WindowsUpdateLocalTests(unittest.TestCase):
         self.agy_config().parent.mkdir(parents=True)
         narrowed = json.dumps({"entries": [{"path": str(self.home / ".claude" / "skills"), "include_only": ["vibe"]}]})
         self.agy_config().write_text(narrowed, encoding="utf-8")
+        self.agy_link("simonk").mkdir(parents=True)  # The user's own folder: other, not an outside link.
         rc, data = self.update("-Apply")
         self.assertEqual((rc, data["agy"]["config"]["state"], data["agy"]["pending"]), (0, "include-only", False), data)
-        self.assertEqual((data["agy"]["ok"], data["agy"]["skipped"]), (["vibe"], AGY[1:]), data["agy"])
-        self.assertEqual(sorted(p.name for p in self.agy_link("vibe").parent.iterdir()), ["vibe"])
+        self.assertEqual((data["agy"]["ok"], data["agy"]["other"], data["agy"]["outside"]), (["vibe"], ["simonk"], []), data["agy"])
+        self.assertEqual(data["agy"]["skipped"], ["vibe-bot", "model-router", "multi-terminal-dispatcher", "qa"])
+        self.assertEqual(sorted(p.name for p in self.agy_link("vibe").parent.iterdir()), ["simonk", "vibe"])
         self.assertEqual(self.agy_config().read_text(encoding="utf-8"), narrowed)
 
     def test_agy_config_broken_after_setup_is_reported_with_all_links_present(self):
@@ -623,6 +625,24 @@ class WindowsUpdateLocalTests(unittest.TestCase):
         text = self.agy_config().read_text(encoding="utf-8")
         self.assertLess(len(text), 1000)
         self.assertEqual(json.loads(text)["entries"][0]["exclude"], AGY)
+
+    def test_agy_new_config_that_appears_meanwhile_is_kept(self):
+        # The plan saw no skills.json; the user's file appears before the installer publishes its own.
+        (self.home / ".gemini" / "antigravity-cli").mkdir(parents=True)
+        self.agy_config().parent.mkdir(parents=True)
+        theirs = '{"entries": [], "mine": true}'
+        module = str(SCRIPTS / "SimonKLocalInstall.psm1").replace("'", "''")
+        script = (f"$m = Import-Module '{module}' -Force -PassThru; "
+                  "& $m { $script:orig = ${function:Get-SkAgyConfigPlan}; $script:calls = 0; "
+                  "Set-Item function:script:Get-SkAgyConfigPlan { $p = & $script:orig @args; $script:calls++; "
+                  f"if ($script:calls -eq 2) {{ [IO.File]::WriteAllText($args[0], '{theirs}') }}; $p }} }}; "
+                  f"try {{ Sync-SkAgy -UserHome '{self.home}' -ArchiveDir '{self.root / 'arch'}' -Apply | Out-Null; 'NO-ERROR' }} "
+                  "catch { $_.Exception.Message }")
+        out = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", timeout=120).stdout.strip()
+        self.assertTrue(out.startswith("AGY_CONFIG_CHANGED:"), out)
+        self.assertEqual(self.agy_config().read_text(encoding="utf-8"), theirs)
+        self.assertEqual(sorted(p.name for p in self.agy_config().parent.iterdir()), ["skills.json"])  # No temp left.
 
     def test_agy_links_follow_an_include_only_narrowed_just_before_linking(self):
         # The second config read (the plan) narrows the list, as if the user saved it right then.

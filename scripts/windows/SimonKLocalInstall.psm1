@@ -561,14 +561,16 @@ function Get-SkAgyState([string] $UserHome, [string[]] $Names = $script:AgyLinke
     foreach ($name in $Names) {
         $item = Get-Item -LiteralPath (Join-Path $dir $name) -Force -ErrorAction SilentlyContinue
         $expected = Join-Path $claude $name
+        $ours = $item -and $item.LinkType -eq 'SymbolicLink' -and
+            [string]::Equals([string] ($item.Target -join ''), $expected, [StringComparison]::OrdinalIgnoreCase)
         if (-not $item) { if ($wanted -contains $name) { $result.absent += $name } else { $result.skipped += $name } }
-        elseif ($wanted -notcontains $name) {
-            # An include_only entry leaves this name out, yet agy reads it here. Reported, never deleted:
-            # whoever made the link owns it.
+        elseif (-not $ours) { $result.other += $name }
+        elseif ($wanted -contains $name) { $result.ok += $name }
+        else {
+            # An include_only entry leaves this name out, yet agy reads it through this link. Reported, never
+            # deleted: whoever made the link owns it.
             $result.outside += $name
         }
-        elseif ($item.LinkType -eq 'SymbolicLink' -and [string]::Equals([string] ($item.Target -join ''), $expected, [StringComparison]::OrdinalIgnoreCase)) { $result.ok += $name }
-        else { $result.other += $name }
     }
     $result.config = [ordered]@{ file = $plan.file; state = $plan.state; add_exclude = @($plan.add_exclude) }
     if ($plan.reason) { $result.config.reason = $plan.reason }
@@ -631,44 +633,56 @@ function Sync-SkAgy {
         # One exclusive handle for the re-check and the write, so no edit can land in between. Writing in
         # place keeps a symlinked or hard-linked skills.json linked and keeps its ACL. CreateNew refuses a
         # file that appeared since it was read.
-        $mode = if ($null -eq $plan.bytes) { [IO.FileMode]::CreateNew } else { [IO.FileMode]::Open }
-        try { $stream = [IO.File]::Open($plan.file, $mode, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None) }
-        catch [IO.IOException] { throw "AGY_CONFIG_CHANGED: $($plan.file) appeared or is in use; rerun" }
+        if ($null -eq $plan.bytes) {
+            # A new file is written beside it and published with a Move that refuses to overwrite, so a failed
+            # write leaves no partial skills.json and a file that appeared meanwhile is kept.
+            $temp = Join-Path $folder ('.skills.json.simonk-' + [Guid]::NewGuid().ToString('N'))
+            try {
+                [IO.File]::WriteAllBytes($temp, $bytes)
+                try { [IO.File]::Move($temp, $plan.file, $false) }
+                catch [IO.IOException] { throw "AGY_CONFIG_CHANGED: $($plan.file) appeared while the installer ran; rerun" }
+            } finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue } }
+        } else {
+        try { $stream = [IO.File]::Open($plan.file, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None) }
+        catch [IO.IOException] { throw "AGY_CONFIG_CHANGED: $($plan.file) is in use; rerun" }
         try {
             $buffer = [IO.MemoryStream]::new()
             $stream.CopyTo($buffer)
             $now = $buffer.ToArray()
-            $before = if ($null -eq $plan.bytes) { '' } else { [Convert]::ToBase64String([byte[]] $plan.bytes) }
-            if ([Convert]::ToBase64String($now) -cne $before) {
+            if ([Convert]::ToBase64String($now) -cne [Convert]::ToBase64String([byte[]] $plan.bytes)) {
                 throw "AGY_CONFIG_CHANGED: $($plan.file) changed while the installer ran; rerun"
             }
-            if ($null -ne $plan.bytes) {
-                if (-not (Test-Path -LiteralPath $ArchiveDir -PathType Container)) { $null = New-Item -ItemType Directory -Path $ArchiveDir }
-                $backup = Get-SkFreePath (Join-Path $ArchiveDir 'gemini-skills.json.before')
-                [IO.File]::WriteAllBytes($backup, $now)
-            }
+            if (-not (Test-Path -LiteralPath $ArchiveDir -PathType Container)) { $null = New-Item -ItemType Directory -Path $ArchiveDir }
+            $backup = Get-SkFreePath (Join-Path $ArchiveDir 'gemini-skills.json.before')
+            [IO.File]::WriteAllBytes($backup, $now)
             $stream.Position = 0
             $stream.SetLength(0)
             $stream.Write($bytes, 0, $bytes.Length)
             $stream.Flush($true)
         } finally { $stream.Dispose() }
+        }
         $applied.Add("skills.json $($plan.state)")
     }
-    # 2. The missing symlinks, only for names the entry allows as it reads now.
-    $fresh = Get-SkAgyConfigPlan $state.config.file $claude $Names
-    if ($fresh.state -eq 'invalid') { throw "AGY_CONFIG_CHANGED: $($fresh.file) became unreadable ($($fresh.reason)); rerun" }
-    $wanted = Get-SkAgyWanted $fresh $Names
-    $absent = @($wanted | Where-Object { -not (Test-SkLexists (Join-Path $state.dir $_)) })
-    if ($absent.Count -and -not (Test-Path -LiteralPath $state.dir -PathType Container)) {
-        $null = New-Item -ItemType Directory -Path $state.dir
-    }
-    foreach ($name in $absent) {
-        try { $null = New-Item -ItemType SymbolicLink -Path (Join-Path $state.dir $name) -Target (Join-Path $claude $name) -ErrorAction Stop }
-        catch {
-            throw "AGY_SYMLINK_FAILED: $name ($($_.Exception.Message)); turn on Windows Developer Mode (Settings > System > For developers) or run once as administrator"
+    # 2. The missing symlinks, only for names the entry allows as it reads now. The config stays open with
+    #    read sharing only, so nobody can narrow include_only while the links are being made.
+    try { $hold = [IO.File]::Open($state.config.file, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read) }
+    catch [IO.IOException] { throw "AGY_CONFIG_CHANGED: $($state.config.file) is in use; rerun" }
+    try {
+        $fresh = Get-SkAgyConfigPlan $state.config.file $claude $Names
+        if ($fresh.state -eq 'invalid') { throw "AGY_CONFIG_CHANGED: $($fresh.file) became unreadable ($($fresh.reason)); rerun" }
+        $wanted = Get-SkAgyWanted $fresh $Names
+        $absent = @($wanted | Where-Object { -not (Test-SkLexists (Join-Path $state.dir $_)) })
+        if ($absent.Count -and -not (Test-Path -LiteralPath $state.dir -PathType Container)) {
+            $null = New-Item -ItemType Directory -Path $state.dir
         }
-        $applied.Add("symlink $name")
-    }
+        foreach ($name in $absent) {
+            try { $null = New-Item -ItemType SymbolicLink -Path (Join-Path $state.dir $name) -Target (Join-Path $claude $name) -ErrorAction Stop }
+            catch {
+                throw "AGY_SYMLINK_FAILED: $name ($($_.Exception.Message)); turn on Windows Developer Mode (Settings > System > For developers) or run once as administrator"
+            }
+            $applied.Add("symlink $name")
+        }
+    } finally { $hold.Dispose() }
     $after = Get-SkAgyState $UserHome $Names
     if ($after.pending) { throw "AGY_SYNC_INCOMPLETE: still pending: $($after.actions -join '; ')" }
     $after.applied = @($applied)
