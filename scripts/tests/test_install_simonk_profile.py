@@ -33,6 +33,9 @@ function global:agy { $script:sideEffects++ }
 function global:gcloud { $script:sideEffects++ }
 function global:Start-Process { $script:sideEffects++ }
 $env:SIMONK_PROJECT_DIR = 'process-sentinel'
+# Pin a legacy console code page (Korean Windows default) so non-ASCII paths are
+# tested the same under any runner chcp. The console is this child's own.
+if ($IsWindows) { [Console]::OutputEncoding = [Text.Encoding]::GetEncoding(949) }
 $before = [Environment]::GetEnvironmentVariable('SIMONK_PROJECT_DIR', 'User')
 $call = Get-Content -LiteralPath $CasePath -Raw | ConvertFrom-Json -AsHashtable
 $output = @(& $Installer @call)
@@ -58,7 +61,9 @@ class ProfileInstallerTests(unittest.TestCase):
         (self.repo / "skills-src/vibe/scripts").mkdir(parents=True)
         shutil.copy2(ROOT / "scripts/simonk.ps1", self.repo / "scripts/simonk.ps1")
         for relative in ("scripts/orchestrate.py", "scripts/agy_lanes.py", "scripts/model_registry.py", "scripts/routing.py",
-                         "references/model-registry.json", "references/task-fit-policy.json"):
+                         "references/model-registry.json", "references/task-fit-policy.json",
+                         # D-148: orchestrate.py derives skill_hints from the generated registry.
+                         "references/skill-registry.json"):
             destination = self.repo / "skills-src/vibe" / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / "skills-src/vibe" / relative, destination)
@@ -80,10 +85,13 @@ class ProfileInstallerTests(unittest.TestCase):
         if apply:
             args["Apply"] = True
         case.write_text(json.dumps(args), encoding="utf-8")
+        # CREATE_NO_WINDOW gives the harness a hidden console of its own, so the
+        # code page it pins never leaks into the terminal running the tests.
         result = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(self.harness),
                                  str(INSTALLER), str(case)], capture_output=True, text=True,
                                 encoding="utf-8", timeout=20, cwd=self.root,
-                                env={**os.environ, "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"})
+                                env={**os.environ, "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"},
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.assertTrue(result.stdout.strip(), result.stderr)
         data = json.loads(result.stdout)
         self.assertNotEqual(data["status"], "side_effect_detected", data)
@@ -249,8 +257,10 @@ class ProfileInstallerTests(unittest.TestCase):
         load = self.root / "load-changed.ps1"
         load.write_text("param([string] $Target)\n. $Target\n"
                         "if (Get-Command simonK -ErrorAction SilentlyContinue) { exit 9 }\n", encoding="utf-8")
+        # The expected Write-Warning carries PowerShell's localized prefix in the
+        # console code page; decode leniently so it stays a readable diagnostic.
         observed = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(load), str(self.profile)],
-                                  capture_output=True, text=True, encoding="utf-8", timeout=15)
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15)
         self.assertEqual(observed.returncode, 0, observed.stderr)
         self.assertFalse(sentinel.exists())
 

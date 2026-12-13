@@ -63,8 +63,10 @@ try {
     }
     Assert-PlainPath (Join-Path $repo '.git')
     $git = Get-Command git -CommandType Application | Select-Object -First 1
-    $top = & $git.Source -C $repo rev-parse --show-toplevel 2>$null
-    if ($LASTEXITCODE -ne 0 -or [IO.Path]::GetFullPath($top) -ne $repo) { throw 'REPO_ROOT_REQUIRED' }
+    # --show-cdup is empty only at the work-tree top. Its output is ASCII ('../'
+    # or empty), so a non-ASCII path is not lost to a non-UTF-8 console code page.
+    $cdup = & $git.Source -C $repo rev-parse --show-cdup 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not [string]::IsNullOrEmpty($cdup)) { throw 'REPO_ROOT_REQUIRED' }
     $sourceRoot = Split-Path -Parent $PSScriptRoot
     # This proves selected entry/planner parity, not whole-package integrity.
     foreach ($relative in @('scripts/simonk.ps1', 'skills-src/vibe/scripts/orchestrate.py',
@@ -199,7 +201,8 @@ try {
         $result.status = 'installed'
         $result.backup_path = $backupPath
     } elseif ($Apply) { $result.status = 'unchanged' }
-    [Console]::Out.WriteLine(($result | ConvertTo-Json -Compress))
+    # ASCII-only JSON: paths survive any console code page (e.g. 949) unchanged.
+    [Console]::Out.WriteLine(($result | ConvertTo-Json -Compress -EscapeHandling EscapeNonAscii))
     exit 0
 } catch {
     # Never echo profile contents, provider output, environment values or raw exceptions.
