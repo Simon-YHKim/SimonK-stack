@@ -980,22 +980,24 @@ class ClaudeHostTests(unittest.TestCase):
                     self.assertEqual(node["handoff"]["agent"], {"model": "sonnet", "effort": effort})
                     self.assertEqual((node["selection"]["mode"], node["selection"]["rank"]), ("ranked", 0))
                     run_state.validate_plan(plan, NOW)  # The variant ID is a valid route for the Store.
-                    copy = orchestrate.ranked_subagent_variants(runtime["candidates"], node, policy, NOW)[-1]
+                    copy = orchestrate.ranked_effort_variants(runtime["candidates"], node, policy, NOW)[-1]
                     self.assertEqual((copy["quality_tier"], copy["effort_by_demand"]["critical"]), (tier, effort))
             # A runtime that already carries a copy gets no second one with the same ID.
-            once = orchestrate.ranked_subagent_variants([host, *subs], {"task_type": "BULK_LIGHT"}, policy, NOW)
-            twice = orchestrate.ranked_subagent_variants(once, {"task_type": "BULK_LIGHT"}, policy, NOW)
+            policy["profiles"]["BULK_LIGHT"][0]["efforts"] = ["medium", "low"]  # Two copies per model.
+            once = orchestrate.ranked_effort_variants([host, *subs], {"task_type": "BULK_LIGHT"}, policy, NOW)
+            twice = orchestrate.ranked_effort_variants(once, {"task_type": "BULK_LIGHT"}, policy, NOW)
             self.assertEqual([c["id"] for c in twice], [c["id"] for c in once])
             self.assertEqual(len({c["id"] for c in once}), len(once))
+            self.assertFalse([c["id"] for c in once if c["id"].count("@") > 1])
             odd = [{"id": ["not", "hashable"], "transport": "host-subagent"}, *subs]
-            self.assertEqual(orchestrate.ranked_subagent_variants(odd, {"task_type": "BULK_LIGHT"}, policy, NOW)[0], odd[0])
+            self.assertEqual(orchestrate.ranked_effort_variants(odd, {"task_type": "BULK_LIGHT"}, policy, NOW)[0], odd[0])
             # Without a table the runtime is offered unchanged.
-            self.assertEqual(orchestrate.ranked_subagent_variants([host, *subs], {"task_type": "BULK_LIGHT"}, None, NOW),
+            self.assertEqual(orchestrate.ranked_effort_variants([host, *subs], {"task_type": "BULK_LIGHT"}, None, NOW),
                              [host, *subs])
             # An effort the model's registry entry does not list adds nothing.
             narrow = [dict(c, provider_efforts=["xhigh"]) for c in subs]
             policy["profiles"]["BULK_LIGHT"][0]["efforts"] = ["medium"]
-            self.assertEqual(orchestrate.ranked_subagent_variants(narrow, {"task_type": "BULK_LIGHT"}, policy, NOW), narrow)
+            self.assertEqual(orchestrate.ranked_effort_variants(narrow, {"task_type": "BULK_LIGHT"}, policy, NOW), narrow)
 
     def test_host_and_subagents_take_research_steps(self):
         with self.subagent_facts():
