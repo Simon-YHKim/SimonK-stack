@@ -5,25 +5,38 @@ This index maps the /vibe orchestration contract. Each section lives in a topic 
 
 ## Contents
 
-- Ownership
-- Skill discovery and scoped coverage
-- Request schema
-- Gstack per-run isolation
-- Runtime snapshot
-- Budget and selection
-- Coding principles and cleanup (D-128)
-- Execution and evidence
-- Durable state and recovery
-- QA completion gate
-- Guarded Bot adapter
+- [Ownership](#ownership)
+- [Skill discovery and scoped coverage](#skill-discovery-and-scoped-coverage)
+  - [Host-native instructions](#host-native-instructions)
+- [Request schema](#request-schema)
+- [Gstack per-run isolation](#gstack-per-run-isolation)
+- [Runtime snapshot](#runtime-snapshot)
+  - [One-shot metadata collection](#one-shot-metadata-collection)
+  - [Claude host candidate (D-138, D-139)](#claude-host-candidate-d-138-d-139)
+- [Budget and selection](#budget-and-selection)
+- [Coding principles and cleanup (D-128)](#coding-principles-and-cleanup-d-128)
+  - [Owner rules for planning, review, research and reports (D-143)](#owner-rules-for-planning-review-research-and-reports-d-143)
+  - [Panels, escalation, skill hints and the Bot (D-143)](#panels-escalation-skill-hints-and-the-bot-d-143)
+- [Execution and evidence](#execution-and-evidence)
+- [Durable state and recovery](#durable-state-and-recovery)
+- [QA completion gate](#qa-completion-gate)
+- [Guarded Bot adapter](#guarded-bot-adapter)
 - [Screen work order (D-129, D-143)](#screen-work-order-d-129-d-143)
-- Codex image lane (D-121)
-- Codex generation probe
-- Gemini subscription brief runner (D-131)
-- Conditional host image adapter
-- Guarded Orca adapter
-- Preparation journal and host-injected core
-- Completion boundary
+- [Korean prose ranks (D-143)](#korean-prose-ranks-d-143)
+- [Codex image lane (D-121)](#codex-image-lane-d-121)
+- [Gemini subscription brief runner (D-131)](#gemini-subscription-brief-runner-d-131)
+- [Conditional host image adapter (D-32)](#conditional-host-image-adapter-d-32)
+- [Guarded Claude CLI adapter](#guarded-claude-cli-adapter)
+- [Codex generation probe](#codex-generation-probe)
+- [Guarded Codex CLI adapter](#guarded-codex-cli-adapter)
+- [Guarded Grok CLI source experiment](#guarded-grok-cli-source-experiment)
+- [Guarded Orca adapter](#guarded-orca-adapter)
+- [Preparation journal and host-injected core (schema 2/3; native bridge pending)](#preparation-journal-and-host-injected-core-schema-23-native-bridge-pending)
+  - [Host-injected preparation protocol core — not an operational CLI](#host-injected-preparation-protocol-core--not-an-operational-cli)
+  - [Opt-in observable local preparation (v2; native bridge still pending)](#opt-in-observable-local-preparation-v2-native-bridge-still-pending)
+  - [Explicit freshness overlay (schema 3; source-only)](#explicit-freshness-overlay-schema-3-source-only)
+- [Completion boundary](#completion-boundary)
+- [Other sections in the topic files](#other-sections-in-the-topic-files)
 
 ## Ownership
 
