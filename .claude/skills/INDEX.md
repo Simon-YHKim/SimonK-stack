@@ -15,13 +15,15 @@
 | `app-dev-orchestrator` | 신규 앱 21단계 마스터 파이프라인 |
 | `security-orchestrator` | 보안 감사 5단계 순차 실행 |
 | `autoplan` | CEO/Design/Eng/DX 리뷰 자동 파이프라인 |
-| `model-router` | task type → best LLM 모델 자동 매핑 (2026-05 매트릭스, sprint v23 Phase A) |
+| `model-router` | task type → 모델 매핑 질문을 /vibe 플래너로 넘기는 얇은 진입점 (작업별 순위 정본 = vibe `task-fit-policy.json`, D-143) |
 | `multi-terminal-dispatcher` | model-router + Windows Terminal/psmux/VS Code tasks 병렬 launcher (sprint v23 Phase B) |
 | `agent-delegate` | sub-agent 위임 플랜 — task 분해 + context envelope(파일 경로만) + output contract + 패턴(Fan-out/Pipeline/Supervisor). app-dev-orchestrator·simon-worktree 가 사용 |
 | `ai-debate` | 4벤더(Claude·Codex·Grok·Gemini) 실착석 토론 — 중요·비가역·충돌 결정을 입장→교차검증→블라인드 별도심판→비준→`DECISIONS.md` 기록. 결석은 증거와 함께 기록하고 catch-up, $0 쿼터 게이트. 오래 걸리는 작업엔 겐세이(중간 개입) 모드. PROTOCOL §35.1 트리거 필수(라우팅이 강제) |
 | `simonk` | 단일 자율 진입점 (6-phase + Boundary Check + multi-agent dispatch sprint v23 Phase B) |
 | `simonk-report` | simonK Phase 6 자동 호출 — `.simonk/reports/<TS>.html` 생성 + SendUserFile 자동 첨부. 명시 `/simonk-report` 도 가능 |
 | `stack-update` | 저장소별 상태 점검과 안전한 fast-forward 계획·실행; vendor 갱신·프로필 재설치는 별도 절차 |
+| `vibe` | **메인 진입점** — 한 줄 요청을 단계로 나눠 Simon 작업별 순위(D-143)·실제 포함 사용량으로 Claude·Codex·agy·Orca 워커에 배정하고, 결과를 합쳐 검증 |
+| `vibe-bot` | Grok Bot 화면 작업 과제서 — Simon 이 이름을 부를 때만(D-143), Relay 과제함·스크린샷 증거 확인 |
 | `vibe-update` | 이 PC의 /vibe 의존물(SimonK-stack 설치본·gstack 업스트림·Orca·모델 카탈로그·벤더 CLI·스킬 실사본·외부 플러그인) 변경을 영역별 한 줄로 점검; apply 는 CI 초록일 때 공식 설치기(update-local·Orca sync)만 실행 |
 | `dev-orchestrator` | 일반 구현 7단계 파이프라인 (진단 → 구조 점검 → TDD → 시나리오 → 스캔 → 정리 → 커밋) |
 | `phase4-game-orchestrator` | 게임 트랙 (Q3 2026) orchestrator placeholder — Godot/Phaser/Three.js · ComfyUI · Suno |
@@ -43,6 +45,7 @@
 | `simon-handoff` | **세션 간 git-persistent 핸드오프** — docs/HANDOFF.md prepend + PR auto-merge to main. 다른 세션이 `git pull` 한 번으로 복원 |
 | `perspectives` | **세션 blind-spot 감사** — Core 5 (User/Business/Technical/Security/Future-self) + 세션 특화 N stakeholder. perspectives.md 누적 append + SessionStart hook 자동 알림 |
 | `session-context-export` | 세션 종료 핸드오프 — sprint state snapshot (`.simonk/session-<TS>`) export |
+| `session-context-tracker` | 긴 세션이 느려지거나 한도에 가까울 때 이어갈 방법(압축·위임·새 세션)을 판단 |
 
 ## 📋 Planning (플래닝)
 
@@ -202,6 +205,7 @@
 | `refactor` (local) | 구조 개선 |
 | `deslop-shared-libs` | 최근 작업에서 공통 라이브러리로 뺄 코드 찾기 |
 | `make-pdf` | 마크다운 → 출판 품질 PDF |
+| `html-default-output` | 사람이 읽고 판단할 산출물(스펙·계획·리포트·PR 설명)을 자체완결 HTML 로 |
 | `diagram` | 설명·mermaid → 소스 + `.excalidraw` + SVG/PNG |
 | `scrape` | 웹 페이지 데이터 → JSON/CSV (로그인·결제 화면은 넘지 않음) |
 | `explain` (local) | 코드 설명 |
