@@ -586,7 +586,7 @@ class ModelRegistryTests(unittest.TestCase):
         # candidates only; measured included usage and measured capability decide at plan time, so the
         # notes state the orchestration structure and make no availability claims.
         policy = json.loads((REFERENCES / "task-fit-policy.json").read_text(encoding="utf-8"))
-        self.assertEqual(policy["version"], "2026-12-13-rank.2")
+        self.assertEqual(policy["version"], "2026-12-13-rank.3")
         start, end = (datetime.fromisoformat(policy[k]) for k in ("checked_at", "valid_until"))
         self.assertEqual(end - start, timedelta(days=7))
         self.assertFalse([row for rows in profiles_of(policy) for row in rows if "argon" in str(row)])
@@ -608,7 +608,10 @@ class ModelRegistryTests(unittest.TestCase):
         self.assertEqual((rank("AGENTIC", 0), rank("AGENTIC", 1)), (["gpt-6.2-sol@any"], ["claude-opus-5-5@any"]))
         self.assertEqual((rank("WRITING", 0), rank("WRITING", 1)), (["gemini-4-neon@xhigh"], ["gpt-6.3-astra@xhigh"]))
         self.assertEqual(rank("KOREAN_PROSE", 0), ["gemini-4-neon-xhigh@any"])
-        self.assertEqual([row["tool"] for row in profiles["COMPUTER_USE"]], ["playwright", "computer-use"])
+        self.assertEqual((rank("KOREAN_PROSE", 1), rank("KOREAN_PROSE", 2)),
+                         (["gpt-6.3-astra@high"], ["claude-sonnet-5-5@xhigh"]))
+        self.assertEqual([row["tool"] for row in profiles["COMPUTER_USE"]],
+                         ["dots", "playwright", "codex-computer-use", "computer-use"])
         # Single-vendor first ranks are Simon's choice; vendor balance (D-141) starts at their second rank.
         vendor = lambda name: name.split("-", 1)[0]
         single = {task for task, rows in profiles.items() if all("model" in r for r in rows)
@@ -1165,9 +1168,14 @@ class ModelRegistryTests(unittest.TestCase):
         ranked = [(task, row["model"]) for task, rows in policy["profiles"].items() for row in rows if "model" in row]
         self.assertNotIn("gpt-6.2-astra", {model for _, model in ranked})
         astra_tasks = sorted(task for task, model in ranked if model == "gpt-6.3-astra")
-        # D-143 (Simon's ranking) moved AGENTIC and CODE_COMPLEX off Astra and added WRITING.
-        self.assertEqual(astra_tasks, ["CODE_REVIEW_FINAL", "DESIGN_UI", "PLAN_ARCHITECTURE", "REASONING_ABSTRACT",
-                                       "RESEARCH", "VISION", "WRITING"])
+        # D-143 (Simon's ranking) moved AGENTIC and CODE_COMPLEX off Astra and added WRITING and KOREAN_PROSE.
+        self.assertEqual(astra_tasks, ["CODE_REVIEW_FINAL", "DESIGN_UI", "KOREAN_PROSE", "PLAN_ARCHITECTURE",
+                                       "REASONING_ABSTRACT", "RESEARCH", "VISION", "WRITING"])
+        # Astra stays at the D-101 xhigh pin everywhere but KOREAN_PROSE, where Simon ranked it at high.
+        efforts = {task: row["efforts"] for task, rows in policy["profiles"].items() for row in rows
+                   if row.get("model") == "gpt-6.3-astra"}
+        self.assertEqual({task for task, value in efforts.items() if value != ["xhigh"]}, {"KOREAN_PROSE"})
+        self.assertEqual(efforts["KOREAN_PROSE"], ["high"])
         withdrawn = ast.literal_eval(module_literal("routing.py", "WITHDRAWN_LANES"))
         self.assertIn("gpt-6.2-astra", withdrawn)
         self.assertNotIn("gpt-6.3-astra", withdrawn)
