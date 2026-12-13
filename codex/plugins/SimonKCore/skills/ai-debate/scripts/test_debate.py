@@ -1225,7 +1225,7 @@ class DebateTests(unittest.TestCase):
         prompt = (self.folder() / "rounds" / "r1" / "openai.prompt.md").read_text(encoding="utf-8")
         self.assertEqual(call["stdin"], prompt)
         self.assertIsNone(call["api_key"])
-        for flag in ("exec", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check",
+        for flag in ("exec", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
                      'model_reasoning_effort="xhigh"', "gpt-6.3-astra"):
             self.assertIn(flag, call["argv"])
         self.assertEqual(call["argv"][-1], "-")

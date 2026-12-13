@@ -933,7 +933,8 @@ the bundled `computer-use@openai-bundled` plugin and a `node_repl` MCP server th
 `~/.codex/config.toml` (never `auth.json`), that the pipe exists (the app is running), that the configured `node.exe`
 exists, and the Codex account's model list and usage through the app-server (no model turn). The handoff is one
 attended `codex exec ... --enable computer_use -m gpt-6.1-terra -c model_reasoning_effort="xhigh" -` that keeps the
-user config (Computer Use lives there, so `--ignore-user-config` would remove it). Computer Use sends real input:
+user config (Computer Use lives there, so `--ignore-user-config` would remove it) but adds `--ignore-rules`, so
+approved command prefixes (local paths) stay out of the prompt. Computer Use sends real input:
 Simon stays at the PC, prefer the second monitor, stop on Esc, and do not let it drive the ChatGPT or Codex apps.
 The handoff says `verified_end_to_end: false`: the read-only probe proves the parts are present, not that a
 `codex exec` session drives them.
@@ -1019,7 +1020,7 @@ work and needs no provider hard cap or idempotent lookup.
   --out <absolute .png> [--transparent]` refuses an existing output or receipt
   path and a brief with a secret pattern before anything is sent, then reads
   the account and usage again (app-server, no model turn). It runs one
-  `codex exec --json --ignore-user-config --skip-git-repo-check --sandbox
+  `codex exec --json --ignore-user-config --ignore-rules --skip-git-repo-check --sandbox
   workspace-write` in a fresh temporary folder with the API-key-free child
   environment, inside a job object. The PNG comes from the completed
   `image_gen.generation` item (older builds: `image_generation_call` or
@@ -1318,7 +1319,7 @@ model inclusion or a USD 0 invoice.
 
 After a Store claim, the adapter repeats the account/model and certificate
 checks, persists the original predecessor-input digest, then runs the pinned
-native CLI once with `codex exec --json --ephemeral --ignore-user-config
+native CLI once with `codex exec --json --ephemeral --ignore-user-config --ignore-rules
 --disable hooks --disable apps --disable plugins --skip-git-repo-check
 --sandbox read-only -C <private-cwd> -m <model>
 -c model_reasoning_effort=<effort> -`. The three `--disable` flags (D-130) keep

@@ -1256,6 +1256,7 @@ class OrchestrationTests(unittest.TestCase):
         self.assertIn('model_reasoning_effort="xhigh"', argv)
         self.assertEqual(argv[argv.index("--enable") + 1], "computer_use")
         self.assertNotIn("--ignore-user-config", argv)  # The Codex app registers Computer Use in the user config.
+        self.assertIn("--ignore-rules", argv)
         self.assertTrue(node["handoff"]["attended"] and node["handoff"]["one_send"])
         self.assertFalse(node["handoff"]["verified_end_to_end"])
         run_state.validate_plan(p, NOW)

@@ -47,7 +47,9 @@ SESSION_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 TAIL_BYTES = 4 * 1024 * 1024
 TURN_TTL_SECONDS = 15 * 60  # Same 15-minute window the planner gives every runtime observation.
 WINDOWS = ("five_hour", "seven_day")
-CAPABILITIES = ["code", "reasoning", "writing", "vision"]
+# research: this session and its Agent-tool subagents carry WebSearch/WebFetch, and blocked public pages
+# go through insane-search (D-145), so the host and its subagents can take RESEARCH steps.
+CAPABILITIES = ["code", "reasoning", "writing", "vision", "research"]
 EFFORT_TIER = {"low": 1, "medium": 2, "high": 3, "xhigh": 3, "max": 3}
 MODEL_TIER_CAP = {"claude-haiku-5-5": 2}  # Configured: the small model never takes critical work.
 BRIDGE_DEFAULT_MARKER = "~/.claude default"  # aiuw-claude-bridge.cjs keyForConfigDir(null)

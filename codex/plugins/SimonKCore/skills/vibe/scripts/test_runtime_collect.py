@@ -934,6 +934,19 @@ class ClaudeHostTests(unittest.TestCase):
             self.assertEqual(node["handoff"]["agent"], {"model": "sonnet", "effort": "xhigh"})
             self.assertEqual(node["selection"]["rank"], 0)
 
+    def test_host_and_subagents_take_research_steps(self):
+        with self.subagent_facts():
+            obs = self.observe(record=bridge(self.key, five=40, seven=20))
+            host = self.h.candidate(obs, self.subagent_registry())
+            subs = self.h.subagent_candidates(obs, self.subagent_registry())
+            for c in (host, *subs):
+                self.assertIn("research", c["capabilities"], c["id"])
+            plan = self.ranked_plan([host, *subs], task_type="RESEARCH",
+                                    order=("claude-opus-5-5", "claude-sonnet-5-5"))
+            node = plan["steps"][0]
+            self.assertEqual(plan["status"], "ready", node["errors"])
+            self.assertEqual(node["route"]["model"], "claude-opus-5-5")
+
     def test_d143_fable_subagent_stops_at_half_the_weekly_limit(self):
         with self.subagent_facts():
             for seven, included in ((49.0, True), (50.0, False), (80.0, False)):

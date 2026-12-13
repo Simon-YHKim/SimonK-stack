@@ -1,25 +1,25 @@
 {
-  "content_digest": "050b5bdd7a025ffe81111fdc10d61b87e84bd1b57f2ffb0fc1d0231045f46bcc",
+  "content_digest": "a2ee3296273a38142bfe9e51a6013b093dca35aaae16f647a8d181ac53a85aa2",
   "decision_ref": "D-29",
   "excluded_members": [
     {
       "path": "plugins/SimonKAIHub/.claude-plugin/marketplace.json",
-      "sha256": "86105ab49e56590b73478f4b34dd8bfd269b315c7382b5417aa34983ac91d922",
+      "sha256": "4351b1748378980cf5fe5c8bba27ebf13e5406abfa9b51d1991154e2485a684c",
       "size": 633
     },
     {
       "path": "plugins/SimonKAIHub/.claude-plugin/plugin.json",
-      "sha256": "2a12c2e1c3c201d14e81bf46d12fb7a6a725b26aad7fed4a97bb0dd37de0cc95",
+      "sha256": "652c91e185fd342c45775dff5bb0a4462e3dce486616f2c4b7a04239b4670897",
       "size": 679
     },
     {
       "path": "plugins/SimonKCore/.claude-plugin/marketplace.json",
-      "sha256": "cb38b91b9f2cc7a0f442498ba2df44971fe36f06805957ab9842a9f3fffacdbe",
+      "sha256": "8dbbf5a2ff3a65bc05b8d48d75d8d5df2c71a6a1f2322cc6009d947867259c14",
       "size": 642
     },
     {
       "path": "plugins/SimonKCore/.claude-plugin/plugin.json",
-      "sha256": "017b25d47f684977a8e88f427a0aa703e8a411336fbbcc05e9e0b48df2604edb",
+      "sha256": "877f04e753a01797500f926fce6f91faa9e7abc532c2a0323ddfd0976681e12c",
       "size": 2497
     },
     {
@@ -84,32 +84,32 @@
     },
     {
       "path": "plugins/SimonKDesign/.claude-plugin/marketplace.json",
-      "sha256": "8b34b3edd3859e0d721d07c32ebd5ec7564651371394af96f7c00a510e19726e",
+      "sha256": "03208cb80ef342306ff783914e68c57f94fe3b55eaf400b062986f6297c71fd8",
       "size": 586
     },
     {
       "path": "plugins/SimonKDesign/.claude-plugin/plugin.json",
-      "sha256": "1679515c3685bf6da1a89a7f9fa8e37513f6d2f40097f3714f76fc27be431b93",
+      "sha256": "fea59b0428e2bf848511325af03b6b0c5e20a80a01ca2f5eef2bb64c597035cf",
       "size": 1222
     },
     {
       "path": "plugins/SimonKMarket/.claude-plugin/marketplace.json",
-      "sha256": "2afc895923493f708c67dc16a224a64fd8a1107d518de438392f1e24f22e3ea6",
+      "sha256": "884e739ab8f4c1cc81ebef4ef3b882655337d7637a47cb5eac42459bc959eafe",
       "size": 617
     },
     {
       "path": "plugins/SimonKMarket/.claude-plugin/plugin.json",
-      "sha256": "5caf396f37f3e0e7fcf986f7cf6155a388a3b9c7f7d6fda639c50c90da5cbf61",
+      "sha256": "f07a9ff2ec9257802a18dce45212bb23f10efed0561ef7f0837639cf76e89b89",
       "size": 1644
     },
     {
       "path": "plugins/SimonKStack/.claude-plugin/marketplace.json",
-      "sha256": "de34e6568944194a9ae75bd2bfe96062889a728e4bc0f66ad8d2ce05783204cb",
+      "sha256": "53c477b47fdd4153ff620be77d8c7e02cff6a0619e24947c3314eef15104d3cb",
       "size": 588
     },
     {
       "path": "plugins/SimonKStack/.claude-plugin/plugin.json",
-      "sha256": "7fa7f19a0363db134d5c86fb4d6fe141a526471dd44f27cf443175f48a536084",
+      "sha256": "1b49b858c2af91e0ed6d1aeced0ae0485f9b99c2d0f14ec7ef3850abcdcaae78",
       "size": 2903
     },
     {
@@ -204,17 +204,17 @@
   "included_members": [
     {
       "path": "bundle.json",
-      "sha256": "7a3894b4996b4a5831b4efaed4fa077656779ebb6cf245413f5f6216226c767d",
+      "sha256": "b281d5edfa2cea78b72dbbdfa48385f84f780c908d357ebec12bc9d61d3c34e3",
       "size": 1965667
     },
     {
       "path": "overlay.json",
-      "sha256": "d37d9e3b2378f59f556d2d48264760f3bd575003ba4105a22ecb4005fad5d808",
+      "sha256": "5fde3ebb9e957ba8dee6f9dbcb2e062c9f4eb1a23b75b483f91fdfb0d654a476",
       "size": 5853
     },
     {
       "path": "plugins/SimonKAIHub/.codex-plugin/plugin.json",
-      "sha256": "de0321158d7d2dde2a3c3d338973446e287f8ab90f84eb3b6f2a2bd2dfc5ddbb",
+      "sha256": "7a9300f46d4b596785fe67f518358f8c26ca213768070962bdbb469636bb9503",
       "size": 944
     },
     {
@@ -519,7 +519,7 @@
     },
     {
       "path": "plugins/SimonKCore/.codex-plugin/plugin.json",
-      "sha256": "78cdd4156bd922cdc850d04554af37934064b8e6025d1bef828196491c8d7242",
+      "sha256": "ff1379735dc692fed1afa91aa62723d1582c3e5db1675e07c551571f25dd49bd",
       "size": 1229
     },
     {
@@ -644,8 +644,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/ai-debate/SKILL.md",
-      "sha256": "e49d8652465d46908a7b97b67fa73e0f13364a2981428733cf7cba3aab2dc816",
-      "size": 25901
+      "sha256": "6cba86eae0f61b751d8f974b7edea08aed3ebb895aa109ab5103d17e7dd5de36",
+      "size": 25916
     },
     {
       "path": "plugins/SimonKCore/skills/ai-debate/evals/cases.json",
@@ -654,13 +654,13 @@
     },
     {
       "path": "plugins/SimonKCore/skills/ai-debate/references/seats.md",
-      "sha256": "8a3bbcd362155a21861214c4c6ce795e968bf24dba0a1f128fb11549bdbbfbd6",
-      "size": 21542
+      "sha256": "5e20e94be0bcfa82d2a9f87ba12a1572f2de8cedaaac68c6f822bebcb01547c7",
+      "size": 21669
     },
     {
       "path": "plugins/SimonKCore/skills/ai-debate/scripts/debate.py",
-      "sha256": "e736c7a823ce978ff6d49c1a1e723fddf05e387bd4c051ed4ad5258240ca2b5e",
-      "size": 147053
+      "sha256": "70d3bb0ab7244209c22c6cb8018e2d9a086e845e0e556f1e4ada4e56913d64f4",
+      "size": 147161
     },
     {
       "path": "plugins/SimonKCore/skills/ai-debate/scripts/interject_scan.py",
@@ -669,8 +669,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/ai-debate/scripts/test_debate.py",
-      "sha256": "2cf3c23d0457baddd321fe255ec792dc4da445b12f5a46a0f8b28e1121cb2b0e",
-      "size": 111186
+      "sha256": "79924d0099994add09b8a8424835abde80486438f38df1b37717aa683194a94a",
+      "size": 111204
     },
     {
       "path": "plugins/SimonKCore/skills/ai-debate/scripts/test_interject_scan.py",
@@ -1664,12 +1664,12 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/CHANGELOG.md",
-      "sha256": "c7f6b26e81b3f8bbe6587ca10d994ab65de7f6dc104a5ef9fd32cefa2f511268",
-      "size": 104857
+      "sha256": "69d07c60e208a078d965a8db92b14ca04c97e4a9bd1ef9c1d3373c623fe99ba0",
+      "size": 105622
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/SKILL.md",
-      "sha256": "ab75aaca4aaa2da9aef0c9dc453fc86bca3d22c9194eff82c45d3d3c50f2dc98",
+      "sha256": "6375c169d1526f411d2c5c3cc30832db01e3bb64b9e92f04f09ce8114e30c286",
       "size": 34575
     },
     {
@@ -1784,8 +1784,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/references/orchestration.md",
-      "sha256": "d665b9290ea58db2ff44b50cb711884f307edce89bc24aee8a8b0bd8fd834634",
-      "size": 129965
+      "sha256": "251fd26926af9bcb1fd40ddfbc7d5b31d846cb8ef39c27951e1d4510610467b4",
+      "size": 130088
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/references/pitfalls.md",
@@ -1829,8 +1829,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/claude_host.py",
-      "sha256": "42c8fcae07fc9eff87d385ebbee4105aada284e9540fb3b3b004c1a87ebdcf0c",
-      "size": 21043
+      "sha256": "6c5f229975dffc71f8783393acb36dfa80b5ec3142d1628682681944dbfd8de6",
+      "size": 21251
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/codex_probe.py",
@@ -1864,13 +1864,13 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/execute_codex_cli.py",
-      "sha256": "11dc4fd00ca0b29d0aa7cfc5a3d2bb9e36d525313ba0682cb3cfa976e60abdad",
-      "size": 22115
+      "sha256": "f24563a92682fa925c9be0093e5ea7cae3f647ab0e40626b9ab6e6308e2ce269",
+      "size": 22133
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/execute_codex_image.py",
-      "sha256": "5d51375cb12829346d9e39ab9858bb094109af95e963d454211540876d3c4609",
-      "size": 17117
+      "sha256": "7587a87c92ce59c8f4588c4bff24b0dea5809306fa3941b2548ab6d4b9647993",
+      "size": 17221
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/execute_grok_cli.py",
@@ -1929,8 +1929,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/orchestrate.py",
-      "sha256": "3f02b92c608bd7cf4a4a01fa3fa58e26ce4fcd76f97473f68d1c79848686a6c8",
-      "size": 155785
+      "sha256": "20089d53126833073e4a5cad2d7a152a73785dac84a1a3ba8ee9e00622a97b78",
+      "size": 155909
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/prepare_orca.py",
@@ -1944,8 +1944,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/routing.py",
-      "sha256": "eb1f4b11c3c957e58201cab8776cd1292fda20bb20abe2722ee33684adee44c8",
-      "size": 144711
+      "sha256": "bb3341b179afcb1c81563ce5688f97b3d35136f3a97e771276b8ee6a32cf9aa8",
+      "size": 144815
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/run_state.py",
@@ -1959,8 +1959,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/selftest.py",
-      "sha256": "2c4bf89a63c66b733da72f7934e29f62904e13f56371ca69b351a56a7b6080e2",
-      "size": 86428
+      "sha256": "4591287cfedf7843e2f18d50b1cdd69feb55456ca52655fa76fb6a81dc9a03fd",
+      "size": 86566
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/sync_skill_table.py",
@@ -2004,13 +2004,13 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/test_execute_codex_cli.py",
-      "sha256": "fb40aa35a54186444e60f9be1a850bafb4d9396ef2e18f70530c720ef6892aab",
-      "size": 22986
+      "sha256": "d6eecd67ccc0179585adb37bb996e542ec90e369d46b47afa660419aabccb498",
+      "size": 23004
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/test_execute_codex_image.py",
-      "sha256": "4baaef6d902b4e8c5991f21dc357c58a7f3053ec67e984f13beb3e4570c51300",
-      "size": 13964
+      "sha256": "93f9c67154611833986d01d3a4e82c4a2c9a80e23bd6f944a15747b47ebb8b0a",
+      "size": 14010
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/test_execute_orca.py",
@@ -2039,8 +2039,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/test_orchestrate.py",
-      "sha256": "378a78fb93df2307fc041a1ef5788cbc43612fffb7a8669002d72b20cc703d50",
-      "size": 274609
+      "sha256": "6ed8c0690800cf25b89563a9dc7cc4c65f1355dd9de25cec4f5cf8223c07c4ac",
+      "size": 274655
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/test_run_state.py",
@@ -2049,8 +2049,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/test_runtime_collect.py",
-      "sha256": "17c68cf4b65ee47bdbb4e2ec3ae1fba6e7a83ad61ba79ab8180ee573ee98af47",
-      "size": 56188
+      "sha256": "51825c2674ccacd18aaef82adac0c43631d579d5188507fcdaf8eba2bbfd5ce7",
+      "size": 56944
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/scripts/test_sync_skill_table.py",
@@ -2144,7 +2144,7 @@
     },
     {
       "path": "plugins/SimonKDesign/.codex-plugin/plugin.json",
-      "sha256": "6b221c28cfe220da7d772494aed4434eb479edadf3dd9effcbf71f78a6755c31",
+      "sha256": "0b71227977bf922672e45b2df429c96d5728a4cdeceec68c96c2ca5d9da53380",
       "size": 817
     },
     {
@@ -2644,7 +2644,7 @@
     },
     {
       "path": "plugins/SimonKMarket/.codex-plugin/plugin.json",
-      "sha256": "52dd778353700cdcb2977ebf678ac70ce4da03ae1bec3e23572cb16374cf564e",
+      "sha256": "e40cdfadc87a1e4c6cf4a376f8d24dae686d49a0dad46e2bd383ed2018aa8bd2",
       "size": 862
     },
     {
@@ -3264,7 +3264,7 @@
     },
     {
       "path": "plugins/SimonKStack/.codex-plugin/plugin.json",
-      "sha256": "87be447030a315facdba0318b3801e19549c511339565e9664a84a5c80928d7b",
+      "sha256": "5b44f12d55796fc9d215666fbf310e06a2ce38cdce77e224349cd67773d2bc10",
       "size": 1080
     },
     {
@@ -4714,23 +4714,23 @@
   ],
   "replaced_members": [
     {
-      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAiU2ltb25LIO2UjOufrOq3uOyduCDqs7XsnKAg7J247ZSE6528ICjsnITsnoTCt+uqqOuNuOudvOyasO2MhcK366mU66qo66aswrfsp4Dsi53rj4TqtazCt+2OmOultOyGjOuCmOqygOymncK37JmE66OM67O06rOgKS4gY2FyZWZ1bCDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBCYXNowrdQb3dlclNoZWxsIOuqheugueydhCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iLAogICJpbnRlcmZhY2UiOiB7CiAgICAiY2FwYWJpbGl0aWVzIjogW10sCiAgICAiY2F0ZWdvcnkiOiAiUHJvZHVjdGl2aXR5IiwKICAgICJkZWZhdWx0UHJvbXB0IjogIlVzZSBTaW1vbksgQ29yZSBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgQ29yZSIsCiAgICAibG9uZ0Rlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIgogIH0sCiAgImtleXdvcmRzIjogWwogICAgImNsYXVkZS1jb2RlIiwKICAgICJwbHVnaW4iLAogICAgInNoYXJlZCIsCiAgICAic2ltb25rIiwKICAgICJjb3JlIgogIF0sCiAgImxpY2Vuc2UiOiAiTUlUIiwKICAibmFtZSI6ICJzaW1vbmstY29yZSIsCiAgInJlcG9zaXRvcnkiOiAiaHR0cHM6Ly9naXRodWIuY29tL1NpbW9uLVlIS2ltL1NpbW9uS0NvcmUiLAogICJza2lsbHMiOiAiLi9za2lsbHMvIiwKICAidmVyc2lvbiI6ICIxLjEwOTcuMCIKfQo=",
-      "original_sha256": "af860d3bdaa7553b74a928283265427eae8fe3518412ba32b21fce13cb4aebb6",
+      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAiU2ltb25LIO2UjOufrOq3uOyduCDqs7XsnKAg7J247ZSE6528ICjsnITsnoTCt+uqqOuNuOudvOyasO2MhcK366mU66qo66aswrfsp4Dsi53rj4TqtazCt+2OmOultOyGjOuCmOqygOymncK37JmE66OM67O06rOgKS4gY2FyZWZ1bCDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBCYXNowrdQb3dlclNoZWxsIOuqheugueydhCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iLAogICJpbnRlcmZhY2UiOiB7CiAgICAiY2FwYWJpbGl0aWVzIjogW10sCiAgICAiY2F0ZWdvcnkiOiAiUHJvZHVjdGl2aXR5IiwKICAgICJkZWZhdWx0UHJvbXB0IjogIlVzZSBTaW1vbksgQ29yZSBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgQ29yZSIsCiAgICAibG9uZ0Rlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIgogIH0sCiAgImtleXdvcmRzIjogWwogICAgImNsYXVkZS1jb2RlIiwKICAgICJwbHVnaW4iLAogICAgInNoYXJlZCIsCiAgICAic2ltb25rIiwKICAgICJjb3JlIgogIF0sCiAgImxpY2Vuc2UiOiAiTUlUIiwKICAibmFtZSI6ICJzaW1vbmstY29yZSIsCiAgInJlcG9zaXRvcnkiOiAiaHR0cHM6Ly9naXRodWIuY29tL1NpbW9uLVlIS2ltL1NpbW9uS0NvcmUiLAogICJza2lsbHMiOiAiLi9za2lsbHMvIiwKICAidmVyc2lvbiI6ICIxLjExMDAuMCIKfQo=",
+      "original_sha256": "28b7e4029e1dc1de144e1ee9ed6c3ce8576178cded560e1f759321db31862414",
       "original_size": 1340,
       "path": "plugins/SimonKCore/.codex-plugin/plugin.json",
-      "sha256": "78cdd4156bd922cdc850d04554af37934064b8e6025d1bef828196491c8d7242",
+      "sha256": "ff1379735dc692fed1afa91aa62723d1582c3e5db1675e07c551571f25dd49bd",
       "size": 1229
     },
     {
-      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAi7KCc7ZKIL+yEnOu5hOyKpCDruYzrk5wg7Jik7LyA7Iqk7Yq466CI7J207IWYIO2UjOufrOq3uOyduC4g66CI6rGw7IucIHNpbW9uay1zdGFjayAwLjEuMOyXkOyEnCDsl4XrjbDsnbTtirjtlojri6TrqbQg64KY66i47KeAIOuEt+ydhCDrlLDroZwg7ISk7LmY7ZW07JW8IG1hcmtldMK3ZGVzaWdu7Jy866GcIOyYruq4tCDsiqTtgqwgMTDqsJzqsIAg64+M7JWE7Jio64ukOiBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWNvcmVAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstbWFya2V0QHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWRlc2lnbkBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1haWh1YkBzaW1vbmstc3RhY2suIGZyZWV6ZcK3Z3VhcmTCt2ludmVzdGlnYXRlIOyViOyghCDtm4XsnYAgV2luZG93cyDsoITsmqnsnbTrnbwg64uk66W4IE9T7JeQ7ISc64qUIEVkaXTCt1dyaXRlwrdCYXNo66W8IOydvOu2gOufrCDrqqjrkZAg66eJ64qU64ukLiIsCiAgImludGVyZmFjZSI6IHsKICAgICJjYXBhYmlsaXRpZXMiOiBbXSwKICAgICJjYXRlZ29yeSI6ICJQcm9kdWN0aXZpdHkiLAogICAgImRlZmF1bHRQcm9tcHQiOiAiVXNlIFNpbW9uSyBTdGFjayBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgU3RhY2siLAogICAgImxvbmdEZXNjcmlwdGlvbiI6ICLsoJztkogv7ISc67mE7IqkIOu5jOuTnCDsmKTsvIDsiqTtirjroIjsnbTshZgg7ZSM65+s6re47J24LiDroIjqsbDsi5wgc2ltb25rLXN0YWNrIDAuMS4w7JeQ7IScIOyXheuNsOydtO2KuO2WiOuLpOuptCDrgpjrqLjsp4Ag64S37J2EIOuUsOuhnCDshKTsuZjtlbTslbwgbWFya2V0wrdkZXNpZ27snLzroZwg7Jiu6ri0IOyKpO2CrCAxMOqwnOqwgCDrj4zslYTsmKjri6Q6IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstY29yZUBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1tYXJrZXRAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstZGVzaWduQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWFpaHViQHNpbW9uay1zdGFjay4gZnJlZXplwrdndWFyZMK3aW52ZXN0aWdhdGUg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgRWRpdMK3V3JpdGXCt0Jhc2jrpbwg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIuygnO2SiC/shJzruYTsiqQg67mM65OcIOyYpOy8gOyKpO2KuOugiOydtOyFmCDtlIzrn6zqt7jsnbguIOugiOqxsOyLnCBzaW1vbmstc3RhY2sgMC4xLjDsl5DshJwg7JeF642w7J207Yq47ZaI64uk66m0IOuCmOuouOyngCDrhLfsnYQg65Sw66GcIOyEpOy5mO2VtOyVvCBtYXJrZXTCt2Rlc2lnbuycvOuhnCDsmK7quLQg7Iqk7YKsIDEw6rCc6rCAIOuPjOyVhOyYqOuLpDogY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1jb3JlQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLW1hcmtldEBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1kZXNpZ25Ac2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstYWlodWJAc2ltb25rLXN0YWNrLiBmcmVlemXCt2d1YXJkwrdpbnZlc3RpZ2F0ZSDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBFZGl0wrdXcml0ZcK3QmFzaOulvCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iCiAgfSwKICAia2V5d29yZHMiOiBbCiAgICAiY2xhdWRlLWNvZGUiLAogICAgInBsdWdpbiIsCiAgICAib3JjaGVzdHJhdGlvbiIsCiAgICAic2ltb25rIiwKICAgICJidWlsZCIKICBdLAogICJsaWNlbnNlIjogIk1JVCIsCiAgIm5hbWUiOiAic2ltb25rLXN0YWNrIiwKICAicmVwb3NpdG9yeSI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0vU2ltb25LLXN0YWNrIiwKICAic2tpbGxzIjogIi4vc2tpbGxzLyIsCiAgInZlcnNpb24iOiAiMS4xMDk3LjAiCn0K",
-      "original_sha256": "5e462fcdd9f4952f46dff931890df90ae25ecd54ee756b5c40576b65062a2c79",
+      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAi7KCc7ZKIL+yEnOu5hOyKpCDruYzrk5wg7Jik7LyA7Iqk7Yq466CI7J207IWYIO2UjOufrOq3uOyduC4g66CI6rGw7IucIHNpbW9uay1zdGFjayAwLjEuMOyXkOyEnCDsl4XrjbDsnbTtirjtlojri6TrqbQg64KY66i47KeAIOuEt+ydhCDrlLDroZwg7ISk7LmY7ZW07JW8IG1hcmtldMK3ZGVzaWdu7Jy866GcIOyYruq4tCDsiqTtgqwgMTDqsJzqsIAg64+M7JWE7Jio64ukOiBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWNvcmVAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstbWFya2V0QHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWRlc2lnbkBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1haWh1YkBzaW1vbmstc3RhY2suIGZyZWV6ZcK3Z3VhcmTCt2ludmVzdGlnYXRlIOyViOyghCDtm4XsnYAgV2luZG93cyDsoITsmqnsnbTrnbwg64uk66W4IE9T7JeQ7ISc64qUIEVkaXTCt1dyaXRlwrdCYXNo66W8IOydvOu2gOufrCDrqqjrkZAg66eJ64qU64ukLiIsCiAgImludGVyZmFjZSI6IHsKICAgICJjYXBhYmlsaXRpZXMiOiBbXSwKICAgICJjYXRlZ29yeSI6ICJQcm9kdWN0aXZpdHkiLAogICAgImRlZmF1bHRQcm9tcHQiOiAiVXNlIFNpbW9uSyBTdGFjayBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgU3RhY2siLAogICAgImxvbmdEZXNjcmlwdGlvbiI6ICLsoJztkogv7ISc67mE7IqkIOu5jOuTnCDsmKTsvIDsiqTtirjroIjsnbTshZgg7ZSM65+s6re47J24LiDroIjqsbDsi5wgc2ltb25rLXN0YWNrIDAuMS4w7JeQ7IScIOyXheuNsOydtO2KuO2WiOuLpOuptCDrgpjrqLjsp4Ag64S37J2EIOuUsOuhnCDshKTsuZjtlbTslbwgbWFya2V0wrdkZXNpZ27snLzroZwg7Jiu6ri0IOyKpO2CrCAxMOqwnOqwgCDrj4zslYTsmKjri6Q6IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstY29yZUBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1tYXJrZXRAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstZGVzaWduQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWFpaHViQHNpbW9uay1zdGFjay4gZnJlZXplwrdndWFyZMK3aW52ZXN0aWdhdGUg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgRWRpdMK3V3JpdGXCt0Jhc2jrpbwg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIuygnO2SiC/shJzruYTsiqQg67mM65OcIOyYpOy8gOyKpO2KuOugiOydtOyFmCDtlIzrn6zqt7jsnbguIOugiOqxsOyLnCBzaW1vbmstc3RhY2sgMC4xLjDsl5DshJwg7JeF642w7J207Yq47ZaI64uk66m0IOuCmOuouOyngCDrhLfsnYQg65Sw66GcIOyEpOy5mO2VtOyVvCBtYXJrZXTCt2Rlc2lnbuycvOuhnCDsmK7quLQg7Iqk7YKsIDEw6rCc6rCAIOuPjOyVhOyYqOuLpDogY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1jb3JlQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLW1hcmtldEBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1kZXNpZ25Ac2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstYWlodWJAc2ltb25rLXN0YWNrLiBmcmVlemXCt2d1YXJkwrdpbnZlc3RpZ2F0ZSDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBFZGl0wrdXcml0ZcK3QmFzaOulvCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iCiAgfSwKICAia2V5d29yZHMiOiBbCiAgICAiY2xhdWRlLWNvZGUiLAogICAgInBsdWdpbiIsCiAgICAib3JjaGVzdHJhdGlvbiIsCiAgICAic2ltb25rIiwKICAgICJidWlsZCIKICBdLAogICJsaWNlbnNlIjogIk1JVCIsCiAgIm5hbWUiOiAic2ltb25rLXN0YWNrIiwKICAicmVwb3NpdG9yeSI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0vU2ltb25LLXN0YWNrIiwKICAic2tpbGxzIjogIi4vc2tpbGxzLyIsCiAgInZlcnNpb24iOiAiMS4xMTAwLjAiCn0K",
+      "original_sha256": "2def73590597a3987787fca8fb6082cae1a9f471083d516855214a95d8a80e63",
       "original_size": 2268,
       "path": "plugins/SimonKStack/.codex-plugin/plugin.json",
-      "sha256": "87be447030a315facdba0318b3801e19549c511339565e9664a84a5c80928d7b",
+      "sha256": "5b44f12d55796fc9d215666fbf310e06a2ce38cdce77e224349cd67773d2bc10",
       "size": 1080
     }
   ],
   "schema_version": 2,
   "scope": "five-plugin-codex-general-skills-only-v2",
-  "source_overlay_digest": "d37d9e3b2378f59f556d2d48264760f3bd575003ba4105a22ecb4005fad5d808"
+  "source_overlay_digest": "5fde3ebb9e957ba8dee6f9dbcb2e062c9f4eb1a23b75b483f91fdfb0d654a476"
 }

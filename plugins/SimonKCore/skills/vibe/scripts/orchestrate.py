@@ -820,8 +820,10 @@ def codex_computer_route(tool):
 
 def codex_computer_argv(cwd):
     """The attended one-shot command for the Terra lane. It keeps the user config, where the Codex app
-    registers Computer Use (the node_repl server and the computer-use plugin)."""
-    return ["codex", "exec", "--json", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only",
+    registers Computer Use (the node_repl server and the computer-use plugin). --ignore-rules still keeps the
+    approved command prefixes (local paths) out of the prompt."""
+    return ["codex", "exec", "--json", "--ephemeral", "--ignore-rules", "--skip-git-repo-check",
+            "--sandbox", "read-only",
             "-C", cwd, "--enable", "computer_use", "-m", CODEX_COMPUTER_MODEL,
             "-c", 'model_reasoning_effort="' + CODEX_COMPUTER_EFFORT + '"', "-"]
 
