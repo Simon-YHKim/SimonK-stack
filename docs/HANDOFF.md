@@ -1,6 +1,24 @@
 # SimonK-stack 세션 인수인계
 
-## Latest — 2026-12-06 12:20 / /vibe 벤더 사용량 균형 — 같은 순위 안에서 덜 쓴 벤더 먼저 (D-141, vibe 2.33.0)
+## Latest — 2026-12-13 11:35 / GPT-6.3 Astra 가 Astra 자리를 모두 맡는다 + 순위표·레지스트리 재확인 (D-142, vibe 2.34.0 · ai-debate 0.2.11)
+
+갱신 시각: 2026-12-13 11:35 KST · 갱신자: Claude Code(Opus 5.5, coding-infra 세션). Simon: "vibe 스킬 관련 해서, gpt 업데이트 가 있어. 확인하고 배정하자. 그리고 배정현황 리프토를 HTML로 보여줘."
+
+- **확인**: OpenAI 12-11 GPT-6.3 Astra(`gpt-6.3-astra`) 출시. 공식 모델 페이지 effort low~max, persistent reasoning 은 effort 를 비우는 별도 모드(최대 24h), 단가 6.2 Astra 와 같음($8/$0.40/$40). Codex 0.177.3 번들 카탈로그 기본 모델(minimal 0.177.0) → 이 PC codex-cli 0.177.4, 계정 목록(prolite)에 있음. 6.3 Sol 없음.
+- **canary**(codex exec read-only xhigh, 빈 폴더, 같은 과제): 블라인드 리뷰 6/6 vs 6/6, SemVer 73/73 vs 73/73, 라인 밸런싱 6 vs 6. 6.3 이 44.2초·출력 1,395 토큰, 6.2 가 59.2초·2,006 토큰. 셸 명령 0. 첫 실행은 stdin 대기로 멈춰 `< /dev/null` 로 다시 돌림.
+- **배정**: 순위표 8행(PLAN·REASONING·CODE_COMPLEX·RESEARCH·AGENTIC·DESIGN_UI·VISION·CODE_REVIEW_FINAL) rank 0 @xhigh, legacy B·A-verify 1순위·C 폴백·인가 게이트·생성물 게이트 폴백·코디네이터·Computer Use·image_gen 드라이버 → 6.3. `gpt-6.2-astra` 는 WITHDRAWN(원장 키). `persistent` → HARNESS_MODES. ai-debate OpenAI 좌석 6.3(좌석 argv canary 정답 23).
+- **만료 해소**: rank.1 창이 12-12 22:42:24 에 끝나 전부 situational·REGISTRY_STALE 이었다. 출처 27개 재확인(첫 응답 11:14:40, 전부 200): 일치 121·불일치 4(전부 Argon — deprecated·도입가 만료, 정정)·확인불가 5. 창 2026-12-13 11:14:40 ~ 12-20 11:14:40.
+- **agy 1.5.30**: 자동 업데이트로 수집기가 Gemini 레인 전부 거부(usage-contract-unverified) → `/usage` 실측(0턴·0토큰·0초·같은 구조, Gemini 주간 0%) 후 허용 목록에 추가. 패치 수집기로 Carbon·Hydrogen·Neon·초안 도구 2개 확인.
+- **Claude 호스트**: Opus 5.5 포함 사실(claude_host.INCLUDED_MODELS)도 7일이 지나 MODEL_INCLUSION_UNVERIFIED → model-config 재확인(11:14:41, 같은 문장) 후 날짜 갱신. 실측 계획: 호스트 15% vs Gemini 0% 라 읽기 전용 행은 균형 규칙으로 Gemini, AGENTIC·DESIGN_UI·VISION 은 호스트 Opus.
+- **검증**: vibe 시험 568 OK, selftest 287/0, ai-debate 112 OK, validate_skill 0/0, run_ci 145 PASS. 새 가드 시험(persistent 제외·6.2 순위 없음·철회·코디네이터·legacy) 변이 5개 모두 잡음. Python 이 CRLF 로 쓴 18개 파일을 LF 로 되돌림(`/skills-src/** -text` 라 .py 는 정규화 안 됨).
+
+### 다음 작업 큐
+- PR → CI → dist 승인(RELEASE.json) → 머지 → main dist → `update-local.ps1 … -Apply -Selftest`.
+- 2026-12-20 11:14 전: 레지스트리·순위표 재확인.
+- 2027-01-12: Gemini 4 캐시 쓰기 1.25배 — 레지스트리 cache_write 채우기.
+- Grok: 중앙 계획기 후보 없음(그대로).
+
+## 2026-12-06 12:20 / /vibe 벤더 사용량 균형 — 같은 순위 안에서 덜 쓴 벤더 먼저 (D-141, vibe 2.33.0)
 
 갱신 시각: 2026-12-06 12:20 KST · 갱신자: Claude Code(Opus 5.5, coding-infra 세션). Simon: "바이브 스킬의 모델 사용을 한번더 검토해줘. 벤더별로 사용량이 비슷하게 사용될수 있도록. 밸런쓰 맞춰서 쓸수 있게 조정해줘."
 

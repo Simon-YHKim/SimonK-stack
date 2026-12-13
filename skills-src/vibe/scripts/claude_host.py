@@ -55,9 +55,10 @@ BRIDGE_DEFAULT_MARKER = "~/.claude default"  # aiuw-claude-bridge.cjs keyForConf
 FACT_TTL_DAYS = 7
 INCLUDED_MODELS: dict[str, dict] = {
     # "Pro, Max, Ultra, Team, Enterprise, and Anthropic API: defaults to Opus 5.5" (model-config), and its
-    # native 1M window needs no [1m] credits (Opus 4.7 and later). Read 2026-12-05 23:41 KST, HTTP 200.
+    # native 1M window needs no [1m] credits (Opus 4.7 and later). Read 2026-12-05 23:41 KST, HTTP 200;
+    # re-read unchanged 2026-12-13 11:14:41 KST (D-142 registry refresh), HTTP 200.
     "claude-opus-5-5": {"plans": ["pro", "max", "ultra", "team", "enterprise"],
-                        "checked_at": "2026-12-05T23:41:21+09:00",
+                        "checked_at": "2026-12-13T11:14:41+09:00",
                         "source": "https://code.claude.com/docs/en/model-config"},
 }
 # Known gaps, shown in the evidence instead of a bare "no fact". Same read as above.
