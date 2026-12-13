@@ -4,15 +4,36 @@
 
 > gpt의 사용 한도가 복구 되었으니, gpt 6.1 계열들을 모두 6.2 계열로 vibe 스킬을 업데이트 한 뒤에, (astra, sol) 병렬로 최대한 돌려서 gpt 계열 모델을 최대한 활용할수 있게 하자. claude 혼자할필요 없어! 추가로 grmini(agy) 역시 gemini 4 neon, argon, hydrogen 이라는 모델들이 업데이트 되었으니 사용량을 고려해서 바이브 스킬에 편입시키고 작업을 시키자! (gpt 이던, gemini 이던, 항상 x 또는 애용갤의 사용자 후기를 확인하고 실효성을 생각해야해. 애매할때는 사용자 후기를 따러라. 예를들어 '한국어 글 작성은 gemini 가 최고존엄인 듯' 이런식의 문장 같은거)
 
+## D-142 (2026-12-13) — Astra 자리는 GPT-6.3 Astra
+
+Simon 지시: "vibe 스킬 관련 해서, gpt 업데이트가 있어. 확인하고 배정하자." 아래 표의 'GPT-6.2 Astra' 자리는 모두 `gpt-6.3-astra` @xhigh 가 맡는다. Sol 자리는 그대로 `gpt-6.2-sol` 이다(6.3 Sol 은 없다). `gpt-6.2-astra` 는 레지스트리에 남지만(Codex 목록에 그대로 있다) 순위표와 Orca 레인에서는 빠졌다(WITHDRAWN_LANES, 원장 호환용 키).
+
+- 출시: OpenAI 가 12월 11일 GPT-6.3 Astra 를 새 플래그십으로 냈다. Codex 0.177.3 번들 카탈로그의 기본 모델이고 `minimal_client_version` 0.177.0 이라 이 PC 의 codex-cli 를 0.174.0 에서 0.177.4 로 올린 뒤 계정 목록에 보였다(plan prolite 포함). 같은 목록은 6.2 Astra 를 "Previous generation" 으로 적는다.
+- 공식 수치(OpenAI 자체 측정): Terminal-Bench 4.1 67.3%(Opus 5.5·Fable 5.2 65.8%, Gemini 4 Neon 61.2%), FrontierCode-AA 2.0 48.4%(Fable 48.8%), AA Intelligence Index 64.0(Fable 64.8). API 단가는 6.2 Astra 와 같다(입력 $8 · 캐시 $0.40 · 출력 $40). ChatGPT Plus·Pro·Business 의 6.3 Astra 사용량은 6.2 Astra 대비 3배다.
+- 반대 관측: 외부 보도는 AA-Omniscience 환각률이 64%로 6.2 Astra·Fable 5.2(59%)보다 높다고 적는다. 출시 이틀째라 애용갤·Reddit 사용기는 찾지 못했다. 그래서 GPT 산출물 수용 규칙(다른 벤더 리뷰 또는 시험 증거)은 그대로 둔다.
+- 새 단계 `persistent`: 한 요청에 몇 시간~하루를 쓰는 지속 작업 모드다. 일반 워커 effort 가 아니므로 `model_registry.HARNESS_MODES` 에 넣어 `ultra` 처럼 뺀다.
+- canary(12-13 오전 11시 20분대 KST, codex-cli 0.177.4, `codex exec --ephemeral --ignore-user-config --sandbox read-only`, 빈 폴더, 입력은 프롬프트 안에만, xhigh, 6.3 과 6.2 를 같은 과제로):
+
+| 과제 | GPT-6.3 Astra | GPT-6.2 Astra |
+|---|---|---|
+| 최종 리뷰: 심은 결함 6개(경쟁 상태·벽시계·무한 루프·없는 값 반환·권한 캐시 무효화 없음·PEP 479) | 6/6 + 유효 추가 2건(음수 n·캐시 메모리), 블라인드 채점 | 6/6 + 같은 추가 2건 |
+| 구현: SemVer 2.0.0 정렬 키(숨은 시험 73개, 정답·오답 구현으로 시험 자체를 먼저 검증) | 73/73 | 73/73 |
+| 추론: 라인 밸런싱 최소 작업장(RPW 휴리스틱은 7, 정답 6) | 6 · 배정 유효 · 하한 증명 | 6 · 배정 유효 · 같은 증명 |
+| 걸린 시간 합계 | 44.2초 | 59.2초 |
+| 출력 토큰(추론 포함) 합계 | 1,395 | 2,006 |
+| 셸 명령 실행 | 0 | 0 |
+
+품질은 같았고 6.3 이 25% 빨랐고 출력은 30% 적었다. 과제 셋은 작고 정답이 정해진 문제라 장시간 에이전트 작업·연구·UI 품질은 재지 않았다. 배너는 `model: gpt-6.3-astra`, `reasoning effort: xhigh` 였다. ai-debate OpenAI 좌석도 그 좌석의 argv 그대로 고정 질문(2026년 12월 평일 수, 정답 23)에 맞게 답해 6.3 Astra 로 옮겼다(ai-debate 0.2.11).
+
 ## 배정과 확인 방법
 
 | 작업 | 기본 선택 | 결과를 받을 때 |
 |---|---|---|
 | 일상 구현·문서·1차 리뷰 | GPT-6.2 Sol. 검토만 하면 Hydrogen low도 같은 순위 | 수용 조건별 테스트 결과 또는 다른 벤더의 리뷰. stub, 요구사항 누락, 범위 밖 diff 확인 |
-| 설계·복잡한 디버깅·연구·에이전트·최종 리뷰 | GPT-6.2 Astra @xhigh. 독립 단계는 Sol과 동시에 배정 | Claude 순서 유지. GPT 두 모델은 한 벤더이며 Codex 한도를 공유 |
+| 설계·복잡한 디버깅·연구·에이전트·최종 리뷰 | GPT-6.3 Astra @xhigh(D-142, 그 전 6.2 Astra). 독립 단계는 Sol과 동시에 배정 | Claude 순서 유지. GPT 두 모델은 한 벤더이며 Codex 한도를 공유 |
 | 한국어 산문 | Neon medium 초안, 사용할 수 없으면 Argon high | 다른 벤더가 수치·고유명사·날짜·주장·문장 사이 모순 대조 |
 | 코드·설계 보조 / 대량 / 추론 2차 의견 | Neon high / Hydrogen low / Argon high | agy는 제공한 브리프의 텍스트 결과를 한 번 반환. 실행 직전 모델 목록과 포함 사용량 재확인 |
-| 화면 조작 | Codex Computer Use 담당은 6.2 Astra | 현재 호스트와 모델이 확인돼야 한다. Bot 우선·로컬 도구·사람 승인 조건 유지. 새 Terra가 나오면 같은 과제로 재평가 |
+| 화면 조작 | Codex Computer Use 담당은 6.3 Astra(D-142) | 현재 호스트와 모델이 확인돼야 한다. Bot 우선·로컬 도구·사람 승인 조건 유지. 새 Terra가 나오면 같은 과제로 재평가 |
 
 D-101의 GPT 한 자리 제약과 D-130의 6.1 Sol 공정 예외는 종료한다. 6.1 Terra·Sol과 6 Astra의 과거 원장 키는 보존한다.
 D-127 순위는 11월 24일 06:07:33부터 12월 1일 00:00 KST까지다.

@@ -27,7 +27,9 @@ DOMAINS = {
     "google": {"ai.google.dev", "cloud.google.com", "antigravity.google"},
     "xai": {"docs.grok.com", "docs.x.ai", "x.ai"},  # docs.x.ai 301s to docs.grok.com since 2026-12 (D-138).
 }
-HARNESS_MODES = {"ultra", "ultracode"}  # Dynamic delegation, not ordinary API effort.
+# Dynamic delegation or long-running autonomy, not ordinary API effort. D-142: GPT-6.3 Astra's
+# "persistent" level keeps working for hours or a day on one request, so no worker may take it.
+HARNESS_MODES = {"ultra", "ultracode", "persistent"}
 PRICE_SCOPE = "direct-api-standard-usd-per-million-tokens"
 
 

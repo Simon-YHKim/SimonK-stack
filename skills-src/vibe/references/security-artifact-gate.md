@@ -14,9 +14,10 @@
 
 ## D-131 current model binding
 
-The current fallback and authorization lane is `gpt-6.2-astra` at `xhigh`. Apply the D-102 trigger, G1,
+The current fallback and authorization lane is `gpt-6.3-astra` at `xhigh` (D-142, 2026-12-13; `gpt-6.2-astra` before).
+Apply the D-102 trigger, G1,
 rubric and fail-closed contract below. The quoted D-101/D-102 decisions and all recorded canaries describe
-the earlier model. Use new transport evidence for 6.2.
+the earlier model. Use new transport evidence for 6.3.
 
 ## Purpose
 

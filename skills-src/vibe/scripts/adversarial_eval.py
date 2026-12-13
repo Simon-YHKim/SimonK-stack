@@ -101,6 +101,7 @@ VENDOR_OF = {
     "claude-sonnet-5-5": "claude",
     "claude-sonnet-5": "claude",
     "claude-haiku-5-5": "claude",
+    "gpt-6.3-astra": "codex",
     "gpt-6.2-astra": "codex",
     "gpt-6.2-sol": "codex",
     "gpt-6.1-terra": "codex",

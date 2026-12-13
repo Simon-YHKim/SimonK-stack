@@ -231,6 +231,16 @@
 #   /vibe 의 기본 배정은 중앙 계획기의 순위표(references/task-fit-policy.json)이고 거기서 RESEARCH · AGENTIC 1순위가 Sol 이다.
 #   중앙 계획기는 작업 유형으로 한 번 더 좁힌다(orchestrate.OWNER_LANE_TASKS) — research-deep 공정에는 기획·글쓰기
 #   단계도 있기 때문이다.
+#
+# ── 2026-12-13 D-142 — GPT Astra 자리를 gpt-6.3-astra 로 (2.34.0) ──
+#   Simon 지시("gpt 업데이트가 있어. 확인하고 배정하자") · 35.8 1단 · D-91 세대 교체 원칙.
+#   OpenAI 가 2026-12-11 GPT-6.3 Astra 를 새 플래그십으로 냈고(Codex 0.177.3 번들 카탈로그 기본 모델 ·
+#   minimal_client_version 0.177.0) Codex 카탈로그는 gpt-6.2-astra 를 'Previous generation' 으로 적는다.
+#   Astra 가 서던 자리(B · A-verify 1순위 · C 끝 폴백 · 인가 게이트 · 생성물 게이트 폴백 · 코디네이터)를
+#   gpt-6.3-astra @xhigh 로 옮기고 gpt-6.2-astra 는 WITHDRAWN_LANES 로 보낸다(원장 호환용 키는 남긴다).
+#   Sol 자리는 그대로 gpt-6.2-sol 이다 — 6.3 Sol 은 없다. 새 'persistent' 단계(몇 시간~하루 자율 작업)는
+#   일반 워커 effort 가 아니다: model_registry.HARNESS_MODES 가 ultra 처럼 뺀다.
+#   canary: references/d131-model-routing.md 의 D-142 절(6.3 대 6.2 Astra 같은 과제 3개 · xhigh · 읽기 전용).
 import hashlib
 import json
 import os
@@ -376,10 +386,15 @@ LANES = {
         "ctx": "canary 통과 · 인증서 전 · Orca 미등록 id → low~max · high 이상 정책 밖 · 10만 토큰 초과 입력 미측정",
         "orca_efforts": ("low", "medium", "high", "xhigh", "max"),
     },
+    "gpt-6.3-astra": {
+        "cli": "codex", "vendor": "codex", "effort_style": "flag",
+        "dispatch": "orca", "std": "xhigh", "top": "xhigh",
+        "ctx": "D-142 · 계획·최종 리뷰 · Orca 실행 인증 대기", "orca_efforts": ("low", "medium", "high", "xhigh"),
+    },
     "gpt-6.2-astra": {
         "cli": "codex", "vendor": "codex", "effort_style": "flag",
         "dispatch": "orca", "std": "xhigh", "top": "xhigh",
-        "ctx": "D-131 · 계획·최종 리뷰 · Orca 실행 인증 대기", "orca_efforts": ("low", "medium", "high", "xhigh"),
+        "ctx": "D-142 철회 · 원장 호환용(우선순위 밖)", "orca_efforts": ("low", "medium", "high", "xhigh"),
     },
     "gpt-6.2-sol": {
         "cli": "codex", "vendor": "codex", "effort_style": "flag",
@@ -593,7 +608,8 @@ DEPRECATED_LANE_PINS = {"gpt-daybreak-blue-latest": "security-artifact-gate"}
 #   불변식(테스트가 잡는다): codex 벤더 LANES 키 = {gpt-6-astra} ∪ DEPRECATED_LANES ∪ WITHDRAWN_LANES.
 #   새 codex 레인을 LANES 에 넣으면서 여기에도 우선순위 목록에도 넣지 않으면 그 테스트가 실패한다.
 #   되살리려면 여기서 조용히 빼지 않는다 — Simon 의 지시나 별도 결정 기록이 먼저다.
-WITHDRAWN_LANES = {"gpt-6-astra", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"}
+# D-142 (2026-12-13): gpt-6.2-astra 를 뺐다 — Astra 자리는 gpt-6.3-astra 다.
+WITHDRAWN_LANES = {"gpt-6.2-astra", "gpt-6-astra", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"}
 
 # 철회된 레인이 그래도 서는 공정 (D-130 · 2026-11-16 · Simon 지시). {레인: (공정, ...)}.
 #   DEPRECATED_LANE_PINS 와 같은 구조다: validate_plan 은 공정이 여기 있을 때만 LANE_WITHDRAWN 을 내지 않는다.
@@ -603,7 +619,7 @@ WITHDRAWN_LANE_SCOPES = {}
 # effort 가 한 값으로 고정된 레인 (D-101 · D-130). 정책 사다리(std/top)만으로는 allow_off_ladder 가 다른 값을 열 수 있어
 #   따로 고정한다 — validate_effort 와 codex_exec_argv 가 이 값 밖을 전부 거부한다(off-ladder 포함).
 #   원장은 영향받지 않는다: ledger_efforts 는 과거 행(astra@high·@medium)을 계속 읽는다.
-EFFORT_PINNED = {"gpt-6.2-astra": "xhigh", "gpt-6-astra": "xhigh", "gpt-6.1-sol": "xhigh"}
+EFFORT_PINNED = {"gpt-6.3-astra": "xhigh", "gpt-6.2-astra": "xhigh", "gpt-6-astra": "xhigh", "gpt-6.1-sol": "xhigh"}
 
 # 고정 공정의 폴백 (D-102 · 2026-10-12 · Simon 판정). {공정: (레인, effort)}.
 #   고정 배정(PROCESSES)은 바뀌지 않는다. 폴백은 호출자가 validate_plan(fixed_unavailable={공정: [사유]})으로
@@ -611,7 +627,8 @@ EFFORT_PINNED = {"gpt-6.2-astra": "xhigh", "gpt-6-astra": "xhigh", "gpt-6.1-sol"
 #   생성물 게이트가 폴백에 서면 두 보안 게이트가 같은 모델(gpt-6-astra)이 된다. G1_SEC_SAME_MODEL 은 그 상태 하나에서만
 #   면제한다(_sec_same_model_waived). G1(코딩 벤더 ≠ 게이트 벤더)은 면제하지 않는다 — 폴백 레인도 codex 다.
 #   '설 수 없음'은 가용성 문제다(계획기 거부 · 카탈로그에서 사라짐). 게이트가 돌아서 낸 판정은 폴백 사유가 아니다.
-FIXED_FALLBACKS = {"security-artifact-gate": ("gpt-6.2-astra", "xhigh")}
+# D-142 (2026-12-13): 폴백 레인은 gpt-6.3-astra 다(Astra 세대 교체).
+FIXED_FALLBACKS = {"security-artifact-gate": ("gpt-6.3-astra", "xhigh")}
 
 # ⚠ Orca 는 --model 문자열을 검증하지 않는다 (2026-09-06 실측).
 #   존재하지 않는 gpt-9-nonexistent 도 --effort high 면 effort 검증을 통과한다
@@ -672,11 +689,12 @@ CLASS_LANES = {
     #   코디네이터도 astra 가 되어 위 09-06 주석의 '구조적으로 겹칠 수 없다' 는 더는 참이 아니다(겸임 경고).
     #   codex 가 80% 를 넘으면 2순위 claude-fable-5-1 로 강등된다 — effort 를 낮추거나 다른 GPT 레인으로 가지 않는다.
     # D-125 (2026-11-16): 2순위 claude-fable-5-1 → claude-fable-5-2 (같은 자리 · 세대 교체). 옛 키는 원장 호환용이다.
-    "B":          ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5"],
+    # D-142 (2026-12-13): astra 자리는 gpt-6.3-astra 다(같은 자리 · 세대 교체).
+    "B":          ["gpt-6.3-astra", "claude-fable-5-2", "claude-opus-5-5"],
     # D-28 #4 (Q-260913-08 승인 2026-09-16) — 대조·판정. 심판안 순서 그대로: astra → fable → opus.
     #   읽기 전용 클래스라 G1 과 무관하다(코딩이 아니다). 파일을 바꾸면 validate_plan 이 A_VERIFY_WRITES 로 막는다.
     #   D-125 (2026-11-16): fable 자리는 claude-fable-5-2 다.
-    "A-verify":   ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5"],
+    "A-verify":   ["gpt-6.3-astra", "claude-fable-5-2", "claude-opus-5-5"],
     # D-28 #6: grok 은 새 계정 실호출 통과 전 blocked(make_intake 가 건너뛴다) → sol → opus.
     #   2026-09-20 08:33 실호출 OK(41.5초) — M3 해소. 상태는 여전히 make_intake 가 실호출로 판정한다
     #   (여기에 고정하지 않는다: G12 창이 24시간이라 하루 지나면 다시 미확인이다).
@@ -684,11 +702,11 @@ CLASS_LANES = {
     #   GPT 가 필요하면 끝의 gpt-6-astra(@xhigh 고정)다. astra 는 코디네이터이기도 해서 이 폴백이 쓰이면
     #   coordinator_conflict() 가 경고한다.
     # D-125 (2026-11-16 · Simon 지시 "벤더별 최신 업데이트"): 1순위 grok-4.6 → grok-4.7 (CLI 기본 모델 · 세대 교체).
-    "C-realtime": ["grok-4.7", "claude-opus-5-5", "gpt-6.2-astra"],
+    "C-realtime": ["grok-4.7", "claude-opus-5-5", "gpt-6.3-astra"],
     # D-28 #7: gemini 는 dispatch "unavailable" 이라 기본 채움이 건너뛴다(#12) — D-101 부터 오늘 기본은 opus 다
     #   (그 전에는 sol). opus·astra 가 BigQuery·Firebase 작업을 대신할 수 있는지는 미확인.
     # D-125 (2026-11-16): 1순위 gemini-3.8-flash → gemini-4-hydrogen (3.8 Flash 후속 · dispatch unavailable 그대로).
-    "C-platform": ["gemini-4-hydrogen", "claude-opus-5-5", "gpt-6.2-astra"],
+    "C-platform": ["gemini-4-hydrogen", "claude-opus-5-5", "gpt-6.3-astra"],
     "D":          ["claude-opus-5-5"],            # 고정
     "N":          [],                             # 모델 미사용 — orca CLI
 }
@@ -811,7 +829,7 @@ PROCESSES = [
     #   그때는 아래 인가 게이트와 같은 모델이 되므로 G1_SEC_SAME_MODEL 을 그 상태 하나에서만 면제한다.
     ("security-artifact-gate","B", "보안 — 생성물 안전성 게이트",
      ("gpt-daybreak-blue-latest", "xhigh")),
-    ("security-bizlogic-2nd", "B", "보안 — 비즈니스 로직 · 인가",          ("gpt-6.2-astra", "xhigh")),
+    ("security-bizlogic-2nd", "B", "보안 — 비즈니스 로직 · 인가",          ("gpt-6.3-astra", "xhigh")),
     ("trend-realtime",        "C-realtime", "트렌드 · 실시간",             None),
     ("research-collect",      "C-realtime", "웹 리서치 — 수집",            None),
     ("google-platform",       "C-platform", "Google 플랫폼 (BigQuery/Firebase/Workspace)", None),
@@ -852,7 +870,8 @@ PROC_BY_ID = {p[0]: p for p in PROCESSES}
 #       디스패치를 막지 않는다. 위 ①(겸임 충돌이 구조적으로 0)과 ②(프론티어 좌석을 부기에 쓰지 않는다)는
 #       이제 둘 다 참이 아니다. G1 은 그대로다 — 코디네이터는 구현자가 아니고 코딩은 claude 다.
 #     · 코디네이터로서의 astra canary 는 돌리지 않았다.
-COORDINATOR = ("gpt-6.2-astra", "xhigh")
+#   D-142 (2026-12-13): 코디네이터도 gpt-6.3-astra 로 옮겼다(세대 교체 · 같은 effort).
+COORDINATOR = ("gpt-6.3-astra", "xhigh")
 
 # 탐색 슬롯 제외 (발주 §11)
 # D-28 C2: 코딩은 공정 전용 목록 하나뿐이라 탐색할 2순위가 없다 → 제외에 넣는다.
@@ -879,10 +898,10 @@ OUTPUT_RULES = {
         "deny":  "리포트만 내고 끝내기 — 사람이 읽는 것은 결정 시트 1장이다",
         "why":   "종합 레인이므로 사람의 결정으로 이어져야 한다",
     },
-    "gpt-6.2-astra": {
+    "gpt-6.3-astra": {
         "allow": "계획·설계·복합 디버깅·최종 리뷰. 파일·실행 결과로 요구사항을 대조한다.",
         "deny": "stub, 확인하지 않은 주장, 요청 밖 변경을 완료 근거로 삼기",
-        "why": "D-131 · 다른 벤더 리뷰 또는 시험 증거가 필요하다.",
+        "why": "D-131 · D-142 · 다른 벤더 리뷰 또는 시험 증거가 필요하다.",
     },
     "gpt-6.2-sol": {
         "allow": "일상 구현·문서·1차 리뷰. 독립 작업은 Astra와 같은 라운드에 둔다.",
@@ -981,7 +1000,7 @@ def lanes_for_proc(proc_id, cls=None, falsifiable=False, writes=False):
 
 
 def active_codex_lanes():
-    """codex 벤더에서 새 일을 받을 수 있는 레인 (D-131 — 6.2 Astra·Sol).
+    """codex 벤더에서 새 일을 받을 수 있는 레인 (D-131 · D-142 — 6.3 Astra · 6.2 Sol).
 
     철회(WITHDRAWN_LANES)·폐기 표시(DEPRECATED_LANES) 레인은 뺀다. Daybreak 는 생성물 게이트 고정 자리로만
     서므로 '일반 배정이 가능한 레인'이 아니다.
@@ -1329,7 +1348,7 @@ def codex_exec_argv(model, effort, sandbox="read-only", cwd_check=True):
     """
     if model in FORBIDDEN_LANES:
         raise ValueError(f"배정 금지 모델: {_safe(model)}")
-    # D-131 — codex 직행 argv 는 활성 6.2 레인으로만 만든다.
+    # D-131 · D-142 — codex 직행 argv 는 활성 레인(6.3 Astra · 6.2 Sol)으로만 만든다.
     #   철회된 레인 · 폐기 표시된 별칭(Daybreak 는 생성물 게이트 고정 자리 하나뿐이고 그 자리는 Orca 계획 검증을
     #   거친다) · LANES 에 없는 GPT id(gpt-6-sol · gpt-5.5 · 오타)는 전부 여기서 막힌다.
     if model not in active_codex_lanes():
@@ -1826,6 +1845,10 @@ def emit_md():
     L.append("")
     L.append("**D-131 (2026-11-24)**: D-130의 6.1 Sol 예외를 종료했다. GPT-6.2 Sol과 Astra는 독립 단계에서 병렬로 쓴다. "
              "레거시 Orca 코딩 라운드의 고정 보안 게이트와 G1 독립성 검사는 계속 적용한다. Gemini 4 세 모델은 agy 경로를 쓴다.")
+    L.append("")
+    L.append("**D-142 (2026-12-13)**: OpenAI가 12월 11일 낸 GPT-6.3 Astra가 Astra 자리를 모두 맡는다(B·A-verify 1순위, "
+             "C 끝 폴백, 인가 게이트, 생성물 게이트 폴백, 코디네이터, 모두 xhigh). GPT-6.2 Astra는 철회 레인이 됐고 Sol 자리는 "
+             "그대로 GPT-6.2 Sol이다.")
     L.append("")
     L.append("**D-133 (2026-11-28)**: Antigravity가 11월 30일 Gemini 4 Argon을 뺀다. Argon이 맡던 agy 추론 2차 의견·"
              "최종 리뷰·설계 보조는 Carbon high, 한국어 초안 대체는 Carbon medium으로 옮겼다.")
