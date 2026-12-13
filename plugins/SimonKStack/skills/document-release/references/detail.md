@@ -449,7 +449,7 @@ committing.
 git commit -m "$(cat <<'EOF'
 docs: update project documentation for vX.Y.Z.W
 
-Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
+Co-Authored-By: Claude [running model, e.g. Opus 5.5] <noreply@anthropic.com>
 EOF
 )"
 ```

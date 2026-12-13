@@ -60,7 +60,7 @@ Integrated in full on 2026-10-21 (hub D-117):
   through $HOME-anchored commands (D-62).
 - `health`
 - `investigate` — unchanged here: still not installed from this folder (D-68).
-  See the safety note below.
+  See the safety-skills note above.
 - `land-and-deploy`
 - `learn`
 - `make-pdf`
@@ -111,3 +111,18 @@ Vendored on 2026-12-13 at commit `06e8c3d63007343b04bc2640420b551dce3d27c0`:
   runtime overlay skips it (no upstream folder of that name).
 
 **Total**: 1 vendored
+
+## Source: [obsidianmd/obsidian-skills](https://github.com/obsidianmd/obsidian-skills) (MIT)
+
+Vendored on 2026-05-23 (SimonK-stack `0453b502`) from what was then
+`kepano/obsidian-skills`; upstream now lives at `obsidianmd/obsidian-skills`.
+Copyright (c) 2026 Steph Ango (@kepano), MIT. Descriptions, versions and evals
+are SimonK's; the D-145 blocked-page line in `defuddle` is a SimonK addition.
+
+- `defuddle`
+- `json-canvas`
+- `obsidian-bases`
+- `obsidian-cli`
+- `obsidian-markdown`
+
+**Total**: 5 vendored

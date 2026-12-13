@@ -794,7 +794,7 @@ docs: generate [scope] documentation (Diataxis)
 
 Quadrants: [list which quadrants were produced]
 
-Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>
+Co-Authored-By: Claude [running model, e.g. Opus 5.5] <noreply@anthropic.com>
 EOF
 )"
 ```

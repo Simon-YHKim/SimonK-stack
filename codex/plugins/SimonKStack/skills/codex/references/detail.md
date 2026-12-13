@@ -659,8 +659,8 @@ tasks (OpenAI issues #8545, #8402, #6931). Users can override with `--xhigh` fla
 **Web search:** All codex commands use `--enable web_search_cached` so Codex can look up
 docs and APIs during review. This is OpenAI's cached index — fast, no extra cost.
 
-If the user specifies a model (e.g., `/codex review -m gpt-5.1-codex-max`
-or `/codex challenge -m gpt-5.2`), pass the `-m` flag through to codex.
+If the user specifies a model (e.g., `/codex review -m gpt-6.2-sol`
+or `/codex challenge -m gpt-6.3-astra`), pass the `-m` flag through to codex.
 
 ---
 
