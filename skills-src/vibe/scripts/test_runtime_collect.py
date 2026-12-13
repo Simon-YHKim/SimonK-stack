@@ -395,7 +395,8 @@ class RuntimeCollectionTests(unittest.TestCase):
 
     def agy_prose_raw(self, family=0.95, gemini=0.8, family_bucket=True):
         raw = agy_raw()
-        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-carbon-high", "gemini-4-neon-xhigh"]
+        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-carbon-high", "gemini-4-hydrogen-medium",
+                             "gemini-4-neon-xhigh"]
         groups = raw["command"]["data"]["groups"]
         groups[0]["buckets"] = [{"id": "gemini-weekly", "window": "weekly", "remaining_fraction": gemini,
                                  "reset_time": "2026-09-26T00:48:24Z"},
@@ -428,6 +429,9 @@ class RuntimeCollectionTests(unittest.TestCase):
     def test_d131_other_family_and_unknown_window_cannot_open_a_lane(self):
         raw = self.agy_prose_raw()
         obs = self.parse("antigravity", raw)
+        # Positive control: with the shared Gemini windows both lanes open.
+        for slug in ("gemini-4-neon-medium", "gemini-4-hydrogen-medium"):
+            self.assertEqual(self.m.agy_prose_tool(obs, slug)["tool_ref"], slug)
         obs["quota_windows"] = [w for w in obs["quota_windows"] if "carbon" in w["bucket"]]
         self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-neon-medium"))
         self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-hydrogen-medium"))
@@ -952,6 +956,7 @@ class ClaudeHostTests(unittest.TestCase):
 
     def test_d150_a_ranked_seat_effort_runs_the_subagent_at_that_effort(self):
         import orchestrate
+        import run_state
         with self.subagent_facts():
             obs = self.observe(record=bridge(self.key, five=40, seven=20))
             host = self.h.candidate(obs, self.subagent_registry())
@@ -974,8 +979,14 @@ class ClaudeHostTests(unittest.TestCase):
                     self.assertEqual(node["route"]["requested_effort"], effort)
                     self.assertEqual(node["handoff"]["agent"], {"model": "sonnet", "effort": effort})
                     self.assertEqual((node["selection"]["mode"], node["selection"]["rank"]), ("ranked", 0))
+                    run_state.validate_plan(plan, NOW)  # The variant ID is a valid route for the Store.
                     copy = orchestrate.ranked_subagent_variants(runtime["candidates"], node, policy, NOW)[-1]
                     self.assertEqual((copy["quality_tier"], copy["effort_by_demand"]["critical"]), (tier, effort))
+            # A runtime that already carries a copy gets no second one with the same ID.
+            once = orchestrate.ranked_subagent_variants([host, *subs], {"task_type": "BULK_LIGHT"}, policy, NOW)
+            twice = orchestrate.ranked_subagent_variants(once, {"task_type": "BULK_LIGHT"}, policy, NOW)
+            self.assertEqual([c["id"] for c in twice], [c["id"] for c in once])
+            self.assertEqual(len({c["id"] for c in once}), len(once))
             # Without a table the runtime is offered unchanged.
             self.assertEqual(orchestrate.ranked_subagent_variants([host, *subs], {"task_type": "BULK_LIGHT"}, None, NOW),
                              [host, *subs])

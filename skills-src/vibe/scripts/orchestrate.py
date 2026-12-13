@@ -500,6 +500,7 @@ def ranked_subagent_variants(candidates, step, fit_policy, now):
     """
     entries = task_ranking(fit_policy, step.get("task_type"), now)[0] if isinstance(fit_policy, dict) else None
     out = list(candidates)
+    seen = {c.get("id") for c in candidates if isinstance(c, dict)}  # A runtime that already carries a copy keeps one.
     for c in candidates:
         if not isinstance(c, dict) or c.get("transport") != "host-subagent" or not isinstance(c.get("id"), str):
             continue
@@ -513,8 +514,12 @@ def ranked_subagent_variants(candidates, step, fit_policy, now):
             if (effort == c.get("requested_effort") or effort not in c.get("transport_efforts", [])
                     or effort not in c.get("provider_efforts", []) or effort not in claude_host.EFFORT_TIER):
                 continue
+            ident = "%s@%s" % (c["id"], effort)
+            if ident in seen:
+                continue
+            seen.add(ident)
             tier = min(claude_host.EFFORT_TIER[effort], claude_host.MODEL_TIER_CAP.get(c.get("model"), 3))
-            out.append(dict(c, id="%s@%s" % (c["id"], effort), requested_effort=effort, quality_tier=tier,
+            out.append(dict(c, id=ident, requested_effort=effort, quality_tier=tier,
                             effort_by_demand=dict.fromkeys(("routine", "reasoning", "critical"), effort),
                             evidence="%s; D-150 ranked seat: Agent tool effort %s" % (c.get("evidence", ""), effort)))
     return out

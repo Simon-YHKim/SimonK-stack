@@ -3896,7 +3896,7 @@ class OrchestrationTests(unittest.TestCase):
                 # Astra runs at its D-101 xhigh pin unless Simon ranked another effort for that one type (D-150).
                 task = re.match(r"\| `(\w+)`", row).group(1)
                 for effort in re.findall(r"`gpt-6\.3-astra` @(\w+)", row):
-                    self.assertIn(effort, self.m.OWNER_EFFORT_EXCEPTIONS.get((task, "gpt-6.3-astra"), {"xhigh"}) | {"xhigh"})
+                    self.assertIn(effort, self.m.OWNER_EFFORT_EXCEPTIONS.get((task, "gpt-6.3-astra"), {"xhigh"}))
                 if re.search(r"\bgpt-", row):  # A model id; "chatgpt-asset-chats" (D-149) is a skill.
                     self.assertRegex(row, r"gpt-6\.(?:3-astra` @|2-sol`)")
         self.assertNotIn("shadow-only", text)

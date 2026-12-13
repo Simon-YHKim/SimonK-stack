@@ -71,6 +71,14 @@ class D131Routes(unittest.TestCase):
         draft = next(s for s in orchestrate.make_plan(req, {}, runtime, now)["steps"] if s["id"] == "draft")
         self.assertEqual((draft["route"]["model"], draft["selection"]["rank"]), (agy_lanes.NEON, 0))
         self.assertEqual(draft["handoff"]["model"], "gemini-4-neon-medium")
+        # Without the Neon lane, Carbon medium drafts at rank 1 and the skipped Neon rank is named.
+        neon = next(t for t in runtime["prose_tools"] if t["tool_ref"] == "gemini-4-neon-medium")
+        runtime["prose_tools"].remove(neon)
+        draft = next(s for s in orchestrate.make_plan(req, {}, runtime, now)["steps"] if s["id"] == "draft")
+        self.assertEqual((draft["route"]["model"], draft["selection"]["rank"], draft["handoff"]["model"]),
+                         (agy_lanes.CARBON, 1, "gemini-4-carbon-medium"))
+        self.assertEqual([item["rank"] for item in draft["selection"]["skipped"]], [0])
+        runtime["prose_tools"].append(neon)
         # agy reports one Gemini usage for both families here, so the ceiling closes both prose lanes.
         for tool in runtime["prose_tools"]:
             tool["quota"]["used_pct"] = 85
