@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 · vibe-update 0.1.0
+
+The new `vibe-update` skill (SimonKCore) checks in one run what changed for the /vibe stack on this PC. It covers the installed SimonK-stack against origin/main (through update-local.ps1's own preview), the pinned gstack runtime against its newest upstream release, Orca and its skills, and the Codex, agy and Grok model catalogs against model-registry.json, together with ranking and fact expiry. It also covers vendor CLI versions, physical skill copies against skills-src (copies that differ only in CRLF line endings are counted apart), third-party pin files and the insane-search plugin (hub D-145). `check` reads only and writes one state file. `apply` runs update-local.ps1 -Apply -Selftest only when every check run on main is green, and the Orca skill sync only when its dry-run plans an update. It never re-pins an upstream, installs a CLI or plugin, or changes a link. agy always runs with auto-update disabled and is never sent /usage.
+
 ## 2026-12-13 · D-142
 
 /vibe 2.34.0 moves every GPT Astra seat to GPT-6.3 Astra, which OpenAI released on December 11. It covers design, complex coding, research, agentic work, UI, vision and final code review, plus the security gates, the coordinator and the image driver, all at xhigh. GPT-6.2 Sol keeps the everyday coding seat because there is no 6.3 Sol. On the same three tasks both Astra versions scored the same, and 6.3 was 25% faster. The model facts were re-read and the ranking window renewed to December 20, because it had expired on December 12. ai-debate 0.2.11 seats GPT-6.3 Astra for OpenAI. The usage collector also accepts agy 1.5.30, which had updated itself and blocked every Gemini route.
