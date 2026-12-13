@@ -1875,7 +1875,10 @@ class OrchestrationTests(unittest.TestCase):
     def test_docs_pin_debate_version_and_state_gstack_limits(self):
         skill = (SCRIPT.parent.parent / "SKILL.md").read_text(encoding="utf-8")
         self.assertTrue("`/ai-debate` >= 0.2.0" in skill)
-        doc = (SCRIPT.parent.parent / "references" / "orchestration.md").read_text(encoding="utf-8")
+        # The contract is an index plus topic files under references/orchestration/.
+        refs = SCRIPT.parent.parent / "references"
+        doc = "\n".join(path.read_text(encoding="utf-8") for path in
+                        [refs / "orchestration.md", *sorted((refs / "orchestration").glob("*.md"))])
         for text in ("instruction-level", "274 lines", "gstack-detach", "gstack-repo-mode",
                      "repo classifier", "TASK_SPEC_CHANGED", "TASK_SPEC_MISMATCH"):
             with self.subTest(text=text):
