@@ -1,6 +1,6 @@
 ---
 name: simonk-report
-description: "Use when a simonK run or session needs an HTML report — \"/simonk-report\", \"세션 보고서\", \"session report\". Produces .simonk/reports/*.html with summary, decisions, phase trace, diff, verification and next steps."
+description: "Use when a simonK run or session needs an HTML report — \"/simonk-report\", \"세션 보고서\", \"session report\"; runs automatically in simonK Phase 6 unless SIMONK_REPORT=off. Produces self-contained .simonk/reports/*.html and sends it via SendUserFile."
 version: 1.1.0
 allowed-tools:
   - Bash

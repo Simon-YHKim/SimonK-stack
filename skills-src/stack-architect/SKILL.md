@@ -1,6 +1,6 @@
 ---
 name: stack-architect
-description: "Use when deciding technical architecture — \"백엔드 필요해?\", \"tech stack 정해줘\", \"do I need a backend\". Produces frontend, backend and API decisions, deployment candidates from the real workload and a stability roadmap."
+description: "Use when deciding technical architecture — \"백엔드 필요해?\", \"tech stack 정해줘\", \"do I need a backend\". Produces frontend, backend and API decisions, deployment candidates from the real workload and a stability roadmap without assumed pricing."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 version: 1.0.1
 author: simon-stack

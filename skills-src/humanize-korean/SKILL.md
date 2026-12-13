@@ -1,7 +1,7 @@
 ---
 name: humanize-korean
 version: "2.5.4"
-description: "Use when Korean text reads as AI-written — \"AI 티 없애줘\", \"번역투 제거\", \"사람이 쓴 것처럼 윤문\", \"humanize Korean\". Produces a rewritten final.md with content unchanged, checked by change-rate and meaning gates."
+description: "Use when Korean text reads as AI-written — \"AI 티 없애줘\", \"번역투 제거\", \"사람이 쓴 것처럼 윤문\", and follow-ups (\"특정 카테고리만 다시\", \"윤문 강도 조정\", \"이 문단만\", \"2차 윤문\"). Produces a rewritten final.md with content unchanged, checked by change-rate and meaning gates."
 ---
 
 # Humanize Korean — AI 한글 티 제거 오케스트레이터 (v2.5)

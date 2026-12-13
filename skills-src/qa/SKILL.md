@@ -2,7 +2,7 @@
 name: qa
 preamble-tier: 4
 version: 2.1.0
-description: "Use when a web app should be tested and fixed — \"QA 돌려줘\", \"find bugs\", \"test and fix\". Produces requirement-linked checks, fix evidence, health scores and a fail-closed acceptance verdict. Report only: qa-only."
+description: "Use when a web app should be tested and fixed — \"QA 돌려줘\", \"find bugs\", \"test and fix\". Produces requirement-linked checks, fixes and health scores; acceptance fails closed on missing, unexecuted or stale evidence, and high-risk boundaries need negative tests plus human review."
 allowed-tools:
   - Bash
   - Read

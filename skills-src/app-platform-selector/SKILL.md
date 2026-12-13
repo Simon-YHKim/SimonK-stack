@@ -1,6 +1,6 @@
 ---
 name: app-platform-selector
-description: "Use when choosing hybrid, PWA or native — \"PWA vs 네이티브\", \"하이브리드 앱 좋을까\", \"React Native vs Flutter\". Produces a platform decision, store-review risk notes and a framework pick."
+description: "Use when choosing hybrid, PWA or native — \"PWA vs 네이티브\", \"하이브리드 앱 좋을까\", \"React Native vs Flutter\". Produces a platform decision, store-review risk notes without approval guarantees, and a framework pick."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 version: 1.0.1
 author: simon-stack

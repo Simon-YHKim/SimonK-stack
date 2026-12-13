@@ -1,6 +1,6 @@
 ---
 name: multi-terminal-dispatcher
-description: "Use when dispatching ready tasks in parallel — \"parallel terminals\", \"team mode\", \"병렬로 진행\". Returns /vibe wave handles, evidence and unresolved costs under shared account and budget gates; never opens terminal windows."
+description: "Use when dispatching ready tasks in parallel — \"parallel terminals\", \"team mode\", \"병렬로 진행\". Returns /vibe wave handles, evidence and unresolved costs under shared account and budget gates; never opens terminal windows or replays uncertain attempts."
 version: 1.1.2
 ---
 

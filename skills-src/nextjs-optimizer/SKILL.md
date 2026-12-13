@@ -1,6 +1,6 @@
 ---
 name: nextjs-optimizer
-description: "Use when a Next.js 13+ App Router app is slow — \"Next.js 최적화\", \"번들 너무 커\", \"LCP 개선\", \"optimize Next app\". Produces a file-level audit with fixes for images, rendering, code splitting, scripts and caching."
+description: "Use when a Next.js 13+ App Router app is slow — \"Next.js 최적화\", \"번들 너무 커\", \"LCP 개선\", \"optimize Next app\". Produces a file-level audit with fixes for images, rendering, code splitting, scripts and caching. Not tutorials, setup or non-Next React."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon

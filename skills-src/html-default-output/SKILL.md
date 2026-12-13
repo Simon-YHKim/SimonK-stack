@@ -1,6 +1,6 @@
 ---
 name: html-default-output
-description: "Use when a spec, plan, report or PR explanation will be read and judged — \"HTML로 만들어줘\", \"스펙 정리해줘\", \"make this HTML\". Produces self-contained HTML when it serves re-reading, decisions or sharing."
+description: "Use when a spec, plan, report or PR explanation will be read and judged — \"HTML로 만들어줘\", \"스펙 정리해줘\", \"make this HTML\". Produces self-contained HTML only when it serves re-reading, decisions or sharing; length alone never makes a file."
 allowed-tools: Read, Write, Edit, Grep, Glob
 version: 1.1.0
 author: simon-stack

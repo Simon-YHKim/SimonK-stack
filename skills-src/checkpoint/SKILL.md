@@ -2,7 +2,7 @@
 name: checkpoint
 preamble-tier: 2
 version: 1.0.0
-description: "Use when saving or resuming in-session progress — \"checkpoint\", \"save progress\", \"where was I\", \"체크포인트\". Produces a checkpoint of git state, decisions and remaining work, or a resume summary."
+description: "Use when saving or resuming progress across sessions or workspaces — \"checkpoint\", \"save progress\", \"where was I\", \"체크포인트\". Produces a checkpoint of git state, decisions and remaining work, or a resume summary."
 allowed-tools:
   - Bash
   - Read

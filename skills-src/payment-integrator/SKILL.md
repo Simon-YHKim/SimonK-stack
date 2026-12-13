@@ -1,6 +1,6 @@
 ---
 name: payment-integrator
-description: "Use when implementing payments or subscriptions — \"결제 붙여줘\", \"Stripe 연동\", \"PortOne 세팅\", \"인앱결제\". Produces Stripe, PortOne or RevenueCat code, webhooks, a subscription state machine and sandbox tests."
+description: "Use when implementing payments or subscriptions — \"결제 붙여줘\", \"Stripe 연동\", \"PortOne 세팅\", \"인앱결제\". Produces Stripe, PortOne or RevenueCat code, webhook handlers, a subscription state machine, receipt verification and sandbox tests."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 version: 1.0.0
 author: simon-stack

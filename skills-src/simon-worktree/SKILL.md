@@ -1,6 +1,6 @@
 ---
 name: simon-worktree
-description: "Use when parallel sessions need git worktree isolation — \"병렬 작업\", \"worktree 만들어줘\", \"parallel agents\". Produces named worktrees and feat/fix branches with .env handling and cleanup, one branch per session."
+description: "Use when parallel sessions need git worktree isolation, or before a second long task starts — \"병렬 작업\", \"worktree 만들어줘\", \"parallel agents\". Produces named worktrees and feat/fix branches with .env handling and cleanup, one branch per session."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon

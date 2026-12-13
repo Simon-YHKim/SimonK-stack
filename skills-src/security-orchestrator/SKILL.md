@@ -1,6 +1,6 @@
 ---
 name: security-orchestrator
-description: "Use when a whole-stack security audit is wanted — \"보안 점검\", \"배포 전 보안\", \"security audit\". Produces a severity-sorted SUMMARY from five stages: checklist, authz, paid APIs, cso and a codex challenge."
+description: "Use when a whole-stack security audit is wanted — \"보안 점검\", \"배포 전 보안\", \"security audit\". Produces a severity-sorted SUMMARY from checklist, authz, paid-API, cso and codex stages. Narrower scopes: security-checklist, authz-designer, paid-api-guard or cso."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon

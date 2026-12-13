@@ -1,6 +1,6 @@
 ---
 name: find-skill
-description: "Use when looking for an existing skill instead of writing one — \"스킬 찾아\", \"이런 거 하는 스킬 있어?\", \"find a skill\". Produces a ranked list from local INDEX.md, then awesome-claude-skills, with match reason and invocation."
+description: "Use when looking for an existing skill instead of writing one — \"스킬 찾아\", \"이런 거 하는 스킬 있어?\", \"find a skill\". Produces a ranked list with match reason and invocation, preferring local INDEX.md skills; external ones only when none fits."
 version: 1.1.2
 allowed-tools:
   - Read

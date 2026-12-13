@@ -2,7 +2,7 @@
 name: devex-review
 preamble-tier: 3
 version: 1.1.0
-description: "Use when developer experience should be tested live — \"test the DX\", \"DX audit\", \"온보딩 직접 해봐\". Produces a DX scorecard with evidence from real docs, getting-started and CLI runs, compared with plan-devex-review."
+description: "Use when developer experience should be tested live, e.g. after shipping a developer-facing feature — \"test the DX\", \"DX audit\", \"온보딩 직접 해봐\". Produces a DX scorecard with evidence from real docs, getting-started and CLI runs."
 triggers:
   - live dx audit
   - test developer experience

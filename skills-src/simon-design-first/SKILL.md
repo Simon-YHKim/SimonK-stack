@@ -1,6 +1,6 @@
 ---
 name: simon-design-first
-description: "Use when asked for design, UI, landing page or website work — \"디자인 만들어줘\", \"UI 만들어줘\", \"랜딩페이지\", \"design this\". Produces an audience/tone diagnosis, 3-5 references and font options before code. Precedes design-consultation, design-html, design-shotgun."
+description: "Use when asked for design, UI or website work — \"디자인 만들어줘\", \"UI 만들어줘\", \"랜딩페이지\", \"design this\". Produces a diagnosis, 3-5 references and font options, then gets the user's direction before code. Required before design-consultation, design-html, design-shotgun, stitch-design-flow."
 allowed-tools: Read, Write, Edit, WebFetch
 version: 1.0.1
 author: simon-stack

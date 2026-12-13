@@ -2,7 +2,7 @@
 name: test-audit
 preamble-tier: 2
 version: 1.0.0
-description: "Use when a test suite feels bloated or slow — \"테스트 정리\", \"중복 테스트 찾아줘\", \"audit tests\". Produces an evidence-backed removal list of low-value or duplicate tests and the test-only code they keep alive."
+description: "Use when a test suite feels bloated or slow — \"테스트 정리\", \"중복 테스트 찾아줘\", \"audit tests\". Produces an evidence-backed removal list, for approval, of low-value or duplicate tests and the test-only code they keep alive."
 triggers:
   - audit the test suite
   - find low-value tests

@@ -1,6 +1,6 @@
 ---
 name: building-native-ui
-description: "Use when implementing or debugging React Native/Expo UI — \"Expo 화면 짜줘\", \"React Native 만들어\", \"Hermes 빌드 깨짐\". Produces project-compatible screens with Android/iOS checks. Not web React or store submission."
+description: "Use when implementing or debugging React Native/Expo UI after the native path is chosen — \"Expo 화면 짜줘\", \"React Native 만들어\", \"Hermes 빌드 깨짐\". Produces compatible screens with Android/iOS checks; cloud builds need approval. Not web React or store submission."
 version: 2.0.1
 allowed-tools:
   - Bash

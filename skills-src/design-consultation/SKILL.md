@@ -2,7 +2,7 @@
 name: design-consultation
 preamble-tier: 3
 version: 1.1.1
-description: "Use when a project needs a design system — \"design system\", \"create DESIGN.md\", \"브랜드 가이드\". Produces DESIGN.md (aesthetic, type, color, layout, spacing, motion) with previews. Existing sites: plan-design-review."
+description: "Use when a project needs a design system, or new UI starts without DESIGN.md — \"design system\", \"create DESIGN.md\", \"브랜드 가이드\". Produces DESIGN.md (aesthetic, type, color, layout, spacing, motion) with previews. Existing sites: plan-design-review."
 allowed-tools:
   - Bash
   - Read

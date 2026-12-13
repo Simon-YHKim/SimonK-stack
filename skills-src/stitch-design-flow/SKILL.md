@@ -1,6 +1,6 @@
 ---
 name: stitch-design-flow
-description: "Use when Google Stitch prompts for UI mockups are wanted — \"Stitch 프롬프트\", \"목업 프롬프트\", \"design mockup prompts\". Produces Safe, Bold and Wild paste-ready prompts from DESIGN.md, text only."
+description: "Use when Stitch prompts or DESIGN.md-based mockups are wanted — \"디자인 시안 만들어줘\", \"UI 초안\", \"Stitch 프롬프트\", \"design mockup prompts\". Produces Safe, Bold and Wild paste-ready text prompts; no API calls or images. Not HTML or visual QA."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.1.0
 author: simon

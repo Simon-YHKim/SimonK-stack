@@ -1,6 +1,6 @@
 ---
 name: simon-motion-reference
-description: "Use when making motion graphics or a code-rendered video — \"모션그래픽\", \"런칭 영상\", \"motion graphics\". Produces 2-3 credited prompt-motion.com references, a fixed tool and beat map, then anti-AI-look rules before code."
+description: "Use when making motion graphics or a code-rendered video — \"모션그래픽\", \"런칭 영상\", \"motion graphics\". Produces 2-3 credited prompt-motion.com references and a tool and beat map agreed with the user before building; no wholesale prompt copying or unapproved skill installs."
 allowed-tools: Read, WebFetch, WebSearch
 version: 1.0.1
 author: simon-stack

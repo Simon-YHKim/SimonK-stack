@@ -2,7 +2,7 @@
 name: scrape
 preamble-tier: 1
 version: 1.0.1
-description: "Use when web-page data should become structured output — \"웹페이지 데이터 뽑아줘\", \"표 추출해줘\", \"scrape this page\". Produces JSON or CSV with the source URL via the Aside browser; never bypasses logins or CAPTCHAs."
+description: "Use when web-page data should become structured output — \"웹페이지 데이터 뽑아줘\", \"표 추출해줘\", \"scrape this page\". Produces sourced JSON or CSV via the Aside browser without entering credentials or bypassing logins, paywalls or CAPTCHAs."
 allowed-tools:
   - Bash
   - Read

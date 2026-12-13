@@ -1,6 +1,6 @@
 ---
 name: store-launcher
-description: "Use when publishing an app to the stores — \"스토어 출시\", \"Play Store 등록\", \"App Store 심사\", \"ASO\". Produces listing copy and keywords, a Google/Apple policy pre-check, submission steps and an ASO strategy."
+description: "Use when publishing an app to the stores — \"스토어 출시\", \"Play Store 등록\", \"App Store 심사\", \"ASO\". Produces listing assets, a Google/Apple policy pre-check, submission automation (real submits only after explicit confirmation) and an ASO strategy."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 version: 1.0.0
 author: simon-stack

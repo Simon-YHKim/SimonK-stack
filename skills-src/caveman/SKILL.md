@@ -1,6 +1,6 @@
 ---
 name: caveman
-description: "Use when ultra-terse replies should save tokens — \"caveman\", \"케이브맨 모드\", \"토큰 아껴\". Produces fragment-style replies with code and errors exact until \"stop caveman\"; warnings stay in full prose."
+description: "Use when ultra-terse replies should save tokens — \"caveman\", \"케이브맨 모드\", \"토큰 아껴\". Produces fragment-style replies until \"stop caveman\" or \"normal mode\"; security warnings, destructive confirmations and order-sensitive steps stay in full prose."
 version: 1.0.0
 author: simon-stack
 ---

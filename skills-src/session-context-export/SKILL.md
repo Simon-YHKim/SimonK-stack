@@ -1,6 +1,6 @@
 ---
 name: session-context-export
-description: "Use when a session ends and its context should be exported — \"세션 종료\", \"세션 저장\", \"context export\". Produces a sprint snapshot (.simonk/session-*.md), recent commits, pending tasks and a re-entry prompt."
+description: "Use when ending a session, exporting its context or reaching 80% context use — \"세션 종료\", \"세션 저장\", \"context export\". Produces a sprint snapshot (.simonk/session-*.md), recent commits, pending tasks and a re-entry prompt."
 allowed-tools: Read, Bash, Write
 version: 0.1.1
 author: simon-stack

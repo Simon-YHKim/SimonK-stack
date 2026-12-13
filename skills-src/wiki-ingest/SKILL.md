@@ -1,6 +1,6 @@
 ---
 name: wiki-ingest
-description: "Use when new material should be compiled into SimonKWiki — \"인제스트해줘\", \"이거 위키에 정리해줘\", \"ingest this\". Produces a wiki/sources page from unread raw/ files after reflection questions, plus linked-page, index and log updates."
+description: "Use when new material should be compiled into SimonKWiki — \"인제스트해줘\", \"이거 위키에 정리해줘\", \"ingest this\". Produces a summary and reflection questions from unread raw/ files (left unmodified), then writes wiki pages, links, index and log only after confirmation."
 version: 0.1.0
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 compatibility:

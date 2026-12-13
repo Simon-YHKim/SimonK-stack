@@ -2,7 +2,7 @@
 name: design-html
 preamble-tier: 2
 version: 1.1.0
-description: "Use when an approved design should become real HTML — \"turn this into HTML\", \"implement this design\", \"이 디자인 HTML로\". Produces production Pretext-native HTML/CSS with real text reflow."
+description: "Use when a page should be built from an approved design, a plan or a description — \"turn this into HTML\", \"implement this design\", \"build me a page\", \"이 디자인 HTML로\". Produces production Pretext-native HTML/CSS with real text reflow."
 triggers:
   - build the design
   - code the mockup

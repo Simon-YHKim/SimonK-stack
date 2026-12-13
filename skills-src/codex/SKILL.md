@@ -2,7 +2,7 @@
 name: codex
 preamble-tier: 3
 version: 1.1.0
-description: "Use when OpenAI Codex should give a second opinion — \"codex review\", \"codex challenge\", \"second opinion\", \"코덱스한테 물어봐\". Produces an independent diff review, an adversarial challenge or a consult answer."
+description: "Use when OpenAI Codex should give a second opinion — \"codex review\", \"codex challenge\", \"second opinion\", \"코덱스한테 물어봐\". Produces an independent diff review with a pass/fail gate, an adversarial challenge or a consult answer."
 triggers:
   - codex review
   - second opinion

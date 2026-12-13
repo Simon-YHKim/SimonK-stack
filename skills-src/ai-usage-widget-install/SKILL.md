@@ -1,6 +1,6 @@
 ---
 name: ai-usage-widget-install
-description: "Use when installing, updating, checking or removing the Windows AI Usage Widget — \"사용량 위젯 설치\", \"위젯 업데이트\". Produces a verified source install, a status report or a guarded uninstall. Not for widget code."
+description: "Use when installing, updating, checking or removing the Windows AI Usage Widget — \"사용량 위젯 설치\", \"위젯 업데이트\". Produces a verified source install, a status report, or an uninstall that refuses while the Claude statusline bridge is installed. Sign-in stays with the user."
 allowed-tools: Read, Bash, PowerShell
 version: 1.0.1
 author: simon-stack

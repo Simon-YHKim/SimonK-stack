@@ -1,7 +1,7 @@
 ---
 name: careful
 version: 0.2.7
-description: "Use when touching prod, live systems or a shared machine — \"careful mode\", \"조심해\", \"신중 모드\". Produces session Bash and PowerShell hooks: deny HIGH destructive commands, ask on MEDIUM, deny if the hook fails."
+description: "Use when touching prod, live systems or a shared machine — \"careful mode\", \"조심해\", \"신중 모드\". Produces session Bash and PowerShell hooks that deny HIGH commands and hook failures; Bash also asks before MEDIUM commands."
 allowed-tools:
   - Bash
   - Read

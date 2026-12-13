@@ -1,6 +1,6 @@
 ---
 name: paid-api-guard
-description: "Use when integrating or auditing metered APIs (payments, SMS, email, maps) — \"API 비용 폭탄\", \"웹훅 서명\", \"API 키 유출\". Produces a six-area risk review and test plan, keeping read-only checks apart from billable actions."
+description: "Use when integrating or auditing metered APIs (payments, SMS, email, maps) — \"API 비용 폭탄\", \"웹훅 서명\", \"API 키 유출\". Produces a six-area risk review and test plan that separates read-only checks from sends, charges, credential rotations and billing changes."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.1
 author: simon

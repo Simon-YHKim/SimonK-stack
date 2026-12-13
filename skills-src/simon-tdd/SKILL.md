@@ -1,6 +1,6 @@
 ---
 name: simon-tdd
-description: "Use when implementing a feature or fixing a bug, even if tests go unmentioned — \"이 기능 구현해줘\", \"버그 고쳐줘\", \"fix this bug\". Produces RED, GREEN, REFACTOR cycles: failing test first, minimal code, atomic commits."
+description: "Use when implementing a feature or fixing a bug, even if tests go unmentioned — \"이 기능 구현해줘\", \"버그 고쳐줘\", \"fix this bug\". Produces RED, GREEN, REFACTOR cycles: failing test first, minimal code, atomic commits, self-verified without asking the user to check."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon

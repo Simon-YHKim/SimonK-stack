@@ -2,7 +2,7 @@
 name: investigate
 preamble-tier: 2
 version: 1.0.2
-description: "Use when an error, stack trace or regression needs its root cause — \"fix this bug\", \"investigate this error\", \"어제까지 됐는데\". (gstack) Produces a four-phase investigation; no fix without a proven root cause."
+description: "Use when an error, stack trace or regression needs its root cause, before debugging directly — \"fix this bug\", \"investigate this error\", \"어제까지 됐는데\". (gstack) Produces a four-phase investigation; no fix without a proven root cause."
 allowed-tools:
   - Bash
   - Read

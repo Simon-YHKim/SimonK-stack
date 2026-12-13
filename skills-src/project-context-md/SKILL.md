@@ -1,6 +1,6 @@
 ---
 name: project-context-md
-description: "Use when a repo needs a project CLAUDE.md — \"CLAUDE.md 만들어줘\", \"프로젝트 컨텍스트 정리\", \"bootstrap claude code for this repo\". Produces a CLAUDE.md listing the dev, test, lint, browser and DB commands Claude can verify with."
+description: "Use when a repo needs a project CLAUDE.md, or on entering a repo without one — \"CLAUDE.md 만들어줘\", \"프로젝트 컨텍스트 정리\", \"bootstrap claude code for this repo\". Produces a CLAUDE.md listing the dev, test, lint, browser and DB commands Claude can verify with."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon

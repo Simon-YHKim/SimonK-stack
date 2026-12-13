@@ -1,6 +1,6 @@
 ---
 name: grill-me
-description: "Use when a plan or spec should be interrogated before building — \"그릴미\", \"이 계획 깨봐\", \"grill me\". Produces a one-question-at-a-time interview through every decision branch, with a recommended answer each time."
+description: "Use when a plan or spec should be interrogated before building, or before TDD when a spec is ambiguous — \"그릴미\", \"이 계획 깨봐\", \"grill me\". Produces a one-question-at-a-time interview through every decision branch, with a recommended answer each time."
 version: 1.0.0
 author: simon-stack
 ---
