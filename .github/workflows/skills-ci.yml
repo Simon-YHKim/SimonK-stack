@@ -23,6 +23,8 @@ jobs:
         run: python3 -B -m unittest discover -s scripts/tests -p test_blocked_page_fallback.py -q
       - name: Runtime document references resolve in skills-src
         run: python3 -B -m unittest discover -s scripts/tests -p test_runtime_refs.py -q
+      - name: app-dev-orchestrator host parity contract
+        run: python3 -B scripts/run_tests.py scripts/tests/test_app_dev_orchestrator_host_parity.py
       - name: Offline model release watch regressions (no network or model calls)
         run: python3 -B -m unittest discover -s skills-src/vibe/scripts -p test_model_watch.py -q
       - name: Offline Grok runtime metadata regressions (no network or model calls)
@@ -80,6 +82,13 @@ jobs:
       # audited local-cost rules changed while their fixtures did not. Run them on every PR.
       - name: simonK PowerShell entrypoint regressions (fixtures; no provider calls)
         run: python -B -m unittest discover -s scripts/tests -p test_simonk_entrypoint.py -q
+      # These two rotted outside CI (2026-12-13): non-ASCII paths broke under a
+      # non-UTF-8 console code page. Both drive real pwsh against temp fixtures.
+      # run_tests.py fails a missing file or one that ran no tests (3.11 exits 0).
+      - name: simonK profile installer regressions (temp clones and profiles only)
+        run: python -B scripts/run_tests.py scripts/tests/test_install_simonk_profile.py
+      - name: multi-terminal wave PowerShell entry regressions (offline; no native effects)
+        run: python -B scripts/run_tests.py scripts/tests/test_multi_terminal_entrypoint.py
       - name: model-router integration regressions (offline planner; no model calls)
         run: python -B scripts/test_model_router_integration.py
       - name: multi-terminal-dispatcher wave regressions (offline; shell integration stays opt-in)

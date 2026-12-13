@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -52,28 +52,96 @@ const rendered = renderBlock(source, sample);
 if (rendered.includes('{{')) throw new Error('Unrendered template marker remains');
 writeFileSync(fixturePath, rendered);
 
-const profile = `${outputPrefix}-profile`;
-const chrome = spawn(chromePath, [
-  '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-  '--disable-background-networking', '--disable-sync', '--disable-extensions',
-  '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0',
-  `--user-data-dir=${profile}`, 'about:blank',
-], { windowsHide: true, stdio: 'ignore' });
-
+// fetch/WebSocket refuse the WHATWG Fetch "bad ports". Chrome's port 0 takes an OS
+// ephemeral port, and Windows may hand those out in sequence from a range that
+// includes them (e.g. 1024-15000), so such a start is retried on a fresh profile.
+const BAD_PORTS = new Set([1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566,
+  6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
+const MAX_STARTS = 8;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-let socket;
-try {
+let chrome;
+const exited = () => chrome.exitCode !== null || chrome.signalCode !== null;
+const waitExit = ms => exited() ? Promise.resolve(true) : new Promise(resolve => {
+  const timer = setTimeout(() => resolve(false), ms);
+  chrome.once('exit', () => { clearTimeout(timer); resolve(true); });
+});
+// Kill Chrome with its helper processes (they hold profile files). Each taskkill
+// is time-bounded. It also exits non-zero when a helper exits while it walks the
+// tree, so a failed pass is retried once, then the parent is killed directly.
+// Its status never counts as success: that takes the parent's observed exit
+// here and the profile removal below.
+const killTree = () => {
+  if (process.platform !== 'win32') {
+    try { process.kill(-chrome.pid, 'SIGKILL'); } catch { chrome.kill('SIGKILL'); }
+    return;
+  }
+  for (let pass = 1; pass <= 2; pass++) {
+    const kill = spawnSync('taskkill', ['/T', '/F', '/PID', String(chrome.pid)],
+      { stdio: 'ignore', windowsHide: true, timeout: 5000 });
+    if (!kill.error && kill.status === 0) return;
+    console.error(`taskkill pass ${pass} failed: ${kill.error?.code ?? `exit ${kill.status}`}`);
+  }
+  chrome.kill('SIGKILL');
+};
+const stopTree = async () => {
+  if (!exited()) killTree();
+  return waitExit(10000);
+};
+// Removing a profile proves no Chrome process (parent or orphaned helper) still
+// holds it open. Windows refuses (EPERM) for a moment while killed helpers are
+// torn down, and rmSync's own retries skip that error, so retry to a deadline.
+const removeProfile = async dir => {
+  for (const deadline = Date.now() + 10000; ; await sleep(250)) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      return true;
+    } catch (error) {
+      if (Date.now() < deadline) continue;
+      console.error(`Chrome profile still in use (${error.code}): ${dir}`);
+      return false;
+    }
+  }
+};
+// Each launch gets a new, empty profile, so no rerun or retry can read an old
+// marker. The port and browser path come only from this launch's marker.
+const profiles = [];
+const BROWSER_PATH = /^\/devtools\/browser\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const start = async () => {
+  const profile = mkdtempSync(`${outputPrefix}-profile-`);
+  profiles.push(profile);
+  chrome = spawn(chromePath, [
+    '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    '--disable-background-networking', '--disable-sync', '--disable-extensions',
+    '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0',
+    `--user-data-dir=${profile}`, 'about:blank',
+  ], { windowsHide: true, stdio: 'ignore', detached: process.platform !== 'win32' });
   const marker = join(profile, 'DevToolsActivePort');
-  for (let i = 0; i < 100 && !existsSync(marker); i++) {
-    if (chrome.exitCode !== null) throw new Error(`Chrome exited: ${chrome.exitCode}`);
+  for (let i = 0; i < 100; i++) {
+    if (exited()) throw new Error(`Chrome exited: ${chrome.exitCode}`);
+    // Not written yet, still held open (EBUSY) or mid-write: trust only a complete
+    // "<port>\n/devtools/browser/<uuid>" marker.
+    try {
+      const [port, path = ''] = readFileSync(marker, 'utf8').split('\n');
+      if (/^[0-9]+$/.test(port) && BROWSER_PATH.test(path.trim())) {
+        return { port: Number(port), browserPath: path.trim() };
+      }
+    } catch (error) {
+      if (!['ENOENT', 'EBUSY', 'EPERM'].includes(error.code)) throw error;
+    }
     await sleep(100);
   }
-  if (!existsSync(marker)) throw new Error('Chrome CDP port missing');
-  const port = Number(readFileSync(marker, 'utf8').split('\n')[0]);
-  const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-  const page = targets.find(target => target.type === 'page');
-  if (!page) throw new Error('Chrome page target missing');
-  socket = new WebSocket(page.webSocketDebuggerUrl);
+  throw new Error('Chrome CDP port missing');
+};
+
+let socket, send, result, closing = false, cleanupFailed = false;
+try {
+  let endpoint;
+  for (let attempt = 1; ; attempt++) {
+    endpoint = await start();
+    if (!BAD_PORTS.has(endpoint.port)) break;
+    if (attempt >= MAX_STARTS || !await stopTree()) throw new Error(`Chrome kept choosing blocked port ${endpoint.port}`);
+  }
+  socket = new WebSocket(`ws://127.0.0.1:${endpoint.port}${endpoint.browserPath}`);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   let nextId = 0;
   const pending = new Map();
@@ -96,12 +164,17 @@ try {
     if (message.error) reject(new Error(`${message.error.code}: ${message.error.message}`));
     else resolve(message.result || {});
   };
-  const send = (method, params = {}) => new Promise((resolve, reject) => {
+  let sessionId = null;  // page session; null sends to the browser itself
+  send = (method, params = {}, session = sessionId) => new Promise((resolve, reject) => {
     const id = ++nextId;
     const timer = setTimeout(() => { pending.delete(id); reject(new Error(`${method} timed out`)); }, 10000);
     pending.set(id, { resolve, reject, timer });
-    socket.send(JSON.stringify({ id, method, params }));
+    socket.send(JSON.stringify({ id, method, params, ...(session ? { sessionId: session } : {}) }));
   });
+  const { targetInfos } = await send('Target.getTargets');
+  const page = targetInfos.find(target => target.type === 'page');
+  if (!page) throw new Error('Chrome page target missing');
+  ({ sessionId } = await send('Target.attachToTarget', { targetId: page.targetId, flatten: true }));
   const evaluate = async expression => {
     const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
@@ -183,9 +256,21 @@ try {
   check('browser PDF generated', Buffer.from(pdf.data, 'base64').subarray(0, 5).toString() === '%PDF-');
   check('no external requests', requests.every(url => url.startsWith('file:') || url.startsWith('about:') || url.startsWith('data:')));
   check('no JavaScript exceptions', exceptions.length === 0);
-  writeFileSync(`${outputPrefix}-result.json`, JSON.stringify({ status: 'passed', checks: checkCount, exceptions, request_count: requests.length, screenshots: ['mobile-summary', 'mobile-detail', 'mobile-memo', 'desktop-dark'], pdf_bytes: Buffer.from(pdf.data, 'base64').length, fixture: fixturePath }, null, 2));
-  await send('Browser.close').catch(() => {});
+  result = { status: 'passed', checks: checkCount, exceptions, request_count: requests.length, screenshots: ['mobile-summary', 'mobile-detail', 'mobile-memo', 'desktop-dark'], pdf_bytes: Buffer.from(pdf.data, 'base64').length, fixture: fixturePath };
 } finally {
+  // Close gracefully first: killing Chrome mid-shutdown orphans helpers that keep
+  // profile files (Network/Cookies) locked. Browser.close is acknowledged before
+  // Chrome exits, so wait for the exit, then fall back to killing the tree.
+  if (chrome && !exited() && send && socket?.readyState === WebSocket.OPEN) {
+    closing = true;
+    await Promise.race([send('Browser.close', {}, null).catch(() => {}), sleep(2000)]);
+  }
   if (socket?.readyState === WebSocket.OPEN) socket.close();
-  if (chrome.exitCode === null) chrome.kill();
+  if (chrome && !await waitExit(closing ? 10000 : 0) && !await stopTree()) cleanupFailed = true;
+  // Even after the parent exits, a helper may still hold the profile: every
+  // profile must be removable before anything is reported as passed.
+  for (const dir of profiles) if (!await removeProfile(dir)) cleanupFailed = true;
 }
+if (cleanupFailed) throw new Error('Chrome did not exit or release its profile');
+// Written only once Chrome and its helpers are gone.
+writeFileSync(`${outputPrefix}-result.json`, JSON.stringify(result, null, 2));

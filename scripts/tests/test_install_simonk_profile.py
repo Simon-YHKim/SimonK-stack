@@ -33,6 +33,9 @@ function global:agy { $script:sideEffects++ }
 function global:gcloud { $script:sideEffects++ }
 function global:Start-Process { $script:sideEffects++ }
 $env:SIMONK_PROJECT_DIR = 'process-sentinel'
+# Pin a legacy console code page (Korean Windows default) so non-ASCII paths are
+# tested the same under any runner chcp. The console is this child's own.
+if ($IsWindows) { [Console]::OutputEncoding = [Text.Encoding]::GetEncoding(949) }
 $before = [Environment]::GetEnvironmentVariable('SIMONK_PROJECT_DIR', 'User')
 $call = Get-Content -LiteralPath $CasePath -Raw | ConvertFrom-Json -AsHashtable
 $output = @(& $Installer @call)
@@ -52,13 +55,17 @@ class ProfileInstallerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="profile-test-")
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        # Long form: TEMP may be an 8.3 short path (GitHub runners use RUNNER~1),
+        # while the installer records the long path (see the short-root test).
+        self.root = Path(os.path.realpath(self.temp.name))
         self.repo = self.root / "persistent's 경로; $"
         (self.repo / "scripts").mkdir(parents=True)
         (self.repo / "skills-src/vibe/scripts").mkdir(parents=True)
         shutil.copy2(ROOT / "scripts/simonk.ps1", self.repo / "scripts/simonk.ps1")
         for relative in ("scripts/orchestrate.py", "scripts/agy_lanes.py", "scripts/model_registry.py", "scripts/routing.py",
-                         "references/model-registry.json", "references/task-fit-policy.json"):
+                         "references/model-registry.json", "references/task-fit-policy.json",
+                         # D-148: orchestrate.py derives skill_hints from the generated registry.
+                         "references/skill-registry.json"):
             destination = self.repo / "skills-src/vibe" / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / "skills-src/vibe" / relative, destination)
@@ -80,10 +87,13 @@ class ProfileInstallerTests(unittest.TestCase):
         if apply:
             args["Apply"] = True
         case.write_text(json.dumps(args), encoding="utf-8")
+        # CREATE_NO_WINDOW gives the harness a hidden console of its own, so the
+        # code page it pins never leaks into the terminal running the tests.
         result = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(self.harness),
                                  str(INSTALLER), str(case)], capture_output=True, text=True,
                                 encoding="utf-8", timeout=20, cwd=self.root,
-                                env={**os.environ, "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"})
+                                env={**os.environ, "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"},
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.assertTrue(result.stdout.strip(), result.stderr)
         data = json.loads(result.stdout)
         self.assertNotEqual(data["status"], "side_effect_detected", data)
@@ -211,6 +221,29 @@ class ProfileInstallerTests(unittest.TestCase):
         self.assertEqual(rc, 2, result)
         self.assertFalse(self.profile.exists())
 
+    def test_bare_repository_is_never_persisted(self):
+        self.git("config", "core.bare", "true")
+        rc, result = self.run_installer(apply=True)
+        self.assertEqual(rc, 2, result)
+        self.assertEqual((result["error"], result["stage"]), ("PROFILE_INSTALL_BLOCKED", "target"))
+        self.assertFalse(self.profile.exists())
+
+    @unittest.skipUnless(os.name == "nt", "8.3 short names are a Windows feature")
+    def test_short_repo_root_is_accepted_and_persisted_long(self):
+        # As on main: .NET GetFullPath expands 8.3 names, so a short -RepoRoot
+        # equals git's long top-level and the profile records the long path.
+        import ctypes
+        buffer = ctypes.create_unicode_buffer(32768)
+        length = ctypes.windll.kernel32.GetShortPathNameW(str(self.repo), buffer, len(buffer))
+        short = buffer.value
+        if not 0 < length < len(buffer) or short == str(self.repo):
+            self.skipTest("8.3 short names are disabled on this volume")
+        rc, result = self.run_installer(apply=True, repo=Path(short))
+        self.assertEqual(rc, 0, result)
+        text = self.profile.read_text(encoding="utf-8")
+        self.assertIn(str(self.repo).replace("'", "''"), text)
+        self.assertNotIn(short, text)
+
     def test_invalid_encoding_is_not_rewritten(self):
         original = b"# profile\n\xff\xfe\xfa"
         self.write_profile(original)
@@ -249,8 +282,10 @@ class ProfileInstallerTests(unittest.TestCase):
         load = self.root / "load-changed.ps1"
         load.write_text("param([string] $Target)\n. $Target\n"
                         "if (Get-Command simonK -ErrorAction SilentlyContinue) { exit 9 }\n", encoding="utf-8")
+        # The expected Write-Warning carries PowerShell's localized prefix in the
+        # console code page; decode leniently so it stays a readable diagnostic.
         observed = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(load), str(self.profile)],
-                                  capture_output=True, text=True, encoding="utf-8", timeout=15)
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15)
         self.assertEqual(observed.returncode, 0, observed.stderr)
         self.assertFalse(sentinel.exists())
 

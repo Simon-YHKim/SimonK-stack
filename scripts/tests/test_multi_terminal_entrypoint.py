@@ -56,14 +56,19 @@ class RootWaveEntrypointTests(unittest.TestCase):
         entry = [str(driver), str(wrapper)] if driver else [str(wrapper)]
         result = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", *entry,
                                  *inputs, *args], cwd=self.literal, env={**self.env, **(env_changes or {})},
-                                capture_output=True, text=True, encoding="utf-8", timeout=20)
+                                capture_output=True, timeout=20)
+        # stdout is the UTF-8 JSON contract and stays strict. stderr may hold
+        # PowerShell's own localized binding error in the console code page
+        # (e.g. 949), so decode it leniently; the ASCII marker is still found.
+        stdout = result.stdout.decode("utf-8")
+        stderr = result.stderr.decode("utf-8", "replace")
         self.assertEqual(self.snapshot(), before, "Preview/rejected sends must not mutate fixture state")
-        self.assertNotIn("OFFLINE_WAVE_EFFECT_BLOCKED", result.stderr + result.stdout,
+        self.assertNotIn("OFFLINE_WAVE_EFFECT_BLOCKED", stderr + stdout,
                          "The entry attempted a forbidden child/network effect")
         if json_output:
-            self.assertTrue(result.stdout.strip(), result.stderr)
-            return result.returncode, json.loads(result.stdout)
-        return result.returncode, result.stdout + result.stderr
+            self.assertTrue(stdout.strip(), stderr)
+            return result.returncode, json.loads(stdout)
+        return result.returncode, stdout + stderr
 
     def test_default_explicit_and_dry_run_preview_preserve_state(self):
         for args in ((), ("-Action", "preview"), ("-DryRun",)):

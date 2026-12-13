@@ -502,16 +502,17 @@ class PublishWorkflowTests(unittest.TestCase):
         # D-147 (2026-12-13): vibe 2.41.0 context diet: SKILL.md 21 KB, orchestration index + 14 topic files (PR build run 49091982471).
         # D-147 (2026-12-13): 143 skill descriptions shortened to 31,365 chars for the listing budget, boundaries kept (PR build run 49093638803).
         # D-148 (2026-12-13): vibe 2.42.0 skill cards and generated skill registry (P1) (PR build run 49096073105).
+        # D-147 (2026-12-13): test repairs and suite speed-up; app-dev-orchestrator deployment wording restored (W1-C) (PR build run 49101530343).
         # D-135 follow-up (2026-11-29): vibe 2.30.3 (failed runtime surface on the report's first line; PR build run 46206803157).
         allow = dist.validate_allow(json.loads((ROOT / dist.ALLOW).read_text(encoding="utf-8")))
         self.assertEqual(allow["schema_version"], 2)
         self.assertEqual(allow["scope"], "five-plugin-dist-v1")
-        self.assertEqual(allow["decision"], "D-148")
-        self.assertEqual(allow["source_commit"], "c83a236e0d3d4d0226c59162494db76814dc8368")
+        self.assertEqual(allow["decision"], "D-147")
+        self.assertEqual(allow["source_commit"], "bb6016c3bc4c813415aa89f983b5edac681a43e0")
         self.assertEqual(allow["content_digest"],
-                         "a1b6b63d9084fec54424f7c8b609e941eb45c3a78c8d32f82a91341c2ea9d356")
+                         "5bad8dca25e661155888cfc435418914d707d720f1ef96ce572c387fcb77f236")
         self.assertEqual(allow["codex_content_digest"],
-                         "1b28f501ec1731e465e971e0e663e0415a023e5bcbe409e0306d4b2e9c252260")
+                         "e63581d6de18be62f738f9b94d913b7cdc1295b5cf53a8f87351fcd6cc5a478a")
 
 
 class StageTests(unittest.TestCase):
