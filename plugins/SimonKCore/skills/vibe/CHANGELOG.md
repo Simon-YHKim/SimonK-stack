@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.38.0 — 2026-12-13 (D-143)
+
+- Screen work follows Simon's order (ranking `2026-12-13-rank.3`): GPT dots, local Playwright headless, GPT-6.1 Terra @xhigh through Codex Computer Use, then this session's Computer Use on Opus 5.5 @xhigh. Grok Bot still runs only when Simon names it.
+- dots (rank 0) has no local route, so the planner writes a card Simon pastes into ChatGPT dots (purpose, unverified screen, one action, text to copy, success signal, what to report on failure). The step waits on Simon (`status_on_dispatch: waiting_external`) and is never reported as executed. Only public-web or connected-app screens qualify (`screen_scope`, inferred from the target when absent); local screens go to Playwright.
+- Terra (rank 2): `collect_gui_tools.py --codex-computer-use` checks the Computer Use chain read-only (feature flag, plugin and `node_repl` keys in `config.toml`, the app's named pipe, its `node.exe`) and the Codex account's model list and usage; the planner admits it only when every part is present and usage is under 85%. The handoff is one attended `codex exec --enable computer_use -m gpt-6.1-terra` at xhigh, marked `verified_end_to_end: false`.
+- Local Computer Use (rank 3) runs only on the Claude host's Opus 5.5 at xhigh (`GUI_HOST_MODEL_NOT_RANKED` otherwise); on a Codex host it is the Terra lane instead, which replaces the D-131 Astra seat.
+- `KOREAN_PROSE` adds GPT-6.3 Astra @high (Codex CLI runner) and Sonnet 5.5 @xhigh (subagent) after Neon xhigh. The ranked effort is the ceiling: `length_chars` up to 300 steps it down two, up to 1500 one. Astra's xhigh pin keeps an exception for `KOREAN_PROSE` only, and the Codex CLI runner accepts that prose node.
+
 ## 2.37.1 — 2026-12-13
 
 - `check_tooling.py` runs every version probe with `AGY_CLI_DISABLE_AUTO_UPDATE=true` in the child environment, and asks Grok with `grok --no-auto-update --version`, so a tooling check cannot start a CLI self-update.

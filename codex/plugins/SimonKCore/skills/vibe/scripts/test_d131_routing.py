@@ -73,18 +73,29 @@ class D131Routes(unittest.TestCase):
         draft = next(s for s in orchestrate.make_plan(req, {}, runtime, now)["steps"] if s["id"] == "draft")
         self.assertIsNone(draft["route"])
 
-    def test_codex_computer_use_requires_current_host_and_exact_model(self):
+    def test_computer_use_rank_3_is_this_claude_session_on_opus_xhigh(self):
+        # D-143 (Simon 2026-12-13) replaced the D-131 Astra seat: local Computer Use is rank 3 on this
+        # Claude session's Opus 5.5 at xhigh; a Codex session's own Computer Use is the Terra lane (rank 2).
         req, runtime, now = inputs()
-        seat = next(c for c in runtime["candidates"] if c["model"] == "gpt-6.3-astra")
-        seat.update(transport="host", host_ref="current")
-        tool = {"id": "cu", "transport": "computer-use", "host_surface": "codex", "host_ref": "current",
+        seat = next(c for c in runtime["candidates"] if c["model"] == "claude-opus-5-5")
+        seat["host_ref"] = "current"
+        tool = {"id": "cu", "transport": "computer-use", "host_surface": "claude", "host_ref": "current",
                 "observed_at": now, "available": True, "interactive": True, "evidence": ["fixture tool inventory"]}
         runtime.update(host_ref="current", gui_tools=[tool])
         req["steps"] = [dict(id="screen", task_type="COMPUTER_USE", writes=False, skills=["vibe-bot"],
                              target="fixture window", gui_reason="screen-only", tool_route_available=False)]
         catalog = {"vibe-bot": {"name": "vibe-bot", "path": "/fixture/bot"}}
-        def route():
-            return orchestrate.make_plan(req, catalog, runtime, now)["steps"][0]["route"]
-        self.assertEqual(route()["model"], "gpt-6.3-astra")
+        def node():
+            return orchestrate.make_plan(req, catalog, runtime, now)["steps"][0]
+        chosen = node()
+        self.assertEqual((chosen["route"]["model"], chosen["route"]["requested_effort"], chosen["selection"]["rank"]),
+                         ("claude-opus-5-5", "xhigh", 3))
+        self.assertEqual([item["tool"] for item in chosen["selection"]["skipped"]],
+                         ["dots", "playwright", "codex-computer-use"])
         seat["host_ref"] = "another"
-        self.assertIsNone(route())
+        self.assertIsNone(node()["route"])
+        seat.update(host_ref="current", effective_effort="high")
+        self.assertIn("GUI_HOST_MODEL_NOT_RANKED", str(node()["rejected_candidates"]))
+        seat["effective_effort"] = "xhigh"
+        tool["host_surface"] = "codex"
+        self.assertIn("GUI_TOOL_HOST_UNSUPPORTED", str(node()["rejected_candidates"]))
