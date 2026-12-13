@@ -1,0 +1,15 @@
+{
+  "role": "pipeline",
+  "task_types": [
+    "WRITING"
+  ],
+  "phase": "report",
+  "priority": 20,
+  "inputs": "A markdown file",
+  "outputs": "A publication-quality PDF",
+  "evidence": "The PDF path",
+  "portable": false,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "f9ac45247534cb17ad31a658e48b29b4dba884fd62c32785930bc4878b1e16e5"
+}

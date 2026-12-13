@@ -1,0 +1,13 @@
+{
+  "role": "recipe",
+  "task_types": [],
+  "phase": "intake",
+  "priority": 50,
+  "inputs": "A game idea",
+  "outputs": "A feasibility check, playable-prototype scope and asset plan",
+  "evidence": "Tools, credits and publishing authority checked, not assumed",
+  "portable": false,
+  "digest": "",
+  "visibility": "entry",
+  "source_sha256": "2909297d8ebe2005ba8551e9e7c7814e0985fc77a4eecc904256747565d84986"
+}

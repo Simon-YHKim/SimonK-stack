@@ -1,0 +1,15 @@
+{
+  "role": "leaf",
+  "task_types": [
+    "CODE_CLEANUP"
+  ],
+  "phase": "review",
+  "priority": 30,
+  "inputs": "Recent changes",
+  "outputs": "A ranked list of proposed shared-library extractions",
+  "evidence": "The ranked proposal list",
+  "portable": true,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "eb32950a78223b85a82e323d1f0df44176533c87621b313d38705f79b60711a0"
+}

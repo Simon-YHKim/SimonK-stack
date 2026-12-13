@@ -1,0 +1,15 @@
+{
+  "role": "pipeline",
+  "task_types": [
+    "VISION"
+  ],
+  "phase": "qa",
+  "priority": 10,
+  "inputs": "A web application to test",
+  "outputs": "A structured bug report with a health score; nothing is fixed",
+  "evidence": "Screenshots and repro steps for each bug",
+  "portable": false,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "ca276a04a8661ae27b66b41945de80453aeadcbf8fd6f05773920e3248770988"
+}

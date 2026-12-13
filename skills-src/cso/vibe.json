@@ -1,0 +1,15 @@
+{
+  "role": "pipeline",
+  "task_types": [
+    "CODE_REVIEW_FINAL"
+  ],
+  "phase": "review",
+  "priority": 20,
+  "inputs": "The repository with its infrastructure, CI/CD and dependencies",
+  "outputs": "A security audit report with findings sorted by confidence",
+  "evidence": "Each finding with its confidence and verification",
+  "portable": false,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "91a2fb35772982af0835589865077667edec91a4841558a4d1a823ead9465717"
+}

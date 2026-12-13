@@ -1,0 +1,15 @@
+{
+  "role": "pipeline",
+  "task_types": [
+    "DESIGN_UI"
+  ],
+  "phase": "review",
+  "priority": 20,
+  "inputs": "A live site or running UI",
+  "outputs": "Visual issues found and fixed in source, one atomic commit per fix",
+  "evidence": "Before/after screenshots for each fix",
+  "portable": false,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "771fff0f2c89d72033c26eaf12b207efc015df28124597dce23d7d1853175a8b"
+}

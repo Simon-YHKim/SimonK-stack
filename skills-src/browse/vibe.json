@@ -1,0 +1,16 @@
+{
+  "role": "pipeline",
+  "task_types": [
+    "VISION",
+    "COMPUTER_USE"
+  ],
+  "phase": "qa",
+  "priority": 20,
+  "inputs": "A URL or local site and the flow to check",
+  "outputs": "Page and element states, before/after diffs and annotated screenshots",
+  "evidence": "Annotated screenshots and asserted element states",
+  "portable": false,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "c823da07f850252a8e2f5296166efca074faf7238be55f3127068bf1e2723a18"
+}

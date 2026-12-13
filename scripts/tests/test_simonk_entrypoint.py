@@ -315,6 +315,8 @@ class PackagedSimonkEntrypointTests(SimonkEntrypointTests):
         policy = skill_root / "vibe/references/task-fit-policy.json"
         policy.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(VIBE.parent / "references/task-fit-policy.json", policy)
+        # D-148: orchestrate.py derives skill_hints from the generated registry.
+        shutil.copy2(VIBE.parent / "references/skill-registry.json", policy.parent / "skill-registry.json")
         params = self.inputs()
         rc, plan = self.run_wrapper(params, wrapper=wrapper)
         self.assertEqual(rc, 0, plan)

@@ -58,8 +58,9 @@ Simon (2026-12-13, ranking editor) added rules that `compile_task_type` writes t
 - Escalation (`ESCALATE_TASKS`): `CODE_COMPLEX` and `CODE_CLEANUP` handoffs carry `escalate_to` with the current first
   rank of `REASONING_ABSTRACT`. Before a change that spreads across many files or modules, or whose direction is
   unclear, plan one `REASONING_ABSTRACT` step for that question and follow its answer.
-- Skill hints: `task-fit-policy.json` `skill_hints` names the skills each task type reads first (SKILL.md's Read first
-  column). The planner adds installed ones to `read_skills` and records `skill_hints.read` and `.absent`; hints never
+- Skill hints: the skill cards (`references/skill-registry.md`, D-148) name the skills each task type reads first
+  (SKILL.md's Read first column); `task-fit-policy.json` `skill_hints` must match them until P5
+  (`sync_skill_registry.py --check`). The planner adds installed ones to `read_skills` and records `skill_hints.read` and `.absent`; hints never
   enter `skills`, so a missing hint never blocks a step and agy briefs stay skill-free. `KOREAN_PROSE` and `KOREAN_DOC`
   read humanize-korean (im-not-ai, D-144); `PROSE_RULES` asks for its quick rules in the brief and its polish on the
   draft before the fact-check review.

@@ -1,0 +1,15 @@
+{
+  "role": "leaf",
+  "task_types": [
+    "CODE_FIX"
+  ],
+  "phase": "build",
+  "priority": 20,
+  "inputs": "An error, failing test or unexpected behavior",
+  "outputs": "A root-cause diagnosis and the fix applied",
+  "evidence": "The bug no longer reproduces",
+  "portable": true,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "2f2da640b90c3d84b909deb8c6ca79dfb4883b3ae877e1b7363d13757ef2badb"
+}

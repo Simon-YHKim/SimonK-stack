@@ -1,0 +1,15 @@
+{
+  "role": "leaf",
+  "task_types": [
+    "CODE_CLEANUP"
+  ],
+  "phase": "review",
+  "priority": 20,
+  "inputs": "The code base or the files a change touched",
+  "outputs": "A structure checklist plus scans for circular dependencies, dead exports and large files",
+  "evidence": "The scan output (madge, ts-unused-exports, large-file list)",
+  "portable": true,
+  "digest": "",
+  "visibility": "named",
+  "source_sha256": "7a74e2d57cb7bbf41eb23cc662e79ade6a32f1b8276a6c976cb8a484f20abcff"
+}
