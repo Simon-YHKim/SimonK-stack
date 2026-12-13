@@ -33,6 +33,30 @@ class CodexPathChecks(unittest.TestCase):
         standalone.start()
         self.addCleanup(standalone.stop)
 
+    def test_every_probe_runs_with_agy_self_update_disabled(self):
+        done = subprocess.CompletedProcess(["agy"], 0, "1.5.30\n", "")
+        with mock.patch.dict(os.environ, {"AGY_CLI_DISABLE_AUTO_UPDATE": "false", "FIXTURE_KEEP": "1"}):
+            with mock.patch.object(self.module.subprocess, "run", return_value=done) as child:
+                self.assertEqual(self.module._version(["agy", "--version"])[0], "1.5.30")
+            # The child gets its own copy; this process's environment is left alone.
+            self.assertEqual(os.environ["AGY_CLI_DISABLE_AUTO_UPDATE"], "false")
+        env = child.call_args.kwargs["env"]
+        self.assertEqual((env["AGY_CLI_DISABLE_AUTO_UPDATE"], env["FIXTURE_KEEP"]), ("true", "1"))
+
+    def test_cli_rows_ask_grok_for_its_version_without_auto_update(self):
+        seen = []
+
+        def version(argv):
+            seen.append(list(argv))
+            return "1.0.0", "fixture"
+        with mock.patch.object(self.module, "_version", side_effect=version):
+            with mock.patch.object(self.module, "_npm_latest", return_value=None):
+                with mock.patch.object(self.module, "_local_codex_package_version", return_value=None):
+                    rows = self.module.check_clis()
+        self.assertIn(["grok", "--no-auto-update", "--version"], seen)
+        self.assertIn(["agy", "--version"], seen)
+        self.assertEqual({r["tool"] for r in rows}, {"codex", "orca", "claude", "agy", "grok"})
+
     def test_help_does_not_probe_orca_registry_or_write_snapshot(self):
         for flag in ("--help", "-h"):
             with self.subTest(flag=flag):

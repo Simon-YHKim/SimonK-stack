@@ -3529,6 +3529,25 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(p["steps"][0]["route"]["candidate_id"], "b-new")
         self.assertEqual(p["steps"][0]["selection"]["mode"], "ranked")
 
+    def test_sync_task_ranking_help_and_typos_print_usage_and_write_nothing(self):
+        import sync_task_ranking
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = Path(tmp) / "SKILL.md"
+            stale = ("x\n" + sync_task_ranking.BEGIN + " stale -->\n| old |\n" + sync_task_ranking.END + "\n").encode()
+            skill.write_bytes(stale)
+            with patch.object(sync_task_ranking, "SKILL", str(skill)):
+                for argv, rc in ((["--help"], 0), (["-h"], 0), (["--chek"], 2)):
+                    with self.subTest(argv=argv):
+                        out, err = io.StringIO(), io.StringIO()
+                        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                            self.assertEqual(sync_task_ranking.main(argv), rc)
+                        self.assertIn("usage: sync_task_ranking.py", out.getvalue() + err.getvalue())
+                        self.assertEqual(skill.read_bytes(), stale)
+                # The same stale file is rewritten without an option, so the cases above could fail.
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(sync_task_ranking.main([]), 0)
+                self.assertNotEqual(skill.read_bytes(), stale)
+
     def test_skill_ranking_table_is_generated_from_the_policy_within_the_body_budget(self):
         # D-127: SKILL.md carries the generated table; the JSON is the only source.
         import sync_task_ranking
