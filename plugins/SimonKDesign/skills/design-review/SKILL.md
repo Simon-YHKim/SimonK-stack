@@ -2,7 +2,7 @@
 name: design-review
 preamble-tier: 4
 version: 2.1.0
-description: "Use when asked to \"audit the design\", \"visual QA\", \"check if it looks good\", or \"design polish\". Proactively suggest when the user mentions visual inconsistencies or wants to polish the look of a live site.. Designer's eye QA: finds visual inconsistency, spacing issues, hierarchy problems, AI slop patterns, and slow interactions — then fixes them. Iteratively fixes issues in source code, committing each fix atomically and re-verifying with before/after screenshots. For plan-mode design review (before implementation), use /plan-design-review"
+description: "Use when a live site needs a designer's visual QA — \"audit the design\", \"visual QA\", \"디자인 다듬어줘\". Produces atomic fixes for spacing, hierarchy and AI-slop issues, verified by screenshots. Plans: plan-design-review."
 allowed-tools:
   - Bash
   - Read

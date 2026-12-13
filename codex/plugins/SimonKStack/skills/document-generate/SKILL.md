@@ -2,7 +2,7 @@
 name: document-generate
 preamble-tier: 2
 version: 1.0.0
-description: "Use when a feature, module or project has no docs yet: \"문서 만들어줘\", \"README가 없어\", \"generate docs\", \"document this module\", /document-generate. Reads the code, writes the missing docs from scratch and lists what it wrote. For syncing docs after a merge use document-release."
+description: "Use when a feature, module or project has no docs — \"문서 만들어줘\", \"README가 없어\", \"generate docs\". Produces the missing docs written from the code and a list of what was written. Post-merge sync: document-release."
 allowed-tools:
   - Bash
   - Read

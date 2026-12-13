@@ -1,10 +1,6 @@
 ---
 name: notebooklm-import
-description: >
-  Use when importing YouTube, web or PDF into SimonKWiki: "import transcript",
-  "유튜브 자막 위키에". Produces new raw/ files and a wiki-ingest handoff
-  (headless: needs-reflection); not NotebookLM cloud API, wiki compilation or
-  read-only extraction.
+description: "Use when importing YouTube, web or PDF into SimonKWiki — \"유튜브 자막 위키에\", \"import transcript\". Produces new raw/ files and a wiki-ingest handoff (needs-reflection when headless); not the NotebookLM cloud API, wiki compilation or read-only extraction."
 version: 0.1.3
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch
 compatibility:

@@ -2,7 +2,7 @@
 name: qa-only
 preamble-tier: 4
 version: 1.1.0
-description: "Use when asked to \"just report bugs\", \"qa report only\", or \"test but don't fix\". For the full test-fix-verify loop, use /qa instead. Proactively suggest when the user wants a bug report without any code changes. Voice triggers (speech-to-text aliases): \"bug report\", \"just check for bugs\". Report-only QA testing. Systematically tests a web application and produces a structured report with health score, screenshots, and repro steps — but never fixes anything"
+description: "Use when bugs should be reported without code changes — \"just report bugs\", \"qa report only\", \"test but don't fix\", \"버그만 찾아줘\". Produces a QA report with health score, screenshots and repro steps. Test and fix: qa."
 allowed-tools:
   - Bash
   - Read

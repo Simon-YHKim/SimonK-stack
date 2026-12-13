@@ -1,9 +1,6 @@
 ---
 name: model-router
-description: >-
-  Use when choosing model/effort assignments: "which model", "모델 추천",
-  "route tasks". Returns an evidence-bound /vibe plan with quota, cost and
-  blocked reasons; never launches workers or treats unknown billing as free.
+description: "Use when choosing model and effort per task — \"which model\", \"모델 추천\", \"route tasks\". Returns an evidence-bound /vibe plan with quota, cost and blocked reasons; never launches workers or treats unknown billing as free."
 version: 0.2.9
 ---
 

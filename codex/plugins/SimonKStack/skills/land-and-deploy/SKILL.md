@@ -2,7 +2,7 @@
 name: land-and-deploy
 preamble-tier: 4
 version: 1.1.0
-description: "Use when: \"merge\", \"land\", \"deploy\", \"merge and verify\", \"land it\", \"ship it to production\".. Land and deploy workflow. Merges the PR, waits for CI and deploy, verifies production health via canary checks. Takes over after /ship creates the PR"
+description: "Use when a ready PR should be merged and deployed — \"land it\", \"merge and deploy\", \"머지하고 배포\". Produces a merged PR, waits for CI and deploy, and verifies production with canary checks. Follows ship."
 allowed-tools:
   - Bash
   - Read

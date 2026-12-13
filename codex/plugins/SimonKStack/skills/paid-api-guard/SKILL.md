@@ -1,7 +1,6 @@
 ---
 name: paid-api-guard
-description: >
-  Use when integrating or auditing metered third-party APIs (payments, SMS, email, maps): "Stripe 연동", "Twilio SMS 비용 폭탄", "웹훅 서명", "API 키 유출", "prevent API cost explosion", or /paid-api-guard. Produces a scoped six-area risk review and test plan, separating read-only diagnosis from actions that send messages, charge money, rotate credentials, or change billing.
+description: "Use when integrating or auditing metered APIs (payments, SMS, email, maps) — \"API 비용 폭탄\", \"웹훅 서명\", \"API 키 유출\". Produces a six-area risk review and test plan that separates read-only checks from sends, charges, credential rotations and billing changes."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.1
 author: simon

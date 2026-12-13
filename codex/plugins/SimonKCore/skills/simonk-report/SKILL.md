@@ -1,19 +1,6 @@
 ---
 name: simonk-report
-description: >
-  Use when the user wants a rich HTML report of what simonK or the
-  current session accomplished — triggers "/simonk-report", "리포트
-  만들어줘", "보고서 작성", "html 보고서", "executive briefing",
-  "session report". Auto-invoked by simonK Phase 6 as the standard
-  final deliverable (unless SIMONK_REPORT=off). Produces a single
-  self-contained HTML at .simonk/reports/YYYY-MM-DD-HHMM.html (inline
-  CSS, no external deps — opens anywhere) covering executive summary,
-  decisions log, phase trace, diff summary, verification, perspectives
-  audit if ran, next-up backlog. Sends proactively via SendUserFile
-  so user receives it on mobile. Different from /landing-report
-  (product landing), /document-release (README sync), /release-notes
-  (announcement copy), and /html-default-output (generic — this is
-  simonk-session-specific with a fixed schema).
+description: "Use when a simonK run or session needs an HTML report — \"/simonk-report\", \"세션 보고서\", \"session report\"; runs automatically in simonK Phase 6 unless SIMONK_REPORT=off. Produces self-contained .simonk/reports/*.html and sends it via SendUserFile."
 version: 1.1.0
 allowed-tools:
   - Bash

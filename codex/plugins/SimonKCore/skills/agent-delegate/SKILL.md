@@ -1,6 +1,6 @@
 ---
 name: agent-delegate
-description: "Use when the user asks to delegate work to sub-agents, parallelize tasks, save tokens via agent splitting—triggers \"에이전트 위임\", \"sub-task\", \"delegate to agent\", \"parallel agents\", \"작업 분할\", \"token 절약\", \"멀티 에이전트\", \"agent 병렬화\". Produces a delegation plan with task decomposition, context envelope (file paths only, no content), output contracts (exact return format), and pattern selection (Fan-out / Pipeline / Supervisor). Minimizes round-trips and per-agent context. Used by app-dev-orchestrator, simon-worktree, and any multi-step work that benefits from parallelization."
+description: "Use when work should be split across sub-agents to save context — \"에이전트 위임\", \"작업 분할\", \"delegate to agent\". Produces a delegation plan: task split, path-only context, exact return contracts, fan-out or pipeline."
 allowed-tools: Read, Write, Edit, Grep, Glob
 version: 1.1.0
 author: simon-stack

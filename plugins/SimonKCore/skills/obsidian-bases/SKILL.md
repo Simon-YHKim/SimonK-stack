@@ -1,11 +1,6 @@
 ---
 name: obsidian-bases
-description: >-
-  Use when working with .base files, creating database-like views of notes,
-  or when the user mentions Bases, table views, card views, filters, or
-  formulas in Obsidian. Triggers on "Obsidian base", "table view", "card
-  view", ".base 파일", "베이스 만들어줘". Creates and edits Obsidian Bases (.base
-  files) as valid YAML, producing views, filters, formulas, and summaries.
+description: "Use when working with Obsidian Bases (.base files) — \"Obsidian base\", \"table view\", \"베이스 만들어줘\", \".base 파일\". Produces valid .base YAML with views, filters, formulas and summaries."
 version: 1.0.0
 ---
 

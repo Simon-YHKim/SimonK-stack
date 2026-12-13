@@ -1,6 +1,6 @@
 ---
 name: stack-architect
-description: "Use when the user needs to decide on technical architecture—triggers \"프론트만 필요해?\", \"백엔드 필요해?\", \"API 뭐 쓰지\", \"규모에 맞는 배포\", \"tech stack 정해줘\", \"architecture decision\", \"do I need a backend\", \"what API do I need\". Produces a frontend/backend and API decision, deployment candidates grounded in the existing stack and measured workload, and a stability roadmap without assumed pricing."
+description: "Use when deciding technical architecture — \"백엔드 필요해?\", \"tech stack 정해줘\", \"do I need a backend\". Produces frontend, backend and API decisions, deployment candidates from the real workload and a stability roadmap without assumed pricing."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 version: 1.0.1
 author: simon-stack

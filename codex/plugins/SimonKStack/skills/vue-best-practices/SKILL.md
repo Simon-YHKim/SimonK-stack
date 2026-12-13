@@ -1,7 +1,6 @@
 ---
 name: vue-best-practices
-description: >
-  Use when a Vue project needs component cleanup, Composition or Options API review, Pinia state diagnosis, reactivity fixes, or measured performance work. Triggers "Vue 최적화", "Vue 반응성 깨짐", "Pinia 상태관리", "vue best practices", and /vue-best-practices. Produces a scoped diagnosis or code change with repository-specific verification after inspecting the installed Vue version and conventions.
+description: "Use when a Vue project needs cleanup, Pinia or reactivity fixes, or performance work — \"Vue 최적화\", \"Vue 반응성 깨짐\", \"vue best practices\". Produces a scoped diagnosis or change verified against the installed Vue version."
 version: 2.0.1
 allowed-tools:
   - Bash

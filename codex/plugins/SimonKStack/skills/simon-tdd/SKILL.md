@@ -1,6 +1,6 @@
 ---
 name: simon-tdd
-description: Enforces the RED → GREEN → REFACTOR cycle for new features, bug fixes, and regression tests, plus embeds the Boris Cherny verification-loop principle (Claude must be able to verify its own work via server/test/browser commands, not ask the user to check manually). Use this skill PROACTIVELY whenever the user says things like "이 기능 구현해줘", "이거 만들어줘", "버그 고쳐줘", "let's add X", "implement Y", "build a function that does Z", "fix this bug"—EVEN IF they don't mention testing. The skill produces a failing test first, then minimal implementation, then refactor, with an atomic commit per cycle.
+description: "Use when implementing a feature or fixing a bug, even if tests go unmentioned — \"이 기능 구현해줘\", \"버그 고쳐줘\", \"fix this bug\". Produces RED, GREEN, REFACTOR cycles: failing test first, minimal code, atomic commits, self-verified without asking the user to check."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon

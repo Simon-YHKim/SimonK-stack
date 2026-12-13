@@ -1,9 +1,6 @@
 ---
 name: keepass-helper
-description: >
-  Use when asked "KeePassXC 상태", "vault 키" or "keepass-inject".
-  Produces vault/CLI presence status and a safe next step; never unlocks
-  a vault, reveals keys, or injects secrets automatically.
+description: "Use when checking KeePassXC — \"KeePassXC 상태\", \"vault 키\", \"keepass-inject\". Produces vault and CLI presence status and a safe next step; never unlocks a vault, reveals keys or injects secrets automatically."
 allowed-tools: Read, Bash
 version: 2.0.0
 author: simon-stack

@@ -2,7 +2,7 @@
 name: plan-devex-review
 preamble-tier: 3
 version: 2.1.0
-description: "Use when asked to \"DX review\", \"developer experience audit\", \"devex review\", or \"API design review\". Proactively suggest when the user has a plan for developer-facing products (APIs, CLIs, SDKs, libraries, platforms, docs). Voice triggers (speech-to-text aliases): \"dx review\", \"developer experience review\", \"devex review\", \"devex audit\", \"API design review\", \"onboarding review\". Interactive developer experience plan review. Explores developer personas, benchmarks against competitors, designs magical moments, and traces friction points before scoring. Three modes: DX EXPANSION (competitive advantage), DX POLISH (bulletproof every touchpoint), DX TRIAGE (critical gaps only)"
+description: "Use when a plan for an API, CLI, SDK or docs needs a DX review — \"DX review\", \"API design review\", \"DX 리뷰\". Produces persona, competitor and friction analysis with scores in expansion, polish or triage mode."
 allowed-tools:
   - Read
   - Edit

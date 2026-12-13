@@ -1,6 +1,6 @@
 ---
 name: wiki-lint
-description: Use when the user wants to check the health, consistency, and integrity of the SimonKWiki personal wiki. Triggers on "wiki 점검", "wiki 린트", "위키 점검해줘", "위키 건강검진", "lint the wiki", "wiki health check", "check the wiki". Scans all of wiki/ for eight issue classes across three severities — Error (broken [[wikilinks]], index.md vs file mismatch), Warning (contradictory page pairs, orphan pages with no inbound links, mentioned-but-missing concepts, stale claims), Info (missing cross-references, raw/ sources not yet ingested) — and produces a severity-grouped report giving what / where / how-to-fix for every finding. Proposes fixes only; never auto-applies them. For the SimonKWiki v2 vault.
+description: "Use when SimonKWiki needs a health check — \"위키 점검해줘\", \"wiki 린트\", \"lint the wiki\". Produces a severity-grouped report (broken links, index mismatch, contradictions, orphans, stale claims) with fixes proposed only."
 version: 0.1.0
 allowed-tools: Read, Bash, Grep, Glob
 compatibility:

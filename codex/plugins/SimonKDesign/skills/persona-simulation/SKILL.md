@@ -1,9 +1,6 @@
 ---
 name: persona-simulation
-description: >-
-  Use when stress-testing screen code with "persona simulation" or "페르소나 시뮬"
-  across age, job, income and culture. Produces prioritized HTML findings from
-  first-run/core-loop file:line evidence; not visual QA, plan review or design direction.
+description: "Use when stress-testing screen code with \"persona simulation\" or \"페르소나 시뮬\" across age, job, income and culture. Produces prioritized HTML findings with file:line evidence; not visual QA or plan review."
 version: 0.1.2
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch
 compatibility: [claude-code]

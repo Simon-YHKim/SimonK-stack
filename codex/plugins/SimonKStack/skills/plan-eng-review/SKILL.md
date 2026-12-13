@@ -2,7 +2,7 @@
 name: plan-eng-review
 preamble-tier: 3
 version: 1.1.0
-description: "Use when asked to \"review the architecture\", \"engineering review\", or \"lock in the plan\". Proactively suggest when the user has a plan or design doc and is about to start coding — to catch architecture issues before implementation. Voice triggers (speech-to-text aliases): \"tech review\", \"technical review\", \"plan engineering review\". Eng manager-mode plan review. Lock in the execution plan — architecture, data flow, diagrams, edge cases, test coverage, performance. Walks through issues interactively with opinionated recommendations"
+description: "Use when a plan should be locked before coding — \"review the architecture\", \"lock in the plan\", \"설계 리뷰\". Produces an eng-manager review of architecture, data flow, edge cases, tests and performance."
 allowed-tools:
   - Read
   - Write

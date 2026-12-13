@@ -1,13 +1,6 @@
 ---
 name: zoom-out
-description: >
-  Use when the user is unfamiliar with a section of code and needs the
-  bigger picture — triggers "줌아웃", "전체 그림", "이 코드 어디에 속해",
-  "큰 그림 보여줘", "이 모듈 어디서 쓰여", "zoom out", "go up a layer",
-  "where does this fit", "give me a map", or "/zoom-out". Produces a
-  one-layer-up map of relevant modules and callers, named using the project
-  domain glossary vocabulary when CONTEXT.md exists. Manual-only — does not
-  auto-trigger to avoid noise during normal coding flow.
+description: "Use when unfamiliar code needs the bigger picture — \"줌아웃\", \"큰 그림 보여줘\", \"zoom out\", \"where does this fit\". Produces a one-layer-up map of modules and callers in the project's CONTEXT.md vocabulary. Manual only."
 version: 1.0.0
 author: simon-stack
 ---

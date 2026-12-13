@@ -1,7 +1,7 @@
 ---
 name: freeze
 version: 0.2.8
-description: "Use when debugging to keep edits inside one module, or asked to \"freeze\", \"restrict edits\", \"only edit this folder\", \"lock down edits\", \"이 폴더만 수정\", \"편집 잠금\". Sets a session edit boundary: a PreToolUse Edit/Write hook produces deny for paths outside the chosen directory and for paths it cannot judge (relative, UNC, '..', failed conversion), handling Windows drive paths and /c/ paths."
+description: "Use when edits must stay inside one folder — \"freeze\", \"only edit this folder\", \"이 폴더만 수정\". Produces a session Edit/Write hook that denies paths outside the folder or that it cannot judge, Windows paths included."
 allowed-tools:
   - Bash
   - Read

@@ -1,19 +1,6 @@
 ---
 name: perspectives
-description: >
-  Use when the user wants to audit the current session for blind
-  spots and missing stakeholder perspectives — triggers
-  "/perspectives", "관점 검증해줘", "내가 놓친 시각", "blind spot
-  찾아줘", "critical review of this session". Produces an
-  accumulating perspectives.md at the project root with one
-  session-block per invocation. Each block runs a Core 5 audit
-  (User, Business, Technical, Security, Future-self) plus 1-3
-  session-specific stakeholders the LLM detects from context.
-  Different from /codex (external Codex on code only), /careful
-  (mode toggle, no artifact), /grill-me (plan/spec interview, not
-  session), /plan-ceo-review (single CEO persona). The session
-  itself is the input — what got decided, built, skipped — and
-  the output is actionable blind spots for this session or next.
+description: "Use when the session should be audited for blind spots — \"/perspectives\", \"관점 검증해줘\", \"blind spot 찾아줘\". Produces a perspectives.md block: user, business, technical, security, future-self and session stakeholders."
 version: 1.0.0
 allowed-tools:
   - Bash

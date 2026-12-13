@@ -1,6 +1,6 @@
 ---
 name: phase4-game-orchestrator
-description: "Use when asked to \"게임 만들자\", \"미니게임\", \"바이브코딩\", \"Godot\", \"Phaser\", \"Three.js\", \"ComfyUI 이미지\", \"Suno BGM\", or /phase4-game-orchestrator. Produces a game feasibility check, playable-prototype scope and asset plan, then continues requested implementation through /vibe. Never assumes an old phase date, installed tools, free music credits or store publishing authority."
+description: "Use when making a game — \"게임 만들자\", \"미니게임\", \"Godot\", \"Phaser\". Produces a feasibility check, playable-prototype scope and asset plan; builds through /vibe only when implementation is requested. Assumes no installed tools, free credits or store publishing rights."
 allowed-tools: Read, Bash, Write
 version: 0.1.1
 author: simon-stack

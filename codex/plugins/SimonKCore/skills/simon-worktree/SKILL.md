@@ -1,6 +1,6 @@
 ---
 name: simon-worktree
-description: Sets up git worktree isolation so multiple Claude Code sessions can work on the same repo in parallel without conflicts. Use this skill whenever the user says things like "병렬 작업", "동시에 두 기능 개발", "parallel agents", "multiple Claude sessions", "worktree 만들어줘", "split work across branches", "run two tasks in parallel"—or before starting a second long-running task while another is already in progress. Prevents the classic "two sessions on the same branch" deadlock. Teaches naming convention (repo-feature dirs, feat/fix branches), .env handling (symlink or per-worktree copy), and cleanup (git worktree remove + branch delete).
+description: "Use when parallel sessions need git worktree isolation, or before a second long task starts — \"병렬 작업\", \"worktree 만들어줘\", \"parallel agents\". Produces named worktrees and feat/fix branches with .env handling and cleanup, one branch per session."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon

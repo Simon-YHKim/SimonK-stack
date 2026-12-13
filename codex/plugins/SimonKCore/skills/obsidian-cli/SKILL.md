@@ -1,14 +1,6 @@
 ---
 name: obsidian-cli
-description: >-
-  Use when the user asks to interact with their Obsidian vault, manage notes,
-  search vault content, perform vault operations from the command line, or
-  develop and debug Obsidian plugins and themes. Triggers on "Obsidian CLI",
-  "search my vault", "reload plugin", "볼트 검색", "옵시디언 노트 만들어줘". Runs the
-  `obsidian` CLI to read, create, search, and manage notes, tasks, and
-  properties, and (for plugin/theme dev) to run JavaScript, capture errors,
-  take screenshots, and inspect the DOM. Returns command output and created or
-  updated vault files.
+description: "Use when operating an Obsidian vault from the command line or debugging plugins — \"Obsidian CLI\", \"search my vault\", \"볼트 검색\". Returns obsidian CLI output and the notes, tasks and properties it created or updated."
 version: 1.0.0
 ---
 

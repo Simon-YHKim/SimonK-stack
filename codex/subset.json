@@ -1,25 +1,25 @@
 {
-  "content_digest": "0aff40719bde0ec91ae6e65f0c61616fe06c0518ea2ef6eebfaf6da09468cd22",
+  "content_digest": "e0d8387b8d1b8691b21cae9a8da291782d7903b607fd7d7586612cfd3f0acb3a",
   "decision_ref": "D-29",
   "excluded_members": [
     {
       "path": "plugins/SimonKAIHub/.claude-plugin/marketplace.json",
-      "sha256": "bbba1e1dddc0b5388cb9431eb24e2f4a8bde8cf0b9735777e93af00f9a9b3d66",
+      "sha256": "2306556f0a1fdf12fe5fad900d11b003b6dc0002a4695372d662a185f60e710a",
       "size": 633
     },
     {
       "path": "plugins/SimonKAIHub/.claude-plugin/plugin.json",
-      "sha256": "b76a7feab3b6b77557c8fbc55c3e8a8aa6a6d1b7d58d6dff0d6b5200889404ed",
+      "sha256": "980c56000a7aba7af0abdac69ce07bf8069980f29608a92b97085738f77347eb",
       "size": 679
     },
     {
       "path": "plugins/SimonKCore/.claude-plugin/marketplace.json",
-      "sha256": "61c5856a7c4cadfe29264b9aa30ccdda39b27d9625e1dbb63588f9b20e5acd24",
+      "sha256": "cb1b22afda9624f3c2a8bb0894b6ecd6368b8d271293b9896d01dd5459fd27c8",
       "size": 642
     },
     {
       "path": "plugins/SimonKCore/.claude-plugin/plugin.json",
-      "sha256": "0dd5a8cbd42307d146827e92be400c99017a343b9576e353ab2d0e39f698d7b4",
+      "sha256": "1e6bf0575e1e3d6e29e528395df76b140e7948627697945c392c95c331e1791a",
       "size": 2497
     },
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/careful/SKILL.md",
-      "sha256": "9ddae7ce2fa3d67509c084a5ff22f3ab6fd4ff4dd93f1417a82835d6d29fb25f",
-      "size": 16847
+      "sha256": "add2c5ad43397ece27f746f116c0350d53cf631c3be135ad8ab4974a004f71a2",
+      "size": 16624
     },
     {
       "path": "plugins/SimonKCore/skills/careful/bin/check-careful.sh",
@@ -74,8 +74,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/unfreeze/SKILL.md",
-      "sha256": "3b5d32f90e65c472cf7efeed3d1b06f4141578ef4939a85426c22d8bda560281",
-      "size": 3573
+      "sha256": "3f3f5b92b5bbe147d19fc39feb09472f8da5e0613f3721e156424612672cda38",
+      "size": 3426
     },
     {
       "path": "plugins/SimonKCore/skills/unfreeze/evals/cases.json",
@@ -84,32 +84,32 @@
     },
     {
       "path": "plugins/SimonKDesign/.claude-plugin/marketplace.json",
-      "sha256": "cce1f0d68a43eb3ec2d49124634c22ab9b371f91a112544727c43e4e7735be6e",
+      "sha256": "62efcba8db0b9ad99ace7ed17d0718f2cda1b0b794728fec4e06b492d7af2603",
       "size": 586
     },
     {
       "path": "plugins/SimonKDesign/.claude-plugin/plugin.json",
-      "sha256": "d05a2e5074e41cca092c7bb3b13e79f0396da93dd1080b05905bd5d2b7fbed6b",
+      "sha256": "5f8607788cdb77d3971a7e777741066001d13cc6ee6ccb353b6626e7dd31d1a4",
       "size": 1222
     },
     {
       "path": "plugins/SimonKMarket/.claude-plugin/marketplace.json",
-      "sha256": "593c00ee5ffd094d1f197402651668cadd57aa1c938605d4d7c9a069fd8d345a",
+      "sha256": "50e99dc4160acdc0c14cd6422907ddab00417c43d841af9d8a800ce92a6850a6",
       "size": 617
     },
     {
       "path": "plugins/SimonKMarket/.claude-plugin/plugin.json",
-      "sha256": "253f70c56daee75ebd8813ade69bdfaa734d41adb1316cfe946f5bc178bcd229",
+      "sha256": "44a6d0e1c0cd12070078c67e457f64b5edca33b2af102c9d08a2bef7f63f7b27",
       "size": 1644
     },
     {
       "path": "plugins/SimonKStack/.claude-plugin/marketplace.json",
-      "sha256": "9583aead2a928e65afb1ab86fd0b2356d695749cf9c0e12bc732bab1f5fdb615",
+      "sha256": "488f17ca759c1342104f5b1f28d157598a542271bfab9caf6fd0db37f9e41878",
       "size": 588
     },
     {
       "path": "plugins/SimonKStack/.claude-plugin/plugin.json",
-      "sha256": "aeb355325f02736c59c40d1449bc5b84b76799bfc488649734a6305243dac2ce",
+      "sha256": "1155790ce90bfe95b26f45059c0b78346dcd3be0ce8845adce879ac6b3cda243",
       "size": 2903
     },
     {
@@ -134,8 +134,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/freeze/SKILL.md",
-      "sha256": "60026b99ab67e1d3acde2c6729c066e66e186376e72a17b2e4b555b8f4b4dc64",
-      "size": 10343
+      "sha256": "615cc1da221ce7908f7ec7dc387bff022511258e62400f29bc314c8a213f84ff",
+      "size": 10159
     },
     {
       "path": "plugins/SimonKStack/skills/freeze/bin/check-freeze.sh",
@@ -164,8 +164,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/guard/SKILL.md",
-      "sha256": "f49d1e573a5e7c79a36787a0f10958892c17dc5b4bac22565ef82d94d53d4772",
-      "size": 9290
+      "sha256": "4de2c97d87cdaab76812ec492dcfd495908e2a87b6d308c08d8250063eb9229d",
+      "size": 9168
     },
     {
       "path": "plugins/SimonKStack/skills/guard/evals/cases.json",
@@ -179,8 +179,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/investigate/SKILL.md",
-      "sha256": "a88c4f119a96c01b63ec0f7805807efaf582709d450f4974660715d026588752",
-      "size": 26924
+      "sha256": "03ed64bc4d6a04061201ac9f6f335166bc9687be3945bf5eb150efdd50ce0fbc",
+      "size": 26672
     },
     {
       "path": "plugins/SimonKStack/skills/investigate/evals/cases.json",
@@ -204,17 +204,17 @@
   "included_members": [
     {
       "path": "bundle.json",
-      "sha256": "a587b3a494970d0f1fb0ae6502a9d32b647ff0ea38405f14a64dc6bfb48945bc",
-      "size": 1977067
+      "sha256": "2582b31bab50b371d41495fee06188a7f64dbdaa06f500cf1d84810aa4b73655",
+      "size": 1975831
     },
     {
       "path": "overlay.json",
-      "sha256": "59c2f8da55391f58d5b7c1498e50560d356c986c6e256aa47476e8d27da92c43",
-      "size": 5853
+      "sha256": "4e204572011a76ef4d1158e5c3d4c2a3309e174422b70fd8c64e1df6be6a688e",
+      "size": 5465
     },
     {
       "path": "plugins/SimonKAIHub/.codex-plugin/plugin.json",
-      "sha256": "8842b35446528fe7b1a64f569a75a9efde6d684a8fb0a10786861023985d0090",
+      "sha256": "f349352982b51989f98b6e4f4a08ea637ae88eec25ce6ca281615c0534b5b3c6",
       "size": 944
     },
     {
@@ -274,8 +274,8 @@
     },
     {
       "path": "plugins/SimonKAIHub/.simonk-source-attribution/VENDORED.md",
-      "sha256": "c4bcd701757de2aaf7ca9bae32a661c8cb6b43b3317d12d9e59cc1a175796628",
-      "size": 5606
+      "sha256": "e4b4142f9d58c6f16ed371ce683e49f5f915bdd2604e786749df84d197db9919",
+      "size": 5652
     },
     {
       "path": "plugins/SimonKAIHub/CHANGELOG.md",
@@ -519,7 +519,7 @@
     },
     {
       "path": "plugins/SimonKCore/.codex-plugin/plugin.json",
-      "sha256": "25d37d9bc88a0404defb38b275f4931f16712d9aa8c65d93aff512dc0ab61953",
+      "sha256": "cf6c4a492e59e6285beebb6e204a5cd6060bccee4c50a6055974ee234d44ab60",
       "size": 1229
     },
     {
@@ -579,8 +579,8 @@
     },
     {
       "path": "plugins/SimonKCore/.simonk-source-attribution/VENDORED.md",
-      "sha256": "c4bcd701757de2aaf7ca9bae32a661c8cb6b43b3317d12d9e59cc1a175796628",
-      "size": 5606
+      "sha256": "e4b4142f9d58c6f16ed371ce683e49f5f915bdd2604e786749df84d197db9919",
+      "size": 5652
     },
     {
       "path": "plugins/SimonKCore/CHANGELOG.md",
@@ -634,8 +634,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/agent-delegate/SKILL.md",
-      "sha256": "b60d41c08fa25afb26726a661e9d7f126b7297da7c87dac71241a0f048ad8fa2",
-      "size": 6758
+      "sha256": "d56985addc9762258a838f4aa4cd36dc759510f61ec5152805da954c0720c425",
+      "size": 6366
     },
     {
       "path": "plugins/SimonKCore/skills/agent-delegate/evals/cases.json",
@@ -644,8 +644,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/ai-debate/SKILL.md",
-      "sha256": "6cba86eae0f61b751d8f974b7edea08aed3ebb895aa109ab5103d17e7dd5de36",
-      "size": 25916
+      "sha256": "78fec82a3c2eb3347996711224a571b18a57ea87522251f6022c25d797a8c567",
+      "size": 25273
     },
     {
       "path": "plugins/SimonKCore/skills/ai-debate/evals/cases.json",
@@ -679,8 +679,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/ai-usage-widget-install/SKILL.md",
-      "sha256": "cfbf90ae1f30405291ac322657455669b5e3dae64a3e6275e21ee48bea9bfd12",
-      "size": 6441
+      "sha256": "6796dea19b2289510df23af4f3e58faafab9a4873c031a410d9daed29e793047",
+      "size": 5805
     },
     {
       "path": "plugins/SimonKCore/skills/ai-usage-widget-install/evals/cases.json",
@@ -694,8 +694,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/caveman/SKILL.md",
-      "sha256": "c8c405683ef868852c2fe9a3de701eb6230f1fd9407d35a0a6de3739185705a7",
-      "size": 4468
+      "sha256": "0832075e3673980081512c25fd7b4024cfa29a5416f82c2116ee2a04709b0a9a",
+      "size": 4063
     },
     {
       "path": "plugins/SimonKCore/skills/caveman/evals/cases.json",
@@ -704,8 +704,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/checkpoint/SKILL.md",
-      "sha256": "f1136f0c56870e5e7116644ea8debecd2198c1a2cae14950c2850e945489d77f",
-      "size": 21959
+      "sha256": "f4aa2dd14c73a19032c9d801b7539211a31c43d1fae9417f0bc54a390006d4cb",
+      "size": 21741
     },
     {
       "path": "plugins/SimonKCore/skills/checkpoint/evals/cases.json",
@@ -739,8 +739,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/context-restore/SKILL.md",
-      "sha256": "6d2d5cd7426af12054b6aa9f1ceeb804d21a5c29c9cfe58ba7f8253666440b54",
-      "size": 35822
+      "sha256": "1fb24ee26d8a7d529115158cebc06476cc01be56ca244eb95f04104dfd82a3de",
+      "size": 35762
     },
     {
       "path": "plugins/SimonKCore/skills/context-restore/evals/cases.json",
@@ -749,8 +749,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/context-save/SKILL.md",
-      "sha256": "245ca20c1a4a0788bb219ac0cba53e159dd15a037405fc13f1a334d83da6e4c3",
-      "size": 38262
+      "sha256": "037dc8c4ee0fa735aec196d88fcc55e990d523ff8bd16e787054eaf533f563a2",
+      "size": 38153
     },
     {
       "path": "plugins/SimonKCore/skills/context-save/evals/cases.json",
@@ -759,8 +759,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/defuddle/SKILL.md",
-      "sha256": "f6dfdb8db5a46f19d00c88a2c0f3d421bef98a3f5de9c883dd040ee154ce597c",
-      "size": 2275
+      "sha256": "63761eedbf8cffd26ddb3f2c993026f0046fa30a0a29f9e17e85d06adccd47b3",
+      "size": 1934
     },
     {
       "path": "plugins/SimonKCore/skills/defuddle/evals/cases.json",
@@ -769,8 +769,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/domain-glossary/SKILL.md",
-      "sha256": "922be2ecfa5647eb1baccd1e5ee8b1925b90ec5ecc86d0bf525bb6ad231c2373",
-      "size": 6195
+      "sha256": "258a10381f53a0817a98b5095e0f3a6532d1793dce277b866b2c5d51179f0458",
+      "size": 5710
     },
     {
       "path": "plugins/SimonKCore/skills/domain-glossary/evals/cases.json",
@@ -784,8 +784,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/find-skill/SKILL.md",
-      "sha256": "382b6dca2e4618339fbf0ee6ea719ed6cea6f3df88258bcdf99a8e7bb7b36d78",
-      "size": 8132
+      "sha256": "38f553dd1c05c0136c396dc881619e293ea7d9023d928d83393e60ae7dcd6fb4",
+      "size": 7572
     },
     {
       "path": "plugins/SimonKCore/skills/find-skill/evals/cases.json",
@@ -794,8 +794,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/founder-context/SKILL.md",
-      "sha256": "0a38c4e53457ecada047fe7a623f80f9b06a960d932dcf479324ab361c152ecf",
-      "size": 11468
+      "sha256": "f4208f541f68fe43c65c25229d8b4f2906e994a134b2a14e6b9cdd5be2d59305",
+      "size": 11427
     },
     {
       "path": "plugins/SimonKCore/skills/founder-context/evals/cases.json",
@@ -824,8 +824,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/gcloud-helper/SKILL.md",
-      "sha256": "821da776769462d5f7f3a8fc169079aca9b888551e998a64392d8aa597b75126",
-      "size": 3164
+      "sha256": "9e17bff0a3c172cf4577b2afbc076793eac39d4109d49f7db1e7b114ca9a84a2",
+      "size": 3177
     },
     {
       "path": "plugins/SimonKCore/skills/gcloud-helper/evals/cases.json",
@@ -834,8 +834,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/grill-me/SKILL.md",
-      "sha256": "457c2bc71fd6b6ec63f6d0a1e9047c7f831721287b4685b2689fc5963d02c028",
-      "size": 5267
+      "sha256": "7f0a8db24926dc1a51fc5fec979e94360f2cd874e96d0f20f24f8161d6e992af",
+      "size": 4719
     },
     {
       "path": "plugins/SimonKCore/skills/grill-me/evals/cases.json",
@@ -844,8 +844,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/html-default-output/SKILL.md",
-      "sha256": "b09e4fc2cf8759d01f259cd779adcc70081ac765539faf6c7c57cfac5b8fbc2b",
-      "size": 8003
+      "sha256": "d0b252ac9f1cef1edb6c61136f369f1f3f3ceef90807ff8b8003a625c18f5180",
+      "size": 7622
     },
     {
       "path": "plugins/SimonKCore/skills/html-default-output/evals/cases.json",
@@ -854,8 +854,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/human-voice-guard/SKILL.md",
-      "sha256": "f076028ee2ea8698789e591f19f9a5a9599f79ac1d3187dad2279236aa8392bb",
-      "size": 5792
+      "sha256": "b17055a6a7f08987145d7c9d6f16bd0f6de2f8078640ec0596420438d2a66bc8",
+      "size": 5214
     },
     {
       "path": "plugins/SimonKCore/skills/human-voice-guard/evals/cases.json",
@@ -874,13 +874,13 @@
     },
     {
       "path": "plugins/SimonKCore/skills/humanize-korean/SKILL.md",
-      "sha256": "ded192511b8afbaf4f4283dc23d77a115d0c6f8ec7d1614c1d05693895e6dd6c",
-      "size": 37185
+      "sha256": "cc9c9fdc9eb02f4069467bff2b3c5188f09a5cbb932ac75b9da43403ad47c6ec",
+      "size": 36089
     },
     {
       "path": "plugins/SimonKCore/skills/humanize-korean/UPSTREAM.json",
-      "sha256": "f7693c2ca3c56a012b45e7ddfe1c760d912a247079c21ff882b6a5e630f8319c",
-      "size": 20394
+      "sha256": "ad0e8a7c980f7acde58e30cdf0818d6092c22711f12f65087e21f55fe1619e3b",
+      "size": 23196
     },
     {
       "path": "plugins/SimonKCore/skills/humanize-korean/claude-agents/humanize-diagnostician.md",
@@ -1064,8 +1064,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/json-canvas/SKILL.md",
-      "sha256": "47da115ae49a1f259b1f0c1d1a7f67cf417fd0d15f763ba93cdba4b2ca12f92b",
-      "size": 8389
+      "sha256": "b22252e4b04df334cf28b08b995b8db83edc21559e4b54dcf7c7fdf70c4076f1",
+      "size": 8178
     },
     {
       "path": "plugins/SimonKCore/skills/json-canvas/evals/cases.json",
@@ -1079,8 +1079,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/keepass-helper/SKILL.md",
-      "sha256": "801bcfc722bf720fb00bb9253399b33589c094ecaf1da856fdd6aa15837b004a",
-      "size": 2678
+      "sha256": "bd979b1046201f8aaffbf4ca2413ade18aabd2ae1e400f4efb2e552332595360",
+      "size": 2696
     },
     {
       "path": "plugins/SimonKCore/skills/keepass-helper/evals/cases.json",
@@ -1089,8 +1089,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/learn/SKILL.md",
-      "sha256": "d3544c03cb9d1c1d6ed68118a81eae9bac15caf06020ab4cfb3c0f6af5042155",
-      "size": 34227
+      "sha256": "67fdf90a64ec297e45800201e65064a58614c1f6bed3ff33f4eddfd82d6fc682",
+      "size": 34134
     },
     {
       "path": "plugins/SimonKCore/skills/learn/evals/cases.json",
@@ -1104,8 +1104,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/llm-wiki-builder/SKILL.md",
-      "sha256": "c8a4452f36288bcb456bfc05cfba32c5c8b3111678abc1549b170db5c7d2a367",
-      "size": 8455
+      "sha256": "70e05c261684b0bc2991f3f6efec19d4459ff760d1a19a73b7d624070ced2de2",
+      "size": 8028
     },
     {
       "path": "plugins/SimonKCore/skills/llm-wiki-builder/evals/cases.json",
@@ -1139,8 +1139,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/make-pdf/SKILL.md",
-      "sha256": "5e153d085530649b4497b93cf712957eff6723c205edf02342bac5ad9b687586",
-      "size": 20378
+      "sha256": "97bea334ee0b167aa29f61b2558290f118345268fff7ffd07ad4bb9f45f9239c",
+      "size": 20299
     },
     {
       "path": "plugins/SimonKCore/skills/make-pdf/evals/cases.json",
@@ -1149,8 +1149,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/model-router/SKILL.md",
-      "sha256": "771bd62d030af9ed2ee5efd641fd96b55ccbed8b2656f2ab75a34687527b95e5",
-      "size": 14323
+      "sha256": "69127e684362fbcde2f395b6e37b2aa0205b25146fb35f0b22562e864c7cbd30",
+      "size": 14326
     },
     {
       "path": "plugins/SimonKCore/skills/model-router/evals/cases.json",
@@ -1164,8 +1164,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/multi-terminal-dispatcher/SKILL.md",
-      "sha256": "89e6eb040e76f567c80887db855b0f182222cee4529786cf539308d8edc219a6",
-      "size": 9602
+      "sha256": "7c1d3445cfd9f26178c7f1938791057f56ae77b0efb45bea4d924a1ed98c41ae",
+      "size": 9611
     },
     {
       "path": "plugins/SimonKCore/skills/multi-terminal-dispatcher/evals/cases.json",
@@ -1189,8 +1189,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/notebooklm-import/SKILL.md",
-      "sha256": "ebcf30399e02ef2179880f45a4ffec2688727e07ee39e7f7c20f3c3a81ba4e58",
-      "size": 12714
+      "sha256": "0cd7daeabf7250224ed24c7badfd00e92b6f6391ea24b2a34f226fdf4112bdfc",
+      "size": 12721
     },
     {
       "path": "plugins/SimonKCore/skills/notebooklm-import/evals/cases.json",
@@ -1199,8 +1199,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/obsidian-bases/SKILL.md",
-      "sha256": "ec42b67082c6cd53ace92b507cf128d8fc66710a2bcf29fb19dba52947f2b50f",
-      "size": 11549
+      "sha256": "40c2fea8a6764b2110950e4a8994e11d8abcc22c3017ba409197901dac04bd2d",
+      "size": 11368
     },
     {
       "path": "plugins/SimonKCore/skills/obsidian-bases/evals/cases.json",
@@ -1219,8 +1219,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/obsidian-cli/SKILL.md",
-      "sha256": "5607d9519a86978fbd7738f11a0870da68cc9ea026ffa6ce2bfe16dc6ea9b153",
-      "size": 3882
+      "sha256": "1065e3e9cf46c1206bc92f8df250b82f2660841cacd67461e217df8444bb327e",
+      "size": 3531
     },
     {
       "path": "plugins/SimonKCore/skills/obsidian-cli/evals/cases.json",
@@ -1229,8 +1229,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/obsidian-markdown/SKILL.md",
-      "sha256": "de4bd6aef848750ec6ef4624034a0ca2609cf70e83e523a7c3be67aec27e67bc",
-      "size": 6272
+      "sha256": "55262558fbc1ef5de9024d30e2daa6597bd00955358f94939aa986cb2c188302",
+      "size": 6054
     },
     {
       "path": "plugins/SimonKCore/skills/obsidian-markdown/evals/cases.json",
@@ -1254,8 +1254,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/office-docs/SKILL.md",
-      "sha256": "5abe0cee1f54fc83fba5d9e094a337b83c6f3e0c21bab96ad2c35f76cf7fb776",
-      "size": 14715
+      "sha256": "2edd20f4588c650172a989b0a215d1368b5efa61f3c6edd719f96bb3e4f7fc6b",
+      "size": 14177
     },
     {
       "path": "plugins/SimonKCore/skills/office-docs/evals/cases.json",
@@ -1264,8 +1264,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/office-hours/SKILL.md",
-      "sha256": "39a9ae0bd6973be6ee287137bc68b7f1507ee87b1ee2eac7a6d5962526febf4f",
-      "size": 84801
+      "sha256": "b24b134b091814247d5f2843378d83c86d00f76486f38dcfd1d73043152affe7",
+      "size": 84583
     },
     {
       "path": "plugins/SimonKCore/skills/office-hours/evals/cases.json",
@@ -1299,8 +1299,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/open-browser/SKILL.md",
-      "sha256": "e61e9bf797bb1a163a0092b3cf72cbbc34cf0a05edc851f08ff0124fc7a8ed40",
-      "size": 17458
+      "sha256": "d2f93c31ec744e997ef6ad78b72fac4a557e4b13d3a9d47a7c55c1e64f9bc866",
+      "size": 17123
     },
     {
       "path": "plugins/SimonKCore/skills/open-browser/evals/cases.json",
@@ -1314,8 +1314,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/pair-agent/SKILL.md",
-      "sha256": "251c55fbe5935338dc1730391c836083cf157209a7be1e85372def519b317de1",
-      "size": 43944
+      "sha256": "8a1a5e7942dd8372d70e212ee74e37dfd5196dcaa5c20a66a7479b7e4d4578dd",
+      "size": 43563
     },
     {
       "path": "plugins/SimonKCore/skills/pair-agent/evals/cases.json",
@@ -1349,8 +1349,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/perspectives/SKILL.md",
-      "sha256": "b58232eb9786c279c4cce336e10eb81b8693a696f89ed8b24a480c6697fe4c28",
-      "size": 11185
+      "sha256": "a69026a237e747fba0012cdae288718005b40ba2f2ac13d7c3348775b96d59c9",
+      "size": 10589
     },
     {
       "path": "plugins/SimonKCore/skills/perspectives/evals/cases.json",
@@ -1364,8 +1364,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/plan-ceo-review/SKILL.md",
-      "sha256": "ceaa548b8d2b416a1c1334d05df6a0e50319ab7971ef60ce778bd6036c6e2ee7",
-      "size": 80378
+      "sha256": "99c0c829357975bf192627e1be437c9baef9d3b6c651c7f13961125fe32cbbcc",
+      "size": 80022
     },
     {
       "path": "plugins/SimonKCore/skills/plan-ceo-review/evals/cases.json",
@@ -1389,8 +1389,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/project-context-md/SKILL.md",
-      "sha256": "a74aa353fafb17b8fe20d144b2143f44c81d8cf475ca56bf82359d36f62c65da",
-      "size": 5867
+      "sha256": "d914bec895ae27ee070f9f26f90adcae825183e484019893ee874089b86283ab",
+      "size": 5408
     },
     {
       "path": "plugins/SimonKCore/skills/project-context-md/evals/cases.json",
@@ -1399,8 +1399,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/scrape/SKILL.md",
-      "sha256": "51317c82cb5f1bcb9949e5d7c32e9deb44d458ec892291b60190021b4226ccc9",
-      "size": 26616
+      "sha256": "dcb60286b90cccc9e86acddc12079527a1cb1a3583d2b5a81aa1dde69d79e24b",
+      "size": 26552
     },
     {
       "path": "plugins/SimonKCore/skills/scrape/evals/cases.json",
@@ -1429,8 +1429,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/session-context-export/SKILL.md",
-      "sha256": "922574cdec7b0d106693d7ef6d447262c6fac7133b6b58bcf6e9b4ec702fc831",
-      "size": 4048
+      "sha256": "7234a3a789d8c5160a0cf1b78675b0ad23545c9121c5bb12a80741b6bbf5d77c",
+      "size": 3772
     },
     {
       "path": "plugins/SimonKCore/skills/session-context-export/evals/cases.json",
@@ -1439,8 +1439,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/session-context-tracker/SKILL.md",
-      "sha256": "300cda1e1556346e3f8aa2e7fe1915031d83fa9a81f5402d64f5c43a85de2735",
-      "size": 6367
+      "sha256": "bdeb8659a929a47bed8eb5cc283e8b6dd155a967c39207bb2bd37aeb99c76157",
+      "size": 6030
     },
     {
       "path": "plugins/SimonKCore/skills/session-context-tracker/evals/cases.json",
@@ -1449,8 +1449,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/session-start-hook/SKILL.md",
-      "sha256": "b9091001a1f4217011bb0995f46add9d5e44c36bda32a2d4d7d29e792efbe6c8",
-      "size": 5896
+      "sha256": "b0ae44f638d4b928f4b2314917e681eeceab090ec490b721863ef83b05ddc396",
+      "size": 5499
     },
     {
       "path": "plugins/SimonKCore/skills/session-start-hook/evals/cases.json",
@@ -1459,8 +1459,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/setup-browser-cookies/SKILL.md",
-      "sha256": "ec3ef3662e7819b99dc6b0dd74ff3c6044f03614c2622afefd4647ca51038d82",
-      "size": 13590
+      "sha256": "5d9e99be902465aa364b03b01c11041c41a0cec5330a9d14d47301a34838a661",
+      "size": 13436
     },
     {
       "path": "plugins/SimonKCore/skills/setup-browser-cookies/evals/cases.json",
@@ -1474,8 +1474,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/simon-handoff/SKILL.md",
-      "sha256": "e33638b5563aa55bbba588f7aac5bfaf522b151e75b0592d18e8c1fc2276b85c",
-      "size": 17952
+      "sha256": "c8aaa7a63909714d0710b9d48d8356cbc6f978f54d46aafd5399040836329fe5",
+      "size": 17283
     },
     {
       "path": "plugins/SimonKCore/skills/simon-handoff/evals/cases.json",
@@ -1484,8 +1484,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/simon-instincts/SKILL.md",
-      "sha256": "9df25cdd7fbf89d34442ee3d8e2179216bdee319c9f3d15cd955d667614bbd00",
-      "size": 5491
+      "sha256": "d1b33b2d47897324a9b6997a79c0c62845867c176ed81875ffc21e35e6f99781",
+      "size": 4984
     },
     {
       "path": "plugins/SimonKCore/skills/simon-instincts/evals/cases.json",
@@ -1499,8 +1499,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/simon-ohmo/SKILL.md",
-      "sha256": "693eef1b86c22994ae4908608fe3607461457b9b9bd49b0de06221fa160cc503",
-      "size": 4899
+      "sha256": "066d77e079ded413480478a946be3b25ed3fba8c7c490c3855892250688e424b",
+      "size": 4645
     },
     {
       "path": "plugins/SimonKCore/skills/simon-ohmo/evals/cases.json",
@@ -1509,8 +1509,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/simon-research/SKILL.md",
-      "sha256": "7a321b4d670d8ab4f9cd5b8c9993fb8e1085d68d48859dd8f58823201b34a254",
-      "size": 7984
+      "sha256": "5b67dfd376c6c3d63b5c23188937100b8940f21a6fee1ee6a00aedfb05e5ad43",
+      "size": 7534
     },
     {
       "path": "plugins/SimonKCore/skills/simon-research/evals/cases.json",
@@ -1519,8 +1519,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/simon-worktree/SKILL.md",
-      "sha256": "1f5ac863828004fe95ca2df1b26731ab432444dca48118240f836c6a49fdfa95",
-      "size": 5339
+      "sha256": "558fe9a177e738145e50d2ce7388add419d544c5c12c5f6605ac2641d56cc7d7",
+      "size": 4944
     },
     {
       "path": "plugins/SimonKCore/skills/simon-worktree/evals/cases.json",
@@ -1529,8 +1529,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/simonk-report/SKILL.md",
-      "sha256": "1fefdf819b10617afbbea82765770cb8cf8496e36e935529770f448088b13d5a",
-      "size": 13025
+      "sha256": "207bbc09701d85415051d588a3e736a87ec0d4149ef02a5fdd82774e2aad2a13",
+      "size": 12405
     },
     {
       "path": "plugins/SimonKCore/skills/simonk-report/evals/cases.json",
@@ -1544,8 +1544,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/simonk/SKILL.md",
-      "sha256": "191adc1598fd137fbb69e65072f76ae760b471f969e755a76d36805ff6f30f27",
-      "size": 10312
+      "sha256": "b69f0f83ef2565ae05856661e84b49937c766a6cefe9c9174e3088bbe4516539",
+      "size": 10300
     },
     {
       "path": "plugins/SimonKCore/skills/simonk/evals/cases.json",
@@ -1564,8 +1564,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/sprint-optimizer/SKILL.md",
-      "sha256": "a63d1a12a9c3b9136dda549b43a7612cf7f237c20c1c71a9be763da3469c016a",
-      "size": 3207
+      "sha256": "ba47f4b5b7e695c6cb0433d3c41ea3ac97821686bf614e4cf1f5577be2206839",
+      "size": 3039
     },
     {
       "path": "plugins/SimonKCore/skills/sprint-optimizer/evals/cases.json",
@@ -1574,8 +1574,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/stack-update/SKILL.md",
-      "sha256": "4314e00360607953022d46a7d4e19683de7366795271e9b44af6c559cbddb13f",
-      "size": 3004
+      "sha256": "fe017dcac81fd2f314eedcd6b8de293b8c3b013db99d969cb13f9daf6160ee14",
+      "size": 2996
     },
     {
       "path": "plugins/SimonKCore/skills/stack-update/evals/cases.json",
@@ -1584,8 +1584,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/tech-preference-tracker/SKILL.md",
-      "sha256": "8098b22a620b80ee3fbfcde46c05c2aa295765006bee64d2823706916c05ffa1",
-      "size": 6327
+      "sha256": "ad42ee0ac51cbb538bb0ec1c4ab298eb1ed9c34ce5fe7f39d73e76769eaed5b0",
+      "size": 5726
     },
     {
       "path": "plugins/SimonKCore/skills/tech-preference-tracker/evals/cases.json",
@@ -1594,8 +1594,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe-bot/SKILL.md",
-      "sha256": "644011277630835d7338414b156e44e105e57e33a1b65f28e54adfefcdec9b6c",
-      "size": 14838
+      "sha256": "f9585c0f9ff65575a9bbb486714f52fa12ed792519c59f0446edde0fe5754189",
+      "size": 14834
     },
     {
       "path": "plugins/SimonKCore/skills/vibe-bot/bots.json",
@@ -1644,8 +1644,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe-update/SKILL.md",
-      "sha256": "843a6583e6bc567cd2e980e73f9c56700a956e921efb41889758904477dc7090",
-      "size": 7066
+      "sha256": "db29523b66368d00518ded5df9d0ceae8ea232314d5fb444f6ca68d698747ef7",
+      "size": 7000
     },
     {
       "path": "plugins/SimonKCore/skills/vibe-update/evals/cases.json",
@@ -1669,8 +1669,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/SKILL.md",
-      "sha256": "1b34d6c878dede6f918e188e40eb82f1f2ee1cc92252c838edae3fe354c291b7",
-      "size": 21296
+      "sha256": "7f6ef43ea8406b7baa71f16b11d087b4902fd87fc4147ef990717bce6a4d53c1",
+      "size": 21003
     },
     {
       "path": "plugins/SimonKCore/skills/vibe/eval/probes.json",
@@ -2179,8 +2179,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/web-publisher/SKILL.md",
-      "sha256": "a35184d56d21c89f02e89020fa6c41054fab3b017e6473e31f8139bfdb44bba9",
-      "size": 12660
+      "sha256": "4129999f52b2b44e4467b24bff31c86df8c6e50020e143ac3fd5ec3792e20eb3",
+      "size": 12610
     },
     {
       "path": "plugins/SimonKCore/skills/web-publisher/evals/cases.json",
@@ -2189,8 +2189,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/wiki-ingest/SKILL.md",
-      "sha256": "492eac3994c592dd27af257a9add76a9465206eea661f34d2af5ddde155e80cf",
-      "size": 4959
+      "sha256": "7e034c8b448d967018c23a5eaaf73c9542e03c0e6f45b1217ef771b808463328",
+      "size": 4462
     },
     {
       "path": "plugins/SimonKCore/skills/wiki-ingest/evals/cases.json",
@@ -2199,8 +2199,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/wiki-lint/SKILL.md",
-      "sha256": "c36d6f71310185b35c9d382bc60038922ef4aa20bc7393e0e64f3b7d032d7ea0",
-      "size": 3841
+      "sha256": "81188e644f4a6ceeb946b81780ba5b3307bc4e8c1fb4dbaf05b37ef8d68c591b",
+      "size": 3352
     },
     {
       "path": "plugins/SimonKCore/skills/wiki-lint/evals/cases.json",
@@ -2209,8 +2209,8 @@
     },
     {
       "path": "plugins/SimonKCore/skills/wiki-query/SKILL.md",
-      "sha256": "6c198a4f9fcfc521acd122619c5b56d45c27f8b8352e80035de12cae06cbd4c6",
-      "size": 3571
+      "sha256": "863135ce8bc42dd5284cacc62003a90e4b36f9460c59600e3f1612277853af62",
+      "size": 3132
     },
     {
       "path": "plugins/SimonKCore/skills/wiki-query/evals/cases.json",
@@ -2219,7 +2219,7 @@
     },
     {
       "path": "plugins/SimonKDesign/.codex-plugin/plugin.json",
-      "sha256": "93fa1b4bfc52b73334e3d8a1ca26f89a746897716297c27ecf7f5d6085953700",
+      "sha256": "585542f35c9164b3aa964a4550e3fa9535d9ac2bf5ceb1461aa7e8e3c18adaeb",
       "size": 817
     },
     {
@@ -2279,8 +2279,8 @@
     },
     {
       "path": "plugins/SimonKDesign/.simonk-source-attribution/VENDORED.md",
-      "sha256": "c4bcd701757de2aaf7ca9bae32a661c8cb6b43b3317d12d9e59cc1a175796628",
-      "size": 5606
+      "sha256": "e4b4142f9d58c6f16ed371ce683e49f5f915bdd2604e786749df84d197db9919",
+      "size": 5652
     },
     {
       "path": "plugins/SimonKDesign/CHANGELOG.md",
@@ -2329,8 +2329,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/accessibility-audit/SKILL.md",
-      "sha256": "362fb3f752a4306f39b2631ba3ed48acd86fc16ffc3a2dff60cc458fc8f34b69",
-      "size": 13022
+      "sha256": "032d4a910be5902ea8f6029dda83c385b28352b16ac9da5e6a5fb9863af56f5c",
+      "size": 12949
     },
     {
       "path": "plugins/SimonKDesign/skills/accessibility-audit/evals/cases.json",
@@ -2354,8 +2354,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/consistency-guard/SKILL.md",
-      "sha256": "083a2526189a8a99e30b6cd718c65bd10788cffc25958338918c946b0cd6a7a8",
-      "size": 3183
+      "sha256": "6dc5c7bd9c3f857a3abcaa93000e297e7c0f52b36facddc19b625885a10e3fb2",
+      "size": 2946
     },
     {
       "path": "plugins/SimonKDesign/skills/consistency-guard/evals/cases.json",
@@ -2374,8 +2374,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/design-consultation/SKILL.md",
-      "sha256": "f90232d2731333f31046e59ae2821728b08b51c8e64472a0de3c28900a3143c2",
-      "size": 59411
+      "sha256": "12dea3697807cf6dbef6d3ddd58aeff0e23b9400cca51f24106d89ff8c5ee279",
+      "size": 59159
     },
     {
       "path": "plugins/SimonKDesign/skills/design-consultation/evals/cases.json",
@@ -2399,8 +2399,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/design-html/SKILL.md",
-      "sha256": "377e6092d0a6df46799e7edace91657566c9860d5c69b1165a0661e14441746a",
-      "size": 54535
+      "sha256": "0c6937bca4c0c5d3468b80da4d9cce871d884107bdb6bdca7db8c73dd80a0b4a",
+      "size": 54062
     },
     {
       "path": "plugins/SimonKDesign/skills/design-html/evals/cases.json",
@@ -2439,8 +2439,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/design-review/SKILL.md",
-      "sha256": "b4db77f886eefdab595a1c99f5d5268ec72f7a5f71b8e5436d31318489444fa1",
-      "size": 130869
+      "sha256": "7d97bbc0aa99243420d74241ff70d7c1827f6fae7b68642a93e766f2623a9c4a",
+      "size": 130548
     },
     {
       "path": "plugins/SimonKDesign/skills/design-review/evals/cases.json",
@@ -2454,8 +2454,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/design-shotgun/SKILL.md",
-      "sha256": "5a9a3d0b8a228eb2b92a449e68fed4c98b6811b2862a84352fc9a4720f42bbfb",
-      "size": 52517
+      "sha256": "8c20e066ad54925b3b0d45bc39c4df1b5f0395e5b6797e75a79b9d310f956917",
+      "size": 52330
     },
     {
       "path": "plugins/SimonKDesign/skills/design-shotgun/evals/cases.json",
@@ -2479,8 +2479,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/design-system-keeper/SKILL.md",
-      "sha256": "a813bd982c70b35bac7c48b1a5a0b6c07eee738c8f1f6f52352fee333bfc89f3",
-      "size": 9284
+      "sha256": "c839bc8447b92c391e38cfbf1798c0cb9a7aff098d3356c3be0fe321ce4d8d72",
+      "size": 8711
     },
     {
       "path": "plugins/SimonKDesign/skills/design-system-keeper/evals/cases.json",
@@ -2494,8 +2494,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/design-system-page/SKILL.md",
-      "sha256": "2e2a777c5a728bc295be47c5267d7b85cac9f94a85b71cff464cc47b1e7bc882",
-      "size": 12871
+      "sha256": "8f39d1dbff19405d853e43cd57a888daeb7e4495386dabe8626c231ce0d3c232",
+      "size": 12179
     },
     {
       "path": "plugins/SimonKDesign/skills/design-system-page/evals/cases.json",
@@ -2504,8 +2504,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/diagram/SKILL.md",
-      "sha256": "0e59fd678b2856cc2e807115596ccacb6612cbe5720548215936d718aa6dd002",
-      "size": 16524
+      "sha256": "4102d6ae2c8158d24b413a64f81542137edfb19376a84c499df7e057a31da37b",
+      "size": 16468
     },
     {
       "path": "plugins/SimonKDesign/skills/diagram/evals/cases.json",
@@ -2514,8 +2514,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/inclusive-ux/SKILL.md",
-      "sha256": "1e09ed324fd57637c860d264c001abf2a0f8682538f453b75039193c221bf390",
-      "size": 13073
+      "sha256": "dbec92b3ea2ebbd3cd0bbe2e7b745d0621bae6ff5bf0a57b17c0d4b8849b5973",
+      "size": 12452
     },
     {
       "path": "plugins/SimonKDesign/skills/inclusive-ux/evals/cases.json",
@@ -2549,8 +2549,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/persona-simulation/SKILL.md",
-      "sha256": "92ecd26f27425f9623f5e43fe30840a7e12bba44cd34988385c7cf1cdfb8c069",
-      "size": 13327
+      "sha256": "5a239ad074166b7900361af3c20f965332f2630cabf1feff321e846a22c70756",
+      "size": 13286
     },
     {
       "path": "plugins/SimonKDesign/skills/persona-simulation/evals/cases.json",
@@ -2584,8 +2584,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/plan-design-review/SKILL.md",
-      "sha256": "0bbcba0652a5593e867bee3df92755799568b88ae220e1e51620c4220cfed9a9",
-      "size": 78248
+      "sha256": "f57f4b313185405ef8ad327583491396491474a8d0ac5d248df3ca7e9dff5d3b",
+      "size": 78064
     },
     {
       "path": "plugins/SimonKDesign/skills/plan-design-review/evals/cases.json",
@@ -2609,8 +2609,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/remotion-best-practices/SKILL.md",
-      "sha256": "001b17c88d4aae0555cab968222e3065aca998341f2f22e51f497075ea5b2a9c",
-      "size": 14413
+      "sha256": "68711420f8043f313d9cd56779ba879f4a9350066b165574474809991fce97af",
+      "size": 14358
     },
     {
       "path": "plugins/SimonKDesign/skills/remotion-best-practices/evals/cases.json",
@@ -2619,8 +2619,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/scientific-paper/SKILL.md",
-      "sha256": "feeb2182b88133b0af0c79cce01ccc27104ddea34c234b5121834642063dcc9f",
-      "size": 13056
+      "sha256": "13ee0d9dafc2795033e3b88c68712db8c42e153d307f6d78b6315e58aa9eb223",
+      "size": 12534
     },
     {
       "path": "plugins/SimonKDesign/skills/scientific-paper/evals/cases.json",
@@ -2629,8 +2629,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/simon-design-first/SKILL.md",
-      "sha256": "eded0a3c81940580ebc6dd1bd3cadc17454a11347a152eb018a39f0c14b0d767",
-      "size": 10541
+      "sha256": "8d3f22e0cd6567dae32194c9582fd8144bacfd4b042c0b93d50caf5f453de58f",
+      "size": 10311
     },
     {
       "path": "plugins/SimonKDesign/skills/simon-design-first/evals/cases.json",
@@ -2649,8 +2649,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/simon-motion-reference/SKILL.md",
-      "sha256": "a991f42fc6a40bdd86eddb1bca532ac2ddc318594d731f9b209340b50b6d4593",
-      "size": 6152
+      "sha256": "af3bdc87eee71f7419cb363519574f22bbc5605c6bb672121986d849bbefa271",
+      "size": 5848
     },
     {
       "path": "plugins/SimonKDesign/skills/simon-motion-reference/evals/cases.json",
@@ -2669,8 +2669,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/slides/SKILL.md",
-      "sha256": "29ce5698c7bae2fbbd90a34a2f4a4d68866d8e8fa274516ddde9049ed822ea59",
-      "size": 14643
+      "sha256": "62a638537aa5f7fabf4b73ab774307dc7eb5aeb70e71fa20046ceb5d74253de8",
+      "size": 13986
     },
     {
       "path": "plugins/SimonKDesign/skills/slides/evals/cases.json",
@@ -2694,8 +2694,8 @@
     },
     {
       "path": "plugins/SimonKDesign/skills/stitch-design-flow/SKILL.md",
-      "sha256": "3e841e48c5b0c0f32520eb364d3233d69d7fa7ff581e8c10c5ce7f73fd6cc06c",
-      "size": 7381
+      "sha256": "31b118543eb4cd3f12e914994bfb11bbe2fcdfd908a95ac42053e128b7f10e58",
+      "size": 6862
     },
     {
       "path": "plugins/SimonKDesign/skills/stitch-design-flow/evals/cases.json",
@@ -2719,7 +2719,7 @@
     },
     {
       "path": "plugins/SimonKMarket/.codex-plugin/plugin.json",
-      "sha256": "9c665c0e0c3a6999c9467bc98b2f950ec4026ca05478d412e02bb5056895dff9",
+      "sha256": "8396d431759fae808edf8cc6848cde9cced5ed139816b489393fcffcfea5561a",
       "size": 862
     },
     {
@@ -2779,8 +2779,8 @@
     },
     {
       "path": "plugins/SimonKMarket/.simonk-source-attribution/VENDORED.md",
-      "sha256": "c4bcd701757de2aaf7ca9bae32a661c8cb6b43b3317d12d9e59cc1a175796628",
-      "size": 5606
+      "sha256": "e4b4142f9d58c6f16ed371ce683e49f5f915bdd2604e786749df84d197db9919",
+      "size": 5652
     },
     {
       "path": "plugins/SimonKMarket/CHANGELOG.md",
@@ -2829,8 +2829,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/aarrr-growth-planner/SKILL.md",
-      "sha256": "d877a7fa829ef1c9b27b410818041823f2d34e99327a9c11785306e09a0f2d05",
-      "size": 3474
+      "sha256": "dd90fac41c416cef4df5c3a8ff96b94b447a3ca127ef03ab8baae53178433065",
+      "size": 3229
     },
     {
       "path": "plugins/SimonKMarket/skills/aarrr-growth-planner/evals/cases.json",
@@ -2839,8 +2839,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/ad-monetization/SKILL.md",
-      "sha256": "94083b62e1ca3b59e79e53cbc6a42dd8d25a15f01f9ced86177bca7a7a8f2e36",
-      "size": 3098
+      "sha256": "afec5f0b2bf12b4a997c41d4cbe18515701f3330102dcccd3ae86d5d3b73b6d1",
+      "size": 2885
     },
     {
       "path": "plugins/SimonKMarket/skills/ad-monetization/evals/cases.json",
@@ -2849,8 +2849,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/aha-moment-optimizer/SKILL.md",
-      "sha256": "52af97b21316c0bb264f14a09d8c0a20dad0d9bcd47ea6c81186bb50c92960c9",
-      "size": 3757
+      "sha256": "80109435ca3a27f2386f1d9e326d5a136a7baaebdccf81b137aeb31d9ac8769b",
+      "size": 3524
     },
     {
       "path": "plugins/SimonKMarket/skills/aha-moment-optimizer/evals/cases.json",
@@ -2859,8 +2859,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/analytics-integrator/SKILL.md",
-      "sha256": "6379cbbc4ee18ee0702cb9e0c4dec815075b25fe94bf2cf2a340914d27d8c248",
-      "size": 5531
+      "sha256": "880d299667b36c150daad15d91a2d78d76dd55557e7ea266cc421d5559688042",
+      "size": 5293
     },
     {
       "path": "plugins/SimonKMarket/skills/analytics-integrator/evals/cases.json",
@@ -2934,8 +2934,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/exit-strategy-planner/SKILL.md",
-      "sha256": "8f48066771123a4fc6de1de48dbd5d982282a37582b54ac088efcdf2cdd09aee",
-      "size": 4035
+      "sha256": "9ad54e448d7de12a58c047683ba14530b56fce69edd630a4fb8ed4870a446d91",
+      "size": 3815
     },
     {
       "path": "plugins/SimonKMarket/skills/exit-strategy-planner/evals/cases.json",
@@ -3009,8 +3009,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/global-payment-planner/SKILL.md",
-      "sha256": "b0805b0edd29967d1c98e5c9d6e4450aaab192d7518d58d6f550a8a7ec2ca060",
-      "size": 3100
+      "sha256": "faa07461a10c14600e373c1950b0fe3803713e788fe18fbaab034a02fac8b836",
+      "size": 2878
     },
     {
       "path": "plugins/SimonKMarket/skills/global-payment-planner/evals/cases.json",
@@ -3019,8 +3019,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/growth-engine/SKILL.md",
-      "sha256": "0d93497eeb14ae1a5dc810e61d19c1b04bdc63d2d66925c5da0ba8b2e8eb293b",
-      "size": 3513
+      "sha256": "628c4d5e9816a78675e172aa0718aa249b1b757de1d7547ddf77128e6043463c",
+      "size": 3220
     },
     {
       "path": "plugins/SimonKMarket/skills/growth-engine/evals/cases.json",
@@ -3099,8 +3099,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/monetization-planner/SKILL.md",
-      "sha256": "f381dd06e8b31c337635a37b6a3fb9696c403271909c934060cec92b66514543",
-      "size": 4093
+      "sha256": "179f88d71f7447f49a0a288bb2d9d255653e0f99e953ad26dda5b389ea1760cc",
+      "size": 3825
     },
     {
       "path": "plugins/SimonKMarket/skills/monetization-planner/evals/cases.json",
@@ -3159,8 +3159,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/payment-integrator/SKILL.md",
-      "sha256": "9cf1a85403300bef9e660426f7fe37a8b65162692e82cf3724abee6dc76f983e",
-      "size": 6128
+      "sha256": "628e1cd10e5cb16a2cb871c2fab957e1604eb9267abf1eecbef59708a96b8617",
+      "size": 5921
     },
     {
       "path": "plugins/SimonKMarket/skills/payment-integrator/evals/cases.json",
@@ -3194,8 +3194,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/pink-tax-advisor/SKILL.md",
-      "sha256": "849b8fc26b15e6f862f0722217c17a7ca18844bb6614abe051aac14dd7467cec",
-      "size": 3295
+      "sha256": "4b23f0e2349fb02038fd922981d6b26fc16d4306065a2446a9f14a58c132b9e9",
+      "size": 3024
     },
     {
       "path": "plugins/SimonKMarket/skills/pink-tax-advisor/evals/cases.json",
@@ -3204,8 +3204,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/pmf-analyzer/SKILL.md",
-      "sha256": "53a0e4f6c098730209127f19ab54d3243d62538ed1ee2c4cd7492612b24ba1ac",
-      "size": 3585
+      "sha256": "d4b90e03da88718fa9fbc81755a0f3d90f7b499a05bb039143ef211eda174a13",
+      "size": 3344
     },
     {
       "path": "plugins/SimonKMarket/skills/pmf-analyzer/evals/cases.json",
@@ -3254,8 +3254,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/revenue-scenario-tester/SKILL.md",
-      "sha256": "5c040a538d509771adfaa99f430d06c6905ba140b7a05877a0e5931bf00decf6",
-      "size": 10375
+      "sha256": "9b9220a77be48afb6c456ca5fef910c95a4eca3860e5404920d326806256b8c1",
+      "size": 10004
     },
     {
       "path": "plugins/SimonKMarket/skills/revenue-scenario-tester/evals/cases.json",
@@ -3274,8 +3274,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/store-launcher/SKILL.md",
-      "sha256": "b8064d806c74bffaa61d959cec808ed1d1a68add83f2b114bc4ea40e6a6e10cb",
-      "size": 3884
+      "sha256": "21c103fb72e31deee38bd44babaea9119d169031d2eb5c51526dc2dd966fa370",
+      "size": 3726
     },
     {
       "path": "plugins/SimonKMarket/skills/store-launcher/evals/cases.json",
@@ -3284,8 +3284,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/subscription-manager-selector/SKILL.md",
-      "sha256": "ea34800692dfc08cbf4b3df3794f15363a18d393b60e0cd6f34630e197afafc3",
-      "size": 3337
+      "sha256": "e3f3149c0278832d687fd206ade2ae33b2ee068c7f99827414914d5446ec82a0",
+      "size": 3113
     },
     {
       "path": "plugins/SimonKMarket/skills/subscription-manager-selector/evals/cases.json",
@@ -3294,8 +3294,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/tag-manager-integrator/SKILL.md",
-      "sha256": "9e1b3e986970a4dcc88aacc615c1d0cfeefd1f61c3f7ff766607732aad26cc79",
-      "size": 3302
+      "sha256": "199c229c3cb61ad5ab751247e43ed7b9b55d859ea0a33b78a4c825db7ddf29a4",
+      "size": 3091
     },
     {
       "path": "plugins/SimonKMarket/skills/tag-manager-integrator/evals/cases.json",
@@ -3329,8 +3329,8 @@
     },
     {
       "path": "plugins/SimonKMarket/skills/viral-launch/SKILL.md",
-      "sha256": "d969d088b7ef8931c53f8b9201488cd4f996dd92de18ad444113f65609107d88",
-      "size": 5857
+      "sha256": "43b5e79fdc5af6c6d1c9c88596882c3e164d322a2ac2cb9abc09746de5cfe980",
+      "size": 5226
     },
     {
       "path": "plugins/SimonKMarket/skills/viral-launch/evals/cases.json",
@@ -3339,7 +3339,7 @@
     },
     {
       "path": "plugins/SimonKStack/.codex-plugin/plugin.json",
-      "sha256": "68530825190df9e145545c5703f1548da49108bc1b11e493c7e8413ed1d7573d",
+      "sha256": "379a133d6708560731649356f5c071f9466e18d28859eb315b7fbdd0334b91ce",
       "size": 1080
     },
     {
@@ -3379,8 +3379,8 @@
     },
     {
       "path": "plugins/SimonKStack/.simonk-source-attribution/VENDORED.md",
-      "sha256": "c4bcd701757de2aaf7ca9bae32a661c8cb6b43b3317d12d9e59cc1a175796628",
-      "size": 5606
+      "sha256": "e4b4142f9d58c6f16ed371ce683e49f5f915bdd2604e786749df84d197db9919",
+      "size": 5652
     },
     {
       "path": "plugins/SimonKStack/LICENSE",
@@ -3454,8 +3454,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/app-dev-orchestrator/SKILL.md",
-      "sha256": "b099451165a1ec0c10d9b8e5561303435d1477db09dfc8a44f484f4a7fa55112",
-      "size": 14287
+      "sha256": "5a0d05f3cb10c1d675c46e1e240a02d2ac851a2f4014ab60a6e15057c51f8c67",
+      "size": 13972
     },
     {
       "path": "plugins/SimonKStack/skills/app-dev-orchestrator/evals/cases.json",
@@ -3464,8 +3464,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/app-platform-selector/SKILL.md",
-      "sha256": "7d971c4f19e155c2749d11cf3569e9cc239a179315b0812e81148f0909416fbf",
-      "size": 4355
+      "sha256": "cfbdc905328d681319c481a3bf87679313941f852b7daa88476f27a21e85e1af",
+      "size": 4109
     },
     {
       "path": "plugins/SimonKStack/skills/app-platform-selector/evals/cases.json",
@@ -3474,8 +3474,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/auth-builder/SKILL.md",
-      "sha256": "e71732d1c59222ad75587072207bfca8c0feaabf6494c2496e2d666d846e46df",
-      "size": 4922
+      "sha256": "d2c7731fb392b18b292c53889a19293554e51752b87cadbf66e20738b75695a8",
+      "size": 4699
     },
     {
       "path": "plugins/SimonKStack/skills/auth-builder/evals/cases.json",
@@ -3484,8 +3484,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/authz-designer/SKILL.md",
-      "sha256": "999e666d2c14edf7bfe65a73f59f2d5c1ad7b1402b17ec799fbf99f93ffd9384",
-      "size": 10597
+      "sha256": "5fdbd7db97eb6b9e8c8af7a1bd19474d900ab840fff89dc4a0528bf091d63f66",
+      "size": 10452
     },
     {
       "path": "plugins/SimonKStack/skills/authz-designer/evals/cases.json",
@@ -3494,8 +3494,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/autoplan/SKILL.md",
-      "sha256": "02e3b73ace97b9b592bf33b8f46beb90e98d72a134e0f9794e98c758655e9842",
-      "size": 65085
+      "sha256": "c7baf16b33464f61f284f85c97d54e5b48cfb46549d1d7cf8f979b5adce262a7",
+      "size": 64797
     },
     {
       "path": "plugins/SimonKStack/skills/autoplan/bin/phase-publication-hook",
@@ -3554,8 +3554,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/benchmark/SKILL.md",
-      "sha256": "f8a7d12d787731a82e85676793daa67ab37350c22937883fca49196513427b47",
-      "size": 29483
+      "sha256": "c8ab1c5dbdb30af210c494d799b3f69df34091d51d1747fd5272ff91cd3b560e",
+      "size": 29233
     },
     {
       "path": "plugins/SimonKStack/skills/benchmark/evals/cases.json",
@@ -3574,8 +3574,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/browse/SKILL.md",
-      "sha256": "8387b2c51924a78b0c938552ab9dd4678de8c4d122b1eee9520d22f5347ad6c5",
-      "size": 31418
+      "sha256": "22badc210fe9ca1eea4b9f539fcef55f51e0da852b1394919e57fe45a259c975",
+      "size": 31091
     },
     {
       "path": "plugins/SimonKStack/skills/browse/evals/cases.json",
@@ -3599,8 +3599,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/building-native-ui/SKILL.md",
-      "sha256": "6aa832f3d49331dea2787fef3d958a34259eee77f2ced6b2992bbe8d0f5248e2",
-      "size": 16394
+      "sha256": "ad8b31e5ae373709f79b3cafde0f7d1b2ca8aa75377e57c85b19f7ce367be455",
+      "size": 16291
     },
     {
       "path": "plugins/SimonKStack/skills/building-native-ui/evals/cases.json",
@@ -3609,8 +3609,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/canary/SKILL.md",
-      "sha256": "e9faca0fa86954742d08e3876fa13536967adae76f9e2f57e4e3f9263ac1c035",
-      "size": 52341
+      "sha256": "ee08c53c3a3c775dfc74bc770c2e968c2e15f22cf454a4beac2c1d24ccb8c91d",
+      "size": 52170
     },
     {
       "path": "plugins/SimonKStack/skills/canary/evals/cases.json",
@@ -3624,8 +3624,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/code-health-guard/SKILL.md",
-      "sha256": "132d9b49306fbbfcfec6e439e7f22dcd66de77ed83d63c2c48d7598a68f33209",
-      "size": 5635
+      "sha256": "98fe1622f1b3deeb558c0ffdf20b01801ba3b57fdeaf486a176280e50ec07aa6",
+      "size": 5200
     },
     {
       "path": "plugins/SimonKStack/skills/code-health-guard/evals/cases.json",
@@ -3644,8 +3644,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/codex/SKILL.md",
-      "sha256": "7aeb89426b4148e99941ab50aa713888ef7bd76cb8c02ba1159f5037687aaaf2",
-      "size": 58683
+      "sha256": "626b80c19e6a0c69c48bb91faf97405bfa4f82c26df06fed966ad1df8a63b1dd",
+      "size": 58343
     },
     {
       "path": "plugins/SimonKStack/skills/codex/evals/cases.json",
@@ -3709,8 +3709,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/cso/SKILL.md",
-      "sha256": "9244b2ae33bc15c6d3e104b63979bfa22c977c7ecd7510504542f8b27e563204",
-      "size": 18443
+      "sha256": "e4f696ef59308018d654a3cafd33974855c664ab13c204d4aa4d31d44f44c87e",
+      "size": 17997
     },
     {
       "path": "plugins/SimonKStack/skills/cso/evals/cases.json",
@@ -3799,8 +3799,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/db-selector/SKILL.md",
-      "sha256": "d8d11d9f047c677e99a6089f4f8999e666cdfabbe872323dba92b3c8304aed29",
-      "size": 4845
+      "sha256": "94558fbe36284e9db05bf398124c0839bf6aa412762abbc5db15186f3fb541fa",
+      "size": 4622
     },
     {
       "path": "plugins/SimonKStack/skills/db-selector/evals/cases.json",
@@ -3809,8 +3809,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/debug/SKILL.md",
-      "sha256": "6a10b376e535743c0dcfa369ff818fc408518caf6be6591d7ec9fe2711d6c452",
-      "size": 2924
+      "sha256": "fdeae54d13c6c6e65fa64874e2780c81868fa96f5d566387c5ed5b12b0c575f2",
+      "size": 2807
     },
     {
       "path": "plugins/SimonKStack/skills/debug/evals/cases.json",
@@ -3864,8 +3864,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/deploy-configurator/SKILL.md",
-      "sha256": "1e90bc08aafd68342cecb1b69ede59e1b9682dcb1f30363b650f7dc82178228e",
-      "size": 3878
+      "sha256": "2626411152bf1cfd8f8b7b50cd4afb050d4b954520c2ae9db313b859110c7e5c",
+      "size": 3652
     },
     {
       "path": "plugins/SimonKStack/skills/deploy-configurator/evals/cases.json",
@@ -3874,8 +3874,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/deslop-shared-libs/SKILL.md",
-      "sha256": "4795d22b526e3217963a45a7a642c0e05c2c571da2de2e7c5bdaec42124f21fa",
-      "size": 13618
+      "sha256": "1f976e356976bfddf0abc9108018e40bc18b120fee30ad73bc325bcf1e948bd6",
+      "size": 13542
     },
     {
       "path": "plugins/SimonKStack/skills/deslop-shared-libs/evals/cases.json",
@@ -3884,8 +3884,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/dev-orchestrator/SKILL.md",
-      "sha256": "c0a2cc2b639f4c50fe4e7e3f67fd7826f0bed11471cb175b95ff78f573a1fbf3",
-      "size": 6995
+      "sha256": "b919061011e341b1579663c793215385bd4420a28b5ac25aa5e59f5334af01e4",
+      "size": 6626
     },
     {
       "path": "plugins/SimonKStack/skills/dev-orchestrator/evals/cases.json",
@@ -3894,8 +3894,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/devex-review/SKILL.md",
-      "sha256": "c15a35fba456f6533d90093376c852190af857f36a56788b4639665821471af0",
-      "size": 75723
+      "sha256": "0e2907f00b188cde848534bbf62da078025ea85aa93459cea35d53c55fd9bc66",
+      "size": 75297
     },
     {
       "path": "plugins/SimonKStack/skills/devex-review/evals/cases.json",
@@ -3909,8 +3909,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/document-generate/SKILL.md",
-      "sha256": "33f1a68e39ff56cce7dfcd0306aa427b85421984950b03dd85e89630880a76dd",
-      "size": 46982
+      "sha256": "ff16f69e296e90636c4c23dc90530b4297c49d98cd7b5c24e11a7b29b507eb1b",
+      "size": 46919
     },
     {
       "path": "plugins/SimonKStack/skills/document-generate/evals/cases.json",
@@ -3919,8 +3919,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/document-release/SKILL.md",
-      "sha256": "c7720609501e0a8634e82d03c883ebf7b9e675e22db2b81149d6b44a863e7d05",
-      "size": 40109
+      "sha256": "2d7ceb4e3bbf95e50e9005a281b31a7a01ed9d23f0dde26b8f2b6bb53faeb36d",
+      "size": 39961
     },
     {
       "path": "plugins/SimonKStack/skills/document-release/evals/cases.json",
@@ -3949,8 +3949,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/explain/SKILL.md",
-      "sha256": "dea3ab6ab3b703a0af2e7444b6276613d29aed50bbb0f5d115ff5362208051d5",
-      "size": 3179
+      "sha256": "210552faf14d55ddf7730f7b1a267c4eda2071260be3dbcb34df7e41b1debc88",
+      "size": 3089
     },
     {
       "path": "plugins/SimonKStack/skills/explain/evals/cases.json",
@@ -3959,8 +3959,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/health/SKILL.md",
-      "sha256": "3782190abb19a8c00dad35a6da2d53e2da0ec3471561ba2d1562e7e8f92929c5",
-      "size": 44261
+      "sha256": "482c3ee9a60f9d8e147df2f3420413f6ac14f35dd8604ae3736735ee1d86f2f4",
+      "size": 44110
     },
     {
       "path": "plugins/SimonKStack/skills/health/evals/cases.json",
@@ -3974,8 +3974,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/i18n-localizer/SKILL.md",
-      "sha256": "8267ad6379a00b201b6aa1be22f2d1ecc863e4ab5793b38b05e86fb177ec4982",
-      "size": 15755
+      "sha256": "7c3837fd9989943cb1bb91b2497e8aff49b25bee9b6af161792e50d409a66df5",
+      "size": 15038
     },
     {
       "path": "plugins/SimonKStack/skills/i18n-localizer/evals/cases.json",
@@ -4049,8 +4049,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/karpathy-guidelines/SKILL.md",
-      "sha256": "132301bdc79ce82416591db4393b4fa3ce78f7f976515254367de93e1025705e",
-      "size": 5769
+      "sha256": "0f1bac3dfe064745ecb00d594cf63cce0f764200d71ae70de7428bc3d230f871",
+      "size": 5459
     },
     {
       "path": "plugins/SimonKStack/skills/karpathy-guidelines/evals/cases.json",
@@ -4059,8 +4059,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/land-and-deploy/SKILL.md",
-      "sha256": "bc2a82b17287427267713f7c9eeba9d05b89b92f0b5cfec2fde93d1d3cb54411",
-      "size": 72612
+      "sha256": "c66146e95bd6f369e21993de7c1dd80fe8ef661c92443874d10b5c4384a6bec4",
+      "size": 72575
     },
     {
       "path": "plugins/SimonKStack/skills/land-and-deploy/evals/cases.json",
@@ -4124,8 +4124,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/nextjs-optimizer/SKILL.md",
-      "sha256": "3cd6bf56d759a50712c134b03344d9c675e0346f54b6332c2ca4fefe220cdb78",
-      "size": 6267
+      "sha256": "72d515c33080bbcf2e5f223dc7cc448634c9573d5e00c2d6f64c702f753c3cea",
+      "size": 5812
     },
     {
       "path": "plugins/SimonKStack/skills/nextjs-optimizer/evals/cases.json",
@@ -4139,8 +4139,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/offline-first/SKILL.md",
-      "sha256": "efe26dc280a3f2f6ec2768b778982d5dce4db21317d22e7ebc98a5039a862acc",
-      "size": 15433
+      "sha256": "84c8e779affa2925c703d96c2ab5e673828615efe944fd6710eb7683ce16dce3",
+      "size": 14806
     },
     {
       "path": "plugins/SimonKStack/skills/offline-first/evals/cases.json",
@@ -4149,8 +4149,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/paid-api-guard/SKILL.md",
-      "sha256": "c74c26c9146af6d31b3b34b1766e31dd33fe3a1b614aa480f49840b5929f366d",
-      "size": 7848
+      "sha256": "47f1ac19ac38a05276e3844a418bb409b3d3a48fbce38f82aab35a2ad8983cce",
+      "size": 7739
     },
     {
       "path": "plugins/SimonKStack/skills/paid-api-guard/evals/cases.json",
@@ -4159,8 +4159,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/phase4-game-orchestrator/SKILL.md",
-      "sha256": "3c92aaa1fdc775ee4075b7b7806db2680ca113e3db2636b619fff651f8ba2083",
-      "size": 5207
+      "sha256": "b2c02d76685ebae9a66e732a44d552b9d6d485dc68dcb753fbbb33d45feef2e4",
+      "size": 5083
     },
     {
       "path": "plugins/SimonKStack/skills/phase4-game-orchestrator/evals/cases.json",
@@ -4169,8 +4169,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/plan-devex-review/SKILL.md",
-      "sha256": "7e9f1c3cd73d62d8777b1b43b9f50acad483860148fabb018e21e332b97a6437",
-      "size": 68427
+      "sha256": "6788f60c0a0234f251028274dd63a87adca2c88b719913959884082a932fd8ee",
+      "size": 67946
     },
     {
       "path": "plugins/SimonKStack/skills/plan-devex-review/dx-hall-of-fame.md",
@@ -4199,8 +4199,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/plan-eng-review/SKILL.md",
-      "sha256": "00e6d44b59a705cbcd3e4a4ad1727c04fc9583432e4787213a4325b857bfadf4",
-      "size": 51623
+      "sha256": "e9fee6449b041336f5099dce51f03706d44debb4a511d9c26f9f5f1209ed4e74",
+      "size": 51285
     },
     {
       "path": "plugins/SimonKStack/skills/plan-eng-review/evals/cases.json",
@@ -4224,8 +4224,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/pr-review/SKILL.md",
-      "sha256": "4f38c0c0a0aa7c4463cadf114ebecb8918da386930f9a2733c893560be691760",
-      "size": 74047
+      "sha256": "8e10654d70675a1832b33e23a3b96aba3f1db6932983cc17ed5096f46891caad",
+      "size": 73965
     },
     {
       "path": "plugins/SimonKStack/skills/pr-review/TODOS-format.md",
@@ -4319,8 +4319,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/qa-only/SKILL.md",
-      "sha256": "daf24cbdaf9ef6704ef7ffafcec898f4381dee6db06ed3788c0e60569fe2ca21",
-      "size": 44626
+      "sha256": "90cef6e681dbaf1861a71d80f85d1f635f3f2d04459729429fc718caad472432",
+      "size": 44389
     },
     {
       "path": "plugins/SimonKStack/skills/qa-only/evals/cases.json",
@@ -4349,8 +4349,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/qa/SKILL.md",
-      "sha256": "e0bd41e986fb82d6b2e29ca914ab6e9fd362a2c3d9320cd7604e6078b1daf854",
-      "size": 23832
+      "sha256": "5d6e2be945c7eacac442e5f0d977578354e478c7c9b30d5173ed00b83721ffe3",
+      "size": 23630
     },
     {
       "path": "plugins/SimonKStack/skills/qa/evals/cases.json",
@@ -4424,8 +4424,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/refactor/SKILL.md",
-      "sha256": "9b247df239adaf9ab187275aaff0b7d3b3d4ad5169e80611a8abb88ec62ee26b",
-      "size": 3055
+      "sha256": "08a99fffad115b76537062501a503c79f64400bc464e73028df67b53c152a5a1",
+      "size": 2955
     },
     {
       "path": "plugins/SimonKStack/skills/refactor/evals/cases.json",
@@ -4454,8 +4454,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/release-notes/SKILL.md",
-      "sha256": "3e7bcbbfc271aaaf03cf1d32944858e4a69e836f93d41e00d29bb62b1e4342fd",
-      "size": 5802
+      "sha256": "c10e7eda2106d420ac43ff5511e2f5cd89cc053c3f2c9ceac85481838ade1157",
+      "size": 5180
     },
     {
       "path": "plugins/SimonKStack/skills/release-notes/evals/cases.json",
@@ -4464,8 +4464,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/retro/SKILL.md",
-      "sha256": "dccc9f24cf917ebfdea32f8b989872ea7e74b569ba9b8e0205e17fd75e44d635",
-      "size": 72065
+      "sha256": "80ce3455df69c0189f9d41b459a5805be058ffab0841d6f6da37a3d3d350343a",
+      "size": 71899
     },
     {
       "path": "plugins/SimonKStack/skills/retro/evals/cases.json",
@@ -4489,8 +4489,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/security-checklist/SKILL.md",
-      "sha256": "5b07e51aea4da855b2c1d22d1a0e335147a1b864d11b2f8f2a74e757bf651419",
-      "size": 12324
+      "sha256": "59de77c5877d277f73501f04e679da96cfc6aa0ca7de8f457a70f2fe4eb8fdd2",
+      "size": 12206
     },
     {
       "path": "plugins/SimonKStack/skills/security-checklist/evals/cases.json",
@@ -4504,8 +4504,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/security-orchestrator/SKILL.md",
-      "sha256": "d7317fffdf90ab62bcc350c2246860a38c0c4dd87c18ffc3017bb66d304c4de4",
-      "size": 4860
+      "sha256": "19dfa9220dd5328725364b7817007834ba069ee55ab7a0a202c4c358caaa8aa4",
+      "size": 4396
     },
     {
       "path": "plugins/SimonKStack/skills/security-orchestrator/evals/cases.json",
@@ -4514,8 +4514,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/setup-deploy/SKILL.md",
-      "sha256": "68a79ff4b08e4e4a22072b3b1aea03c3201dbb1d2b41c900b892ed9f49b58e46",
-      "size": 43550
+      "sha256": "6f2f98137fe611b86215f1aa21e957b6e5d06a60d43ae93d42a23c31fec2d806",
+      "size": 43379
     },
     {
       "path": "plugins/SimonKStack/skills/setup-deploy/evals/cases.json",
@@ -4529,8 +4529,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/ship/SKILL.md",
-      "sha256": "c88b347c9792c5bfde6a9c3340439b3f713c64c4b5cfed895b79d564ae270efb",
-      "size": 78204
+      "sha256": "835a4327d054538a6cccab828fb19526d0a18f556fb15a73590c68c47319afb8",
+      "size": 78190
     },
     {
       "path": "plugins/SimonKStack/skills/ship/evals/cases.json",
@@ -4604,8 +4604,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/simon-tdd/SKILL.md",
-      "sha256": "339e783274406db87056ab14355a9b647ffe11d253af77c10227416dc5eacbd4",
-      "size": 6878
+      "sha256": "4ad92e6807177b58f149f2c972b9ca951b7f9c6b354a2c031c7458abd93a1e93",
+      "size": 6533
     },
     {
       "path": "plugins/SimonKStack/skills/simon-tdd/evals/cases.json",
@@ -4679,8 +4679,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/stack-architect/SKILL.md",
-      "sha256": "e39f3d0df26822bf431777aafadd05b539f6d0f614b5af4a5fc105748a4cabc0",
-      "size": 4817
+      "sha256": "82ce429492c785bb396805797a1435f8f216a042c7254b5953f39fdf7833c509",
+      "size": 4631
     },
     {
       "path": "plugins/SimonKStack/skills/stack-architect/evals/cases.json",
@@ -4719,8 +4719,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/test-audit/SKILL.md",
-      "sha256": "3a20646d75a2bd92fc77005b7beee4118f5996349e9edc15b7dce5b463a7e43f",
-      "size": 39819
+      "sha256": "cbb72965a8861786ef9cfb808349e3349b3ee18ace0c9ffc0633c9ac4b53d9b5",
+      "size": 39782
     },
     {
       "path": "plugins/SimonKStack/skills/test-audit/evals/cases.json",
@@ -4729,8 +4729,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/test-gen/SKILL.md",
-      "sha256": "d20f593feb1970d562ccb89abf9334d182af5fb41dfbba1d1abb3c6572077928",
-      "size": 5512
+      "sha256": "d824ca01d937ea987871298f2d800d63be78eb9cdd23008af8a67a1d63630be9",
+      "size": 5161
     },
     {
       "path": "plugins/SimonKStack/skills/test-gen/evals/cases.json",
@@ -4744,8 +4744,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/vercel-react/SKILL.md",
-      "sha256": "75be26ac982e8d1f5ea027c253fcf6cf2cda7bf7b6dc1bb9f0f2cb7297be139c",
-      "size": 17914
+      "sha256": "6b3b8b73eca5ea204eccf36778a0e9df6a9062b1318ea41f3f5311593c42f5db",
+      "size": 17803
     },
     {
       "path": "plugins/SimonKStack/skills/vercel-react/evals/cases.json",
@@ -4754,8 +4754,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/vue-best-practices/SKILL.md",
-      "sha256": "9124c337698b9dd3cb231f912b9d81303d5ac60cd7c9226f2da72f0f08a8d2d6",
-      "size": 7961
+      "sha256": "4085187658b3a82406363b783eca1a72168298ebb71cd0546caf3590660ee9c7",
+      "size": 7785
     },
     {
       "path": "plugins/SimonKStack/skills/vue-best-practices/evals/cases.json",
@@ -4764,8 +4764,8 @@
     },
     {
       "path": "plugins/SimonKStack/skills/zoom-out/SKILL.md",
-      "sha256": "96ce94593f8332f948e7e55dfaa0fb68ef334cd230ad1ee08893a9657264605d",
-      "size": 2932
+      "sha256": "4beff50224154c7970bac9c5fac9937ce8f6ee652c7d5b4ea1e554ee8815a9d3",
+      "size": 2642
     },
     {
       "path": "plugins/SimonKStack/skills/zoom-out/agents/openai.yaml",
@@ -4789,23 +4789,23 @@
   ],
   "replaced_members": [
     {
-      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAiU2ltb25LIO2UjOufrOq3uOyduCDqs7XsnKAg7J247ZSE6528ICjsnITsnoTCt+uqqOuNuOudvOyasO2MhcK366mU66qo66aswrfsp4Dsi53rj4TqtazCt+2OmOultOyGjOuCmOqygOymncK37JmE66OM67O06rOgKS4gY2FyZWZ1bCDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBCYXNowrdQb3dlclNoZWxsIOuqheugueydhCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iLAogICJpbnRlcmZhY2UiOiB7CiAgICAiY2FwYWJpbGl0aWVzIjogW10sCiAgICAiY2F0ZWdvcnkiOiAiUHJvZHVjdGl2aXR5IiwKICAgICJkZWZhdWx0UHJvbXB0IjogIlVzZSBTaW1vbksgQ29yZSBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgQ29yZSIsCiAgICAibG9uZ0Rlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIgogIH0sCiAgImtleXdvcmRzIjogWwogICAgImNsYXVkZS1jb2RlIiwKICAgICJwbHVnaW4iLAogICAgInNoYXJlZCIsCiAgICAic2ltb25rIiwKICAgICJjb3JlIgogIF0sCiAgImxpY2Vuc2UiOiAiTUlUIiwKICAibmFtZSI6ICJzaW1vbmstY29yZSIsCiAgInJlcG9zaXRvcnkiOiAiaHR0cHM6Ly9naXRodWIuY29tL1NpbW9uLVlIS2ltL1NpbW9uS0NvcmUiLAogICJza2lsbHMiOiAiLi9za2lsbHMvIiwKICAidmVyc2lvbiI6ICIxLjExMDYuMCIKfQo=",
-      "original_sha256": "8a3cc545b7abe62785695963f1fdfb0b1f8b7c8eede0ab60457b136b3e1890a6",
+      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAiU2ltb25LIO2UjOufrOq3uOyduCDqs7XsnKAg7J247ZSE6528ICjsnITsnoTCt+uqqOuNuOudvOyasO2MhcK366mU66qo66aswrfsp4Dsi53rj4TqtazCt+2OmOultOyGjOuCmOqygOymncK37JmE66OM67O06rOgKS4gY2FyZWZ1bCDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBCYXNowrdQb3dlclNoZWxsIOuqheugueydhCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iLAogICJpbnRlcmZhY2UiOiB7CiAgICAiY2FwYWJpbGl0aWVzIjogW10sCiAgICAiY2F0ZWdvcnkiOiAiUHJvZHVjdGl2aXR5IiwKICAgICJkZWZhdWx0UHJvbXB0IjogIlVzZSBTaW1vbksgQ29yZSBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgQ29yZSIsCiAgICAibG9uZ0Rlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIlNpbW9uSyDtlIzrn6zqt7jsnbgg6rO17JygIOyduO2UhOudvCAo7JyE7J6EwrfrqqjrjbjrnbzsmrDtjIXCt+uplOuqqOumrMK37KeA7Iud64+E6rWswrftjpjrpbTshozrgpjqsoDspp3Ct+yZhOujjOuztOqzoCkuIGNhcmVmdWwg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgQmFzaMK3UG93ZXJTaGVsbCDrqoXroLnsnYQg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIgogIH0sCiAgImtleXdvcmRzIjogWwogICAgImNsYXVkZS1jb2RlIiwKICAgICJwbHVnaW4iLAogICAgInNoYXJlZCIsCiAgICAic2ltb25rIiwKICAgICJjb3JlIgogIF0sCiAgImxpY2Vuc2UiOiAiTUlUIiwKICAibmFtZSI6ICJzaW1vbmstY29yZSIsCiAgInJlcG9zaXRvcnkiOiAiaHR0cHM6Ly9naXRodWIuY29tL1NpbW9uLVlIS2ltL1NpbW9uS0NvcmUiLAogICJza2lsbHMiOiAiLi9za2lsbHMvIiwKICAidmVyc2lvbiI6ICIxLjExMTIuMCIKfQo=",
+      "original_sha256": "ecc2896753873aacb2f0b1cbd46d61d5dd23c8d1279a6bb126da1ab400955679",
       "original_size": 1340,
       "path": "plugins/SimonKCore/.codex-plugin/plugin.json",
-      "sha256": "25d37d9bc88a0404defb38b275f4931f16712d9aa8c65d93aff512dc0ab61953",
+      "sha256": "cf6c4a492e59e6285beebb6e204a5cd6060bccee4c50a6055974ee234d44ab60",
       "size": 1229
     },
     {
-      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAi7KCc7ZKIL+yEnOu5hOyKpCDruYzrk5wg7Jik7LyA7Iqk7Yq466CI7J207IWYIO2UjOufrOq3uOyduC4g66CI6rGw7IucIHNpbW9uay1zdGFjayAwLjEuMOyXkOyEnCDsl4XrjbDsnbTtirjtlojri6TrqbQg64KY66i47KeAIOuEt+ydhCDrlLDroZwg7ISk7LmY7ZW07JW8IG1hcmtldMK3ZGVzaWdu7Jy866GcIOyYruq4tCDsiqTtgqwgMTDqsJzqsIAg64+M7JWE7Jio64ukOiBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWNvcmVAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstbWFya2V0QHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWRlc2lnbkBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1haWh1YkBzaW1vbmstc3RhY2suIGZyZWV6ZcK3Z3VhcmTCt2ludmVzdGlnYXRlIOyViOyghCDtm4XsnYAgV2luZG93cyDsoITsmqnsnbTrnbwg64uk66W4IE9T7JeQ7ISc64qUIEVkaXTCt1dyaXRlwrdCYXNo66W8IOydvOu2gOufrCDrqqjrkZAg66eJ64qU64ukLiIsCiAgImludGVyZmFjZSI6IHsKICAgICJjYXBhYmlsaXRpZXMiOiBbXSwKICAgICJjYXRlZ29yeSI6ICJQcm9kdWN0aXZpdHkiLAogICAgImRlZmF1bHRQcm9tcHQiOiAiVXNlIFNpbW9uSyBTdGFjayBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgU3RhY2siLAogICAgImxvbmdEZXNjcmlwdGlvbiI6ICLsoJztkogv7ISc67mE7IqkIOu5jOuTnCDsmKTsvIDsiqTtirjroIjsnbTshZgg7ZSM65+s6re47J24LiDroIjqsbDsi5wgc2ltb25rLXN0YWNrIDAuMS4w7JeQ7IScIOyXheuNsOydtO2KuO2WiOuLpOuptCDrgpjrqLjsp4Ag64S37J2EIOuUsOuhnCDshKTsuZjtlbTslbwgbWFya2V0wrdkZXNpZ27snLzroZwg7Jiu6ri0IOyKpO2CrCAxMOqwnOqwgCDrj4zslYTsmKjri6Q6IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstY29yZUBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1tYXJrZXRAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstZGVzaWduQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWFpaHViQHNpbW9uay1zdGFjay4gZnJlZXplwrdndWFyZMK3aW52ZXN0aWdhdGUg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgRWRpdMK3V3JpdGXCt0Jhc2jrpbwg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIuygnO2SiC/shJzruYTsiqQg67mM65OcIOyYpOy8gOyKpO2KuOugiOydtOyFmCDtlIzrn6zqt7jsnbguIOugiOqxsOyLnCBzaW1vbmstc3RhY2sgMC4xLjDsl5DshJwg7JeF642w7J207Yq47ZaI64uk66m0IOuCmOuouOyngCDrhLfsnYQg65Sw66GcIOyEpOy5mO2VtOyVvCBtYXJrZXTCt2Rlc2lnbuycvOuhnCDsmK7quLQg7Iqk7YKsIDEw6rCc6rCAIOuPjOyVhOyYqOuLpDogY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1jb3JlQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLW1hcmtldEBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1kZXNpZ25Ac2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstYWlodWJAc2ltb25rLXN0YWNrLiBmcmVlemXCt2d1YXJkwrdpbnZlc3RpZ2F0ZSDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBFZGl0wrdXcml0ZcK3QmFzaOulvCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iCiAgfSwKICAia2V5d29yZHMiOiBbCiAgICAiY2xhdWRlLWNvZGUiLAogICAgInBsdWdpbiIsCiAgICAib3JjaGVzdHJhdGlvbiIsCiAgICAic2ltb25rIiwKICAgICJidWlsZCIKICBdLAogICJsaWNlbnNlIjogIk1JVCIsCiAgIm5hbWUiOiAic2ltb25rLXN0YWNrIiwKICAicmVwb3NpdG9yeSI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0vU2ltb25LLXN0YWNrIiwKICAic2tpbGxzIjogIi4vc2tpbGxzLyIsCiAgInZlcnNpb24iOiAiMS4xMTA2LjAiCn0K",
-      "original_sha256": "6c705b96e972939a8b7a89af439403629c681ad8d0469b401ee2ac09ddb0c009",
+      "original_base64": "ewogICJhdXRob3IiOiB7CiAgICAibmFtZSI6ICJTaW1vbiBLaW0iLAogICAgInVybCI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0iCiAgfSwKICAiZGVzY3JpcHRpb24iOiAi7KCc7ZKIL+yEnOu5hOyKpCDruYzrk5wg7Jik7LyA7Iqk7Yq466CI7J207IWYIO2UjOufrOq3uOyduC4g66CI6rGw7IucIHNpbW9uay1zdGFjayAwLjEuMOyXkOyEnCDsl4XrjbDsnbTtirjtlojri6TrqbQg64KY66i47KeAIOuEt+ydhCDrlLDroZwg7ISk7LmY7ZW07JW8IG1hcmtldMK3ZGVzaWdu7Jy866GcIOyYruq4tCDsiqTtgqwgMTDqsJzqsIAg64+M7JWE7Jio64ukOiBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWNvcmVAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstbWFya2V0QHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWRlc2lnbkBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1haWh1YkBzaW1vbmstc3RhY2suIGZyZWV6ZcK3Z3VhcmTCt2ludmVzdGlnYXRlIOyViOyghCDtm4XsnYAgV2luZG93cyDsoITsmqnsnbTrnbwg64uk66W4IE9T7JeQ7ISc64qUIEVkaXTCt1dyaXRlwrdCYXNo66W8IOydvOu2gOufrCDrqqjrkZAg66eJ64qU64ukLiIsCiAgImludGVyZmFjZSI6IHsKICAgICJjYXBhYmlsaXRpZXMiOiBbXSwKICAgICJjYXRlZ29yeSI6ICJQcm9kdWN0aXZpdHkiLAogICAgImRlZmF1bHRQcm9tcHQiOiAiVXNlIFNpbW9uSyBTdGFjayBza2lsbHMgZm9yIHRoaXMgdGFzay4iLAogICAgImRldmVsb3Blck5hbWUiOiAiU2ltb24gS2ltIiwKICAgICJkaXNwbGF5TmFtZSI6ICJTaW1vbksgU3RhY2siLAogICAgImxvbmdEZXNjcmlwdGlvbiI6ICLsoJztkogv7ISc67mE7IqkIOu5jOuTnCDsmKTsvIDsiqTtirjroIjsnbTshZgg7ZSM65+s6re47J24LiDroIjqsbDsi5wgc2ltb25rLXN0YWNrIDAuMS4w7JeQ7IScIOyXheuNsOydtO2KuO2WiOuLpOuptCDrgpjrqLjsp4Ag64S37J2EIOuUsOuhnCDshKTsuZjtlbTslbwgbWFya2V0wrdkZXNpZ27snLzroZwg7Jiu6ri0IOyKpO2CrCAxMOqwnOqwgCDrj4zslYTsmKjri6Q6IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstY29yZUBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1tYXJrZXRAc2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstZGVzaWduQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLWFpaHViQHNpbW9uay1zdGFjay4gZnJlZXplwrdndWFyZMK3aW52ZXN0aWdhdGUg7JWI7KCEIO2bheydgCBXaW5kb3dzIOyghOyaqeydtOudvCDri6TrpbggT1Psl5DshJzripQgRWRpdMK3V3JpdGXCt0Jhc2jrpbwg7J2867aA65+sIOuqqOuRkCDrp4nripTri6QuIiwKICAgICJzaG9ydERlc2NyaXB0aW9uIjogIuygnO2SiC/shJzruYTsiqQg67mM65OcIOyYpOy8gOyKpO2KuOugiOydtOyFmCDtlIzrn6zqt7jsnbguIOugiOqxsOyLnCBzaW1vbmstc3RhY2sgMC4xLjDsl5DshJwg7JeF642w7J207Yq47ZaI64uk66m0IOuCmOuouOyngCDrhLfsnYQg65Sw66GcIOyEpOy5mO2VtOyVvCBtYXJrZXTCt2Rlc2lnbuycvOuhnCDsmK7quLQg7Iqk7YKsIDEw6rCc6rCAIOuPjOyVhOyYqOuLpDogY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1jb3JlQHNpbW9uay1zdGFjayDCtyBjbGF1ZGUgcGx1Z2luIGluc3RhbGwgc2ltb25rLW1hcmtldEBzaW1vbmstc3RhY2sgwrcgY2xhdWRlIHBsdWdpbiBpbnN0YWxsIHNpbW9uay1kZXNpZ25Ac2ltb25rLXN0YWNrIMK3IGNsYXVkZSBwbHVnaW4gaW5zdGFsbCBzaW1vbmstYWlodWJAc2ltb25rLXN0YWNrLiBmcmVlemXCt2d1YXJkwrdpbnZlc3RpZ2F0ZSDslYjsoIQg7ZuF7J2AIFdpbmRvd3Mg7KCE7Jqp7J206528IOuLpOuluCBPU+yXkOyEnOuKlCBFZGl0wrdXcml0ZcK3QmFzaOulvCDsnbzrtoDrn6wg66qo65GQIOunieuKlOuLpC4iCiAgfSwKICAia2V5d29yZHMiOiBbCiAgICAiY2xhdWRlLWNvZGUiLAogICAgInBsdWdpbiIsCiAgICAib3JjaGVzdHJhdGlvbiIsCiAgICAic2ltb25rIiwKICAgICJidWlsZCIKICBdLAogICJsaWNlbnNlIjogIk1JVCIsCiAgIm5hbWUiOiAic2ltb25rLXN0YWNrIiwKICAicmVwb3NpdG9yeSI6ICJodHRwczovL2dpdGh1Yi5jb20vU2ltb24tWUhLaW0vU2ltb25LLXN0YWNrIiwKICAic2tpbGxzIjogIi4vc2tpbGxzLyIsCiAgInZlcnNpb24iOiAiMS4xMTEyLjAiCn0K",
+      "original_sha256": "288fc9d932e4829e98b557c00ec0232527a3bf961acdf04ae6296051ea2d82c8",
       "original_size": 2268,
       "path": "plugins/SimonKStack/.codex-plugin/plugin.json",
-      "sha256": "68530825190df9e145545c5703f1548da49108bc1b11e493c7e8413ed1d7573d",
+      "sha256": "379a133d6708560731649356f5c071f9466e18d28859eb315b7fbdd0334b91ce",
       "size": 1080
     }
   ],
   "schema_version": 2,
   "scope": "five-plugin-codex-general-skills-only-v2",
-  "source_overlay_digest": "59c2f8da55391f58d5b7c1498e50560d356c986c6e256aa47476e8d27da92c43"
+  "source_overlay_digest": "4e204572011a76ef4d1158e5c3d4c2a3309e174422b70fd8c64e1df6be6a688e"
 }

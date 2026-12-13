@@ -1,14 +1,6 @@
 ---
 name: defuddle
-description: >-
-  Use when the user provides a URL to read or analyze and clean markdown is
-  wanted instead of cluttered HTML — online documentation, articles, blog
-  posts, or any standard web page. Triggers on "read this URL", "analyze this
-  page", "이 링크 읽어줘", "이 페이지 정리해줘". Produces clean markdown extracted via the
-  Defuddle CLI (`defuddle parse <url> --md`), stripping navigation, ads, and
-  clutter to save tokens. Use instead of WebFetch for standard web pages; do
-  NOT use for URLs ending in .md (those are already markdown, use WebFetch
-  directly).
+description: "Use when a standard web page should be read as clean markdown — \"read this URL\", \"이 페이지 정리해줘\". Produces Defuddle CLI markdown without navigation or ads. Not for .md URLs (WebFetch) or blocked pages (insane-search)."
 version: 1.0.1
 ---
 

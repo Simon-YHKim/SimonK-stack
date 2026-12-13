@@ -1,10 +1,6 @@
 ---
 name: stack-update
-description: >
-  Use when asked "SimonK stack 최신화", "update the stack", or
-  /stack-update. Produces a per-repository fast-forward
-  update report and separate installation gate; never force-installs or
-  changes credentials.
+description: "Use when asked \"SimonK stack 최신화\", \"update the stack\" or /stack-update. Produces a per-repository fast-forward update report and a separate install gate; never force-installs or changes credentials."
 version: 2.0.1
 allowed-tools:
   - Bash

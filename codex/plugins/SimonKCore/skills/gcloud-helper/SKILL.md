@@ -1,9 +1,6 @@
 ---
 name: gcloud-helper
-description: >
-  Use when asked "gcloud auth", "ADC status", "BigQuery 인증" or
-  "Vertex AI 인증". Produces a redacted local gcloud status and action plan;
-  never auto-logs in, switches projects, or injects credentials.
+description: "Use when checking gcloud auth — \"gcloud auth\", \"ADC status\", \"BigQuery 인증\", \"Vertex AI 인증\". Produces a redacted local gcloud status and action plan; never logs in, switches projects or injects credentials."
 allowed-tools: Read, Bash
 version: 2.0.0
 author: simon-stack

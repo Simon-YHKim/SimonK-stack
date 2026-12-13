@@ -1,9 +1,6 @@
 ---
 name: simonk
-description: >-
-  Use when running a bounded sprint: "/simonK", "ultrawork", "팀으로 진행해".
-  Produces a six-phase /vibe plan, verified results and scoped Git status under
-  the same budget/approval gates; not single lookups or a second coordinator.
+description: "Use when running a bounded sprint — \"/simonK\", \"ultrawork\", \"팀으로 진행해\". Produces a six-phase /vibe plan, verified results and scoped Git status under the same budget and approval gates; not a second coordinator."
 version: 2.1.1
 ---
 

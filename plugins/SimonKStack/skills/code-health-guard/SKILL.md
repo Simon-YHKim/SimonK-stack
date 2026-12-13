@@ -1,6 +1,6 @@
 ---
 name: code-health-guard
-description: "Use when the user asks to check code structure, prevent spaghetti code, organize files, or refactor architecture—triggers \"코드 구조 점검\", \"아키텍처 확인\", \"파일 구조 정리\", \"레이어 분리\", \"spaghetti check\", \"dependency graph\", \"structured code\", \"file organization\". Produces a proactive checklist (file placement, naming, import direction, function size, duplicate detection) + reactive scans (circular deps via madge, dead exports via ts-unused-exports, large file flagging). Enforces unidirectional layer dependencies, single-responsibility files, and shared module export-only rule. Works alongside refactor and simon-tdd."
+description: "Use when code structure needs checking before it turns to spaghetti — \"코드 구조 점검\", \"레이어 분리\", \"spaghetti check\". Produces a placement, naming and import-direction checklist plus cycle and dead-export scans."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon-stack

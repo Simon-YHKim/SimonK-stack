@@ -1,10 +1,6 @@
 ---
 name: remotion-best-practices
-description: >
-  Use when building/fixing Remotion (React/TypeScript) video: "remotion video", "코드로 영상 만들어".
-  Produces Remotion v4 compositions and verified MP4/WebM with frame-driven
-  animation and asset sync; not static design, PDF, slides or React Native.
-  Paid Lambda requires approval.
+description: "Use when building or fixing Remotion video — \"remotion video\", \"코드로 영상 만들어\". Produces Remotion v4 compositions and verified MP4/WebM with frame-driven animation; not slides or React Native. Paid Lambda needs approval."
 version: 2.0.1
 allowed-tools:
   - Bash

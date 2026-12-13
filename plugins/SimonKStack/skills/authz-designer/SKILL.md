@@ -1,6 +1,6 @@
 ---
 name: authz-designer
-description: Use when designing or auditing authorization—"권한 시스템 설계", "RBAC 넣어줘", "ReBAC", "IDOR 점검", "multi-tenant permissions", "share feature like Notion", or /authz-designer. Produces a scoped access-control model, security findings, or provider-specific schema after inspecting existing policy and trust boundaries; an audit request stays read-only.
+description: "Use when designing or auditing authorization — \"권한 시스템 설계\", \"RBAC 넣어줘\", \"IDOR 점검\". Produces an access-control model, findings or provider schema from existing policy; audits stay read-only."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.1
 author: simon

@@ -1,18 +1,6 @@
 ---
 name: i18n-localizer
-description: >-
-  Use when the user asks to internationalize or localize an app — triggers
-  "다국어 지원", "국제화", "번역 붙여줘", "i18n 세팅", "l10n", "RTL 지원",
-  "로케일별 포맷", "여러 나라 지원", "아랍어 미러링", "internationalization",
-  "localization", "translation workflow", "add multiple languages",
-  "locale routing", "right-to-left". Produces a framework i18n setup
-  (next-intl v4 / react-i18next / expo-localization with real code), ICU
-  message format for plurals·gender·select, RTL via CSS logical properties +
-  dir attribute + a mirroring checklist (Arabic/Hebrew), locale-aware Intl.*
-  formatting (date·number·currency), a translation-file structure with key
-  naming rules, and a per-locale QA checklist (DE/FI overflow, CJK line-break,
-  pseudo-localization). Wires in as a stage of app-dev-orchestrator. Do NOT use
-  for one-off string translation — this is the full i18n/l10n infrastructure.
+description: "Use when internationalizing an app — \"다국어 지원\", \"i18n 세팅\", \"RTL 지원\", \"localization\". Produces i18n framework setup, ICU plurals, RTL mirroring, Intl formatting and per-locale QA. Not one-off translation."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch
 version: 0.1.0
 compatibility: [claude-code]

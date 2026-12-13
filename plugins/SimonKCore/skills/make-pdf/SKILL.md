@@ -2,7 +2,7 @@
 name: make-pdf
 preamble-tier: 1
 version: 1.0.0
-description: "Use when a markdown file should become a publication-quality PDF: \"PDF로 만들어줘\", \"마크다운을 PDF로\", \"make a PDF\", \"markdown to pdf\", /make-pdf. Renders with the local pdf tool (page size, image sizing, landscape pages) and produces the PDF path. For Word, Excel or PowerPoint use office-docs."
+description: "Use when markdown should become a publication-quality PDF — \"PDF로 만들어줘\", \"마크다운을 PDF로\", \"markdown to pdf\". Produces the PDF path with page size, image sizing and landscape pages. Office formats: office-docs."
 triggers:
   - markdown to pdf
   - generate pdf

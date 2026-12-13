@@ -1,7 +1,7 @@
 ---
 name: unfreeze
 version: 0.2.2
-description: "Use when widening edit scope without ending the session, or asked to \"unfreeze\", \"unlock edits\", \"remove freeze\", \"allow all edits\", \"잠금 해제\", \"편집 제한 풀어\". Clears the boundary set by /freeze or /guard through the shared freeze-state.sh writer, which produces FREEZE_CLEARED, or FREEZE_BUSY with nothing changed while another writer holds the lock."
+description: "Use when lifting a freeze or guard edit boundary — \"unfreeze\", \"unlock edits\", \"잠금 해제\". Produces FREEZE_CLEARED via the shared freeze-state.sh writer, or FREEZE_BUSY with nothing changed if another writer holds it."
 allowed-tools:
   - Bash
   - Read

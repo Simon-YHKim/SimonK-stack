@@ -2,7 +2,7 @@
 name: plan-design-review
 preamble-tier: 3
 version: 2.1.0
-description: "Use when asked to \"review the design plan\" or \"design critique\". Proactively suggest when the user has a plan with UI/UX components that should be reviewed before implementation.. Designer's eye plan review — interactive, like CEO and Eng review. Rates each design dimension 0-10, explains what would make it a 10, then fixes the plan to get there. Works in plan mode. For live site visual audits, use /design-review"
+description: "Use when a plan with UI should be reviewed before building — \"review the design plan\", \"design critique\", \"디자인 계획 리뷰\". Produces 0-10 ratings per design dimension and plan fixes to reach 10. Live sites: design-review."
 allowed-tools:
   - Read
   - Edit
