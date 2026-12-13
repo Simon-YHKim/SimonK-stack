@@ -2,7 +2,7 @@
 name: vibe
 description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan for an orchestration: this session splits the outcome into steps, routes each by Simon''s per-task model ranking to Codex, agy, Claude or Orca workers under measured included usage, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon, then merges and verifies the results; executes only with verified $0 subscription coverage and checks CLI/API/MCP before any screen step or vibe-bot handoff.'
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.35.0
+version: 2.37.0
 author: simon-stack
 ---
 
@@ -23,8 +23,8 @@ route at plan time and skipped ranks are recorded; never assume a model is usabl
 - `/vibe`: resume the active request when one exists. If there is no task,
   create the existing intake form or ask for the desired outcome once.
 - `/vibe 실행 …`: consume the supplied task and choices without another form.
-- `/vibe-bot`: remains a compatible direct entry point. Under /vibe it is the
-  internal GUI adapter; the user does not need a second invocation.
+- `/vibe-bot`: remains a compatible direct entry point. Under /vibe the Bot runs only when the screen
+  ranking lists it or Simon names it (`use_bot: true` on the step, D-143).
 - An explicit request for a report or plan ends with that artifact. A build/fix
   request continues through implementation and verification.
 
@@ -83,7 +83,7 @@ Check actual CLI/API/MCP availability and credentials without printing secrets.
 Deterministic scans, builds, tests, conversions and file operations use the
 appropriate software directly. Small reasoning tasks stay in the current
 session when its observed capabilities suffice. Independent substantial tasks
-can use workers. GUI-only steps use the Bot adapter in section 4.
+can use workers. GUI-only steps follow the screen ranking (section 4).
 
 ## 2. Plan model, effort and cost together
 
@@ -103,7 +103,8 @@ Supply a runtime snapshot from observed local catalogs and transport probes. Mod
 transport-supported efforts, billing mode, quota, lifecycle and observation evidence are data, not guesses. Use
 `scripts/runtime_collect.py --surface <name>` for one-shot CLI metadata; repeat `--surface` for other providers, and
 inside a Claude Code terminal, desktop or Orca chat session add `--host claude` to offer it as a `transport=host` candidate
-from its own evidence (D-138/D-139; without it every Claude route is `NOT_OFFERED`). Read the runtime snapshot section of
+from its own evidence (D-138/D-139; without it every Claude route is `NOT_OFFERED`) and its Opus, Sonnet and Fable as
+`host-subagent` candidates run by the Agent tool with the handoff's `agent` model and effort (D-143). Read the runtime snapshot section of
 the orchestration contract for safety boundaries. If a surface fails (exit 2), name it and its `error_code` in the
 report's first line (recovery: same section). Metadata-only candidates stay unavailable until generation, billing,
 model-to-quota and task-policy evidence is verified; the collector never dispatches, changes payment settings or proves
@@ -136,28 +137,28 @@ budget and parallel cap. Accept GPT output after independent vendor review or re
 When selecting a model or changing rank, inspect X and AI 활용 갤러리 reports on the actual task. When ambiguous,
 follow applicable user experience and record disagreements and inaccessible sources within the prospective 24-hour window.
 
-<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 a2356c83571d by scripts/sync_task_ranking.py; edit the JSON, not this table -->
-| Task type | Default order (first = rank 1) | Every ranked route blocked |
-| --- | --- | --- |
-| `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh | situational |
-| `CODE_COMPLEX` | `claude-opus-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-neon` @xhigh | situational |
-| `CODE_SIMPLE` | `gpt-6.2-sol` @xhigh = `claude-sonnet-5-5` @xhigh → `gemini-4-hydrogen` @xhigh | situational |
-| `WRITING` | `gemini-4-neon` @xhigh → `gpt-6.3-astra` @xhigh | situational |
-| `CODE_NEW` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
-| `CODE_FIX` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
-| `CODE_CLEANUP` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
-| `CODE_REVIEW` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
-| `CODE_REVIEW_FINAL` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high | situational |
-| `RESEARCH` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
-| `AGENTIC` | `gpt-6.2-sol` → `claude-opus-5-5` | situational |
-| `COMPUTER_USE` | local Playwright headless → local Computer Use | wait for the Bot or Simon |
-| `DESIGN_UI` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-carbon` @high | situational |
-| `KOREAN_DOC` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh | situational |
-| `BULK_LIGHT` | `claude-sonnet-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-hydrogen` @xhigh | situational |
-| `REASONING_ABSTRACT` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `claude-sonnet-5-5` @xhigh = `gemini-4-neon` @xhigh | situational |
-| `VISION` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh → `gpt-6.3-astra` @xhigh | situational |
-| `IMAGE_GENERATION` | Codex `image_gen` → host image adapter | situational |
-| `KOREAN_PROSE` | Neon @xhigh via agy | replan as `KOREAN_DOC` |
+<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 cc8d5cfdfaf2 by scripts/sync_task_ranking.py; edit the JSON, not this table -->
+| Task type | Default order (first = rank 1) | Every ranked route blocked | Read first |
+| --- | --- | --- | --- |
+| `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh | situational | `plan-eng-review`, `autoplan` |
+| `CODE_COMPLEX` | `claude-opus-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-neon` @xhigh | situational | `karpathy-guidelines`, `simon-tdd` |
+| `CODE_SIMPLE` | `gpt-6.2-sol` @xhigh = `claude-sonnet-5-5` @xhigh → `gemini-4-hydrogen` @xhigh | situational | `karpathy-guidelines` |
+| `WRITING` | `gemini-4-neon` @xhigh → `gpt-6.3-astra` @xhigh | situational | `document-generate`, `make-pdf` |
+| `CODE_NEW` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | `karpathy-guidelines`, `simon-tdd` |
+| `CODE_FIX` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | `investigate`, `debug`, `simon-tdd` |
+| `CODE_CLEANUP` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | `refactor`, `code-health-guard`, `deslop-shared-libs` |
+| `CODE_REVIEW` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | `pr-review` |
+| `CODE_REVIEW_FINAL` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high | situational | `pr-review`, `cso` |
+| `RESEARCH` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | `simon-research`, `deep-research`, `insane-search`, `defuddle` |
+| `AGENTIC` | `gpt-6.2-sol` → `claude-opus-5-5` | situational | `orchestration`, `orca-cli`, `simon-worktree` |
+| `COMPUTER_USE` | local Playwright headless → local Computer Use | ask Simon | `browse`, `orca-computer-use` |
+| `DESIGN_UI` | `gpt-6.3-astra` @xhigh = `claude-opus-5-5` @xhigh = `gemini-4-carbon` @high | situational | `simon-design-first`, `design-review`, `design-html`, `insane-search` |
+| `KOREAN_DOC` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh | situational | `html-default-output`, `humanize-korean` |
+| `BULK_LIGHT` | `claude-sonnet-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-hydrogen` @xhigh | situational | — |
+| `REASONING_ABSTRACT` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `claude-sonnet-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | — |
+| `VISION` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh → `gpt-6.3-astra` @xhigh | situational | `qa-only`, `browse` |
+| `IMAGE_GENERATION` | Codex `image_gen` → host image adapter | situational | — |
+| `KOREAN_PROSE` | Neon @xhigh via agy | replan as `KOREAN_DOC` | `humanize-korean` |
 Valid 2026-12-13T14:03:49+09:00 to 2026-12-20T14:03:49+09:00 (`2026-12-13-rank.2`); outside that window every type is situational.
 <!-- TASK-RANKING:END -->
 
@@ -171,7 +172,11 @@ browsing, corroborated with primary sources.
 Coding nodes carry `principles` (D-128: simple is the best, adapted from the Karpathy guidelines): obey them and pass them
 unchanged to workers. D-143 adds Simon's rules (readable code; ask `REASONING_ABSTRACT` before a wide `CODE_COMPLEX` or
 `CODE_CLEANUP` change; direction-only planning; `CODE_REVIEW`/`RESEARCH`/`DESIGN_UI` panels that end in one conclusion;
-`KOREAN_DOC` reports with history, to-do, easy/expert views and decision buttons), detailed in the reference below. Tangled code or file layout is its own reviewed `CODE_CLEANUP` node that preserves behavior on the
+`KOREAN_DOC` reports with history, to-do, easy/expert views and decision buttons), detailed in the reference below.
+`CODE_REVIEW`, `RESEARCH` and `DESIGN_UI` steps carry `panel` routes (the best admitted route of every other vendor) and
+`handoff.panel`: send the same question to every member in parallel, merge, debate disagreements, record one conclusion.
+`CODE_COMPLEX`/`CODE_CLEANUP` handoffs name `escalate_to`. Every step lists `skill_hints` (`read`, `absent`) from the
+table's Read first column: read those skills, report absent ones, never block on them; `KOREAN_PROSE` uses humanize-korean. Tangled code or file layout is its own reviewed `CODE_CLEANUP` node that preserves behavior on the
 run's changed files (Anthropic code-simplifier pattern); add one after each `scale: large` coding node. Any rename, move
 or deletion it reports stops automatic merging. See [coding principles](references/orchestration.md#coding-principles-and-cleanup-d-128).
 

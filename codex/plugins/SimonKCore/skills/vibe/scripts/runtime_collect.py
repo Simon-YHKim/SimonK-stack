@@ -710,6 +710,7 @@ def snapshot(observations, now, registry=None):
         host = claude_host.candidate(observation, registry) if observation.get("source") == "claude-host-session" else None
         if host:
             candidates.append(host)
+            candidates.extend(claude_host.subagent_candidates(observation, registry))
             host_ref = host["host_ref"]
     image_tools = [tool for tool in map(codex_image_tool, observations) if tool]
     prose_tools = []

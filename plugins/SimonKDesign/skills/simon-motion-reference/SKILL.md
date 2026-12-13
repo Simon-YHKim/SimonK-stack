@@ -2,7 +2,7 @@
 name: simon-motion-reference
 description: "Use when making motion graphics or a code-rendered video: \"모션그래픽\", \"모션 영상\", \"런칭 영상\", \"설명 영상\", \"키네틱 타이포\", \"motion graphics\", \"launch video\", \"explainer video\", \"animated chart\". Before any animation code or video prompt, finds 2-3 matching references on prompt-motion.com (tag pages, entry prompts, guide posts), shows them with links and credits, fixes the tool and beat map with the user, then builds with anti-AI-look rules. Reference only: never copies creators' prompts wholesale or installs third-party skills without approval."
 allowed-tools: Read, WebFetch, WebSearch
-version: 1.0.0
+version: 1.0.1
 author: simon-stack
 ---
 
@@ -37,7 +37,7 @@ author: simon-stack
 
 - 항목 페이지(`https://prompt-motion.com/<만든이>-<id>`)에는 제목, 만든 사람, 태그, 모델, 원 게시물 링크가 있다. 공개된 경우 프롬프트 원문이나 스킬 저장소 링크도 있다. 그중 2~3개를 고른다.
 - 전체 항목 목록은 `https://prompt-motion.com/sitemap.xml`에 있다.
-- 페이지를 열 수 없으면 `site:prompt-motion.com <주제>`로 검색한다. 그래도 안 되면 레퍼런스 없이 진행한다고 한 줄로 알린다.
+- 페이지가 차단되면 `insane-search` 스킬로 다시 연다(D-145). 그래도 열 수 없으면 `site:prompt-motion.com <주제>`로 검색한다. 그래도 안 되면 레퍼런스 없이 진행한다고 한 줄로 알린다.
 
 ### 2. 보여 주기
 
