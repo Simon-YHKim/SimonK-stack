@@ -1994,7 +1994,7 @@ Save this summary — it goes into the PR body in Step 8.
 git commit -m "$(cat <<'EOF'
 chore: bump version and changelog (vX.Y.Z.W)
 
-Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
+Co-Authored-By: Claude [running model, e.g. Opus 5.5] <noreply@anthropic.com>
 EOF
 )"
 ```
