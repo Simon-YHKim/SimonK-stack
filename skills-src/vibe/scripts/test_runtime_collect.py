@@ -1,6 +1,7 @@
 """Metadata collection never becomes authorization or a generation request."""
 import copy
 import importlib.util
+import contextlib
 import json
 import os
 import sys
@@ -394,7 +395,8 @@ class RuntimeCollectionTests(unittest.TestCase):
 
     def agy_prose_raw(self, family=0.95, gemini=0.8, family_bucket=True):
         raw = agy_raw()
-        raw["_agy_models"] = ["gemini-4-neon-xhigh", "gemini-4-carbon-high"]
+        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-carbon-high", "gemini-4-hydrogen-medium",
+                             "gemini-4-neon-xhigh"]
         groups = raw["command"]["data"]["groups"]
         groups[0]["buckets"] = [{"id": "gemini-weekly", "window": "weekly", "remaining_fraction": gemini,
                                  "reset_time": "2026-09-26T00:48:24Z"},
@@ -410,26 +412,31 @@ class RuntimeCollectionTests(unittest.TestCase):
         # An agy install that still reports the separate Argon window (D-126 shape) must not make
         # Neon unknown: the window is a known, inapplicable family (Codex review, PR #217).
         raw = self.agy_prose_raw(family_bucket=False)
-        raw["_agy_models"] = ["gemini-4-neon-xhigh", "gemini-4-hydrogen-xhigh"]
+        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-hydrogen-medium"]
         raw["command"]["data"]["groups"].append({"name": "Gemini 4 Argon", "buckets": [
             {"id": "gemini-argon-wtu-weekly", "window": "weekly", "remaining_fraction": 0.1,
              "reset_time": "2026-09-26T00:48:24Z"}]})
         obs = self.parse("antigravity", raw)
         self.assertIn("gemini-argon-wtu-weekly", [w["bucket"] for w in obs["quota_windows"]])
-        tool = self.m.agy_prose_tool(obs, "gemini-4-neon-xhigh")
+        tool = self.m.agy_prose_tool(obs, "gemini-4-neon-medium")
         self.assertAlmostEqual(tool["quota"]["used_pct"], 20, places=3)
         self.assertEqual(tool["quota"]["bucket"], "gemini-5h,gemini-weekly")
         import agy_lanes
         self.assertFalse(agy_lanes.unknown_bucket("gemini-argon-wtu-weekly"))
-        self.assertFalse(agy_lanes.applicable_bucket("gemini-argon-wtu-weekly", "gemini-4-neon-xhigh"))
+        self.assertFalse(agy_lanes.applicable_bucket("gemini-argon-wtu-weekly", "gemini-4-neon-medium"))
         self.assertTrue(agy_lanes.unknown_bucket("gemini-new-pool"))
 
     def test_d131_other_family_and_unknown_window_cannot_open_a_lane(self):
         raw = self.agy_prose_raw()
         obs = self.parse("antigravity", raw)
+        # Positive control: with the shared Gemini windows both lanes open.
+        for slug in ("gemini-4-neon-medium", "gemini-4-hydrogen-medium"):
+            self.assertEqual(self.m.agy_prose_tool(obs, slug)["tool_ref"], slug)
         obs["quota_windows"] = [w for w in obs["quota_windows"] if "carbon" in w["bucket"]]
-        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-neon-xhigh"))
-        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-hydrogen-xhigh"))
+        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-neon-medium"))
+        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-hydrogen-medium"))
+        # D-150: a slug the catalog lists but no lane uses (Neon xhigh) never becomes a tool.
+        self.assertIsNone(self.m.agy_prose_tool(self.parse("antigravity", raw), "gemini-4-neon-xhigh"))
         obs = self.parse("antigravity", raw)
         self.assertIsNone(self.m.agy_prose_tool(dict(obs, agy_model_slugs=[])))
         obs["quota_windows"].append({"bucket": "gemini-new-pool", "used_pct": None})
@@ -453,7 +460,8 @@ class RuntimeCollectionTests(unittest.TestCase):
         # The snapshot carries it for the planner.
         snap = self.m.snapshot([self.parse("antigravity", self.agy_prose_raw())], NOW,
                                {"models": [], "sources": {}})
-        self.assertEqual([t["id"] for t in snap["prose_tools"]], ["agy:gemini-4-neon-xhigh"])
+        # D-150: both prose lanes the catalog lists become tools; Carbon medium is not in this catalog.
+        self.assertEqual([t["id"] for t in snap["prose_tools"]], ["agy:gemini-4-neon-medium"])
 
     def test_agy_prose_tool_needs_zero_token_usage_and_measured_windows(self):
         raw = self.agy_prose_raw()
@@ -886,13 +894,18 @@ class ClaudeHostTests(unittest.TestCase):
         self.assertTrue(h.inclusion("claude-sonnet-5-5", "pro", "pro", fresh, "cli", 99.0)[0])
         self.assertNotIn("claude-fable-5-2", h.NOT_INCLUDED)
 
+    @contextlib.contextmanager
     def subagent_facts(self):
-        return mock.patch.dict(self.h.INCLUDED_MODELS, {
-            "claude-sonnet-5-5": {"plans": ["max"], "checked_at": "2026-09-23T10:00:00+00:00",
-                                  "source": "https://fixture.invalid/errors"},
-            "claude-fable-5-2": {"plans": ["max"], "checked_at": "2026-09-23T10:00:00+00:00",
-                                 "source": "https://fixture.invalid/fable", "weekly_share_pct": 50,
-                                 "entrypoints": ["cli", "claude-desktop"]}})
+        with mock.patch.dict(self.h.INCLUDED_MODELS, {
+                "claude-sonnet-5-5": {"plans": ["max"], "checked_at": "2026-09-23T10:00:00+00:00",
+                                      "source": "https://fixture.invalid/errors"},
+                "claude-fable-5-2": {"plans": ["max"], "checked_at": "2026-09-23T10:00:00+00:00",
+                                     "source": "https://fixture.invalid/fable", "weekly_share_pct": 50,
+                                     "entrypoints": ["cli", "claude-desktop"]}}), \
+                mock.patch.dict(self.h.SUBAGENT_INCLUDED_MODELS, {
+                    "claude-haiku-5-5": {"plans": ["max"], "checked_at": "2026-09-23T10:00:00+00:00",
+                                         "source": "https://fixture.invalid/sub-agents"}}):
+            yield
 
     def subagent_registry(self):
         registry = self.registry()
@@ -915,7 +928,13 @@ class ClaudeHostTests(unittest.TestCase):
         with self.subagent_facts():
             obs = self.observe(record=bridge(self.key, five=40, seven=20))
             subs = {c["model"]: c for c in self.h.subagent_candidates(obs, self.subagent_registry())}
-            self.assertEqual(set(subs), {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"})
+            self.assertEqual(set(subs), {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-haiku-5-5"})
+            # D-150: Haiku is included as a subagent (sub-agents page), not as this session's main model.
+            self.assertEqual(subs["claude-haiku-5-5"]["agent_model"], "haiku")
+            self.assertTrue(subs["claude-haiku-5-5"]["billing"]["model_included"])
+            self.assertEqual(subs["claude-haiku-5-5"]["quality_tier"], 2)  # MODEL_TIER_CAP
+            self.assertFalse(self.h.inclusion("claude-haiku-5-5", "max", "max_20x", NOW)[0])
+            self.assertTrue(self.h.inclusion("claude-haiku-5-5", "max", "max_20x", NOW, transport="host-subagent")[0])
             sonnet = subs["claude-sonnet-5-5"]
             self.assertEqual((sonnet["id"], sonnet["transport"], sonnet["agent_model"], sonnet["requested_effort"],
                               sonnet["effective_effort"]),
@@ -934,6 +953,49 @@ class ClaudeHostTests(unittest.TestCase):
                              ("claude:subagent:claude-sonnet-5-5", "host-subagent"))
             self.assertEqual(node["handoff"]["agent"], {"model": "sonnet", "effort": "xhigh"})
             self.assertEqual(node["selection"]["rank"], 0)
+
+    def test_d150_a_ranked_seat_effort_runs_the_subagent_at_that_effort(self):
+        import orchestrate
+        import run_state
+        with self.subagent_facts():
+            obs = self.observe(record=bridge(self.key, five=40, seven=20))
+            host = self.h.candidate(obs, self.subagent_registry())
+            subs = self.h.subagent_candidates(obs, self.subagent_registry())
+            for efforts, tier in ((["medium"], 2), (["high"], 3), (["low"], 1)):
+                with self.subTest(efforts=efforts):
+                    policy = {"schema_version": 2, "version": "offline-d150", "status": "active",
+                              "checked_at": NOW, "valid_until": "2026-09-30T00:00:00+00:00",
+                              "sources": {"owner": "https://fixture.invalid/ranking"},
+                              "profiles": {"BULK_LIGHT": [{"model": "claude-sonnet-5-5", "rank": 0, "efforts": efforts,
+                                                           "basis": ["owner"]}]}}
+                    request = {"run_id": "d150-fixture", "steps": [
+                        {"id": "bulk", "kind": "llm", "task_type": "BULK_LIGHT", "skills": [], "writes": False}]}
+                    runtime = {"observed_at": NOW, "candidates": [host, *subs], "host_ref": host["host_ref"]}
+                    plan = orchestrate.make_plan(request, {}, runtime, NOW, self.subagent_registry(), policy)
+                    node = plan["steps"][0]
+                    self.assertEqual(plan["status"], "ready", node["errors"])
+                    effort = efforts[0]
+                    self.assertEqual(node["route"]["candidate_id"], "claude:subagent:claude-sonnet-5-5@" + effort)
+                    self.assertEqual(node["route"]["requested_effort"], effort)
+                    self.assertEqual(node["handoff"]["agent"], {"model": "sonnet", "effort": effort})
+                    self.assertEqual((node["selection"]["mode"], node["selection"]["rank"]), ("ranked", 0))
+                    run_state.validate_plan(plan, NOW)  # The variant ID is a valid route for the Store.
+                    copy = orchestrate.ranked_subagent_variants(runtime["candidates"], node, policy, NOW)[-1]
+                    self.assertEqual((copy["quality_tier"], copy["effort_by_demand"]["critical"]), (tier, effort))
+            # A runtime that already carries a copy gets no second one with the same ID.
+            once = orchestrate.ranked_subagent_variants([host, *subs], {"task_type": "BULK_LIGHT"}, policy, NOW)
+            twice = orchestrate.ranked_subagent_variants(once, {"task_type": "BULK_LIGHT"}, policy, NOW)
+            self.assertEqual([c["id"] for c in twice], [c["id"] for c in once])
+            self.assertEqual(len({c["id"] for c in once}), len(once))
+            odd = [{"id": ["not", "hashable"], "transport": "host-subagent"}, *subs]
+            self.assertEqual(orchestrate.ranked_subagent_variants(odd, {"task_type": "BULK_LIGHT"}, policy, NOW)[0], odd[0])
+            # Without a table the runtime is offered unchanged.
+            self.assertEqual(orchestrate.ranked_subagent_variants([host, *subs], {"task_type": "BULK_LIGHT"}, None, NOW),
+                             [host, *subs])
+            # An effort the model's registry entry does not list adds nothing.
+            narrow = [dict(c, provider_efforts=["xhigh"]) for c in subs]
+            policy["profiles"]["BULK_LIGHT"][0]["efforts"] = ["medium"]
+            self.assertEqual(orchestrate.ranked_subagent_variants(narrow, {"task_type": "BULK_LIGHT"}, policy, NOW), narrow)
 
     def test_host_and_subagents_take_research_steps(self):
         with self.subagent_facts():

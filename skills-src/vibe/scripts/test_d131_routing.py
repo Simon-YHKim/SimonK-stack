@@ -26,7 +26,8 @@ def inputs():
 
     request = {"run_id": "d131-example", "steps": [
         node("implement", "CODE_NEW", surface="codex", writes=True),
-        node("research", "RESEARCH", surface="codex", scale="large", cli=cli_binding("codex")),
+        # D-150 ranks RESEARCH on Claude only; the read-only Astra seat is now the CODE_FIX diagnosis.
+        node("diagnose", "CODE_FIX", surface="codex", scale="large", cli=cli_binding("codex")),
         node("design", "PLAN_ARCHITECTURE", surface="antigravity"),
         node("batch", "BULK_LIGHT", surface="antigravity"),
         node("opinion", "REASONING_ABSTRACT", surface="antigravity"),
@@ -42,13 +43,16 @@ class D131Routes(unittest.TestCase):
         plan = orchestrate.make_plan(req, {}, runtime, now)
         self.assertEqual(plan["status"], "ready", [(s["id"], s["errors"]) for s in plan["steps"]])
         routes = {s["id"]: s["route"]["model"] for s in plan["steps"]}
-        self.assertEqual([routes[key] for key in ("implement", "research", "design", "batch", "opinion", "draft")],
+        self.assertEqual([routes[key] for key in ("implement", "diagnose", "design", "batch", "opinion", "draft")],
                          ["gpt-6.2-sol", "gpt-6.3-astra", agy_lanes.CARBON, agy_lanes.HYDROGEN,
                           agy_lanes.CARBON, agy_lanes.NEON])
-        # D-143: Carbon runs at high, the Neon and Hydrogen lanes at xhigh.
+        # D-150: Carbon runs at high, Hydrogen and the Neon prose lane at medium.
         self.assertEqual([s["route"]["requested_effort"] for s in plan["steps"] if s["id"] in ("design", "batch", "draft")],
-                         ["high", "xhigh", "xhigh"])
-        self.assertEqual(orchestrate.ready_steps(plan, [], now)[:2], ["implement", "research"])
+                         ["high", "medium", "medium"])
+        # The writing step's Astra seat is a read-only CLI, so it falls back to the Sol host and says why.
+        implement = next(s for s in plan["steps"] if s["id"] == "implement")
+        self.assertEqual(implement["selection"]["mode"], "situational")
+        self.assertEqual(orchestrate.ready_steps(plan, [], now)[:2], ["implement", "diagnose"])
 
     def test_ineligible_orca_writer_does_not_mask_eligible_sol_host(self):
         req, runtime, now = inputs()
@@ -60,12 +64,24 @@ class D131Routes(unittest.TestCase):
         self.assertTrue(any(c["candidate_id"] == native["id"] and "ORCA_CODING_LANE_NOT_ALLOWED" in c["reasons"]
                             for c in step["rejected_candidates"]))
 
-    def test_prose_draft_uses_neon_xhigh_and_the_usage_ceiling_blocks_it(self):
+    def test_prose_draft_uses_neon_medium_then_carbon_medium_under_the_usage_ceiling(self):
         req, runtime, now = inputs()
-        self.assertEqual([t["tool_ref"] for t in runtime["prose_tools"]], ["gemini-4-neon-xhigh"])
+        self.assertEqual(sorted(t["tool_ref"] for t in runtime["prose_tools"]),
+                         ["gemini-4-carbon-medium", "gemini-4-neon-medium"])
         draft = next(s for s in orchestrate.make_plan(req, {}, runtime, now)["steps"] if s["id"] == "draft")
         self.assertEqual((draft["route"]["model"], draft["selection"]["rank"]), (agy_lanes.NEON, 0))
-        runtime["prose_tools"][0]["quota"]["used_pct"] = 85
+        self.assertEqual(draft["handoff"]["model"], "gemini-4-neon-medium")
+        # Without the Neon lane, Carbon medium drafts at rank 1 and the skipped Neon rank is named.
+        neon = next(t for t in runtime["prose_tools"] if t["tool_ref"] == "gemini-4-neon-medium")
+        runtime["prose_tools"].remove(neon)
+        draft = next(s for s in orchestrate.make_plan(req, {}, runtime, now)["steps"] if s["id"] == "draft")
+        self.assertEqual((draft["route"]["model"], draft["selection"]["rank"], draft["handoff"]["model"]),
+                         (agy_lanes.CARBON, 1, "gemini-4-carbon-medium"))
+        self.assertEqual([item["rank"] for item in draft["selection"]["skipped"]], [0])
+        runtime["prose_tools"].append(neon)
+        # agy reports one Gemini usage for both families here, so the ceiling closes both prose lanes.
+        for tool in runtime["prose_tools"]:
+            tool["quota"]["used_pct"] = 85
         draft = next(s for s in orchestrate.make_plan(req, {}, runtime, now)["steps"] if s["id"] == "draft")
         self.assertIsNone(draft["route"])
         self.assertEqual(draft["errors"], ["KOREAN_PROSE_REQUIRES_VERIFIED_TOOL"])
@@ -73,9 +89,10 @@ class D131Routes(unittest.TestCase):
         draft = next(s for s in orchestrate.make_plan(req, {}, runtime, now)["steps"] if s["id"] == "draft")
         self.assertIsNone(draft["route"])
 
-    def test_computer_use_rank_3_is_this_claude_session_on_opus_xhigh(self):
+    def test_computer_use_rank_3_is_this_claude_session_on_opus_medium_or_above(self):
         # D-143 (Simon 2026-12-13) replaced the D-131 Astra seat: local Computer Use is rank 3 on this
-        # Claude session's Opus 5.5 at xhigh; a Codex session's own Computer Use is the Terra lane (rank 2).
+        # Claude session's Opus 5.5; a Codex session's own Computer Use is the Terra lane (rank 2).
+        # D-150 ranks it at medium. The session cannot lower its own effort, so medium or above stands.
         req, runtime, now = inputs()
         seat = next(c for c in runtime["candidates"] if c["model"] == "claude-opus-5-5")
         seat["host_ref"] = "current"
@@ -94,7 +111,10 @@ class D131Routes(unittest.TestCase):
                          ["dots", "playwright", "codex-computer-use"])
         seat["host_ref"] = "another"
         self.assertIsNone(node()["route"])
-        seat.update(host_ref="current", effective_effort="high")
+        for effort in ("medium", "high", "max"):
+            seat.update(host_ref="current", effective_effort=effort)
+            self.assertEqual(node()["route"]["requested_effort"], effort)
+        seat["effective_effort"] = "low"
         self.assertIn("GUI_HOST_MODEL_NOT_RANKED", str(node()["rejected_candidates"]))
         seat["effective_effort"] = "xhigh"
         tool["host_surface"] = "codex"
