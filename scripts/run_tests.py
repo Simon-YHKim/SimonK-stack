@@ -3,16 +3,17 @@
     python -B scripts/run_tests.py [--jobs N] [--timeout SECONDS] [FILE ...]
 
 Files: scripts/tests/test_*.py, skills-src/*/scripts/test_*.py, tests/test_*.py,
-or only the FILEs named (each must exist). Each runs as
-`python -B -m unittest discover -s <dir> -p <file> -q`, in parallel.
+or only the FILEs named (each must exist). Each runs unittest discovery
+(`discover -s <dir> -p <file> -q`) in its own process, in parallel.
 Prints per-file time and status (slowest first) and the output tail of every
 failure. Exit code 0 only if every file passes; a timeout, a file that ran no
-tests, or a test process that outlives cleanup counts as a failure.
+tests (counted from unittest's result, not its output), a process that ends
+without reporting that count, or one that outlives cleanup counts as a failure.
 """
 import argparse
 import concurrent.futures
 import os
-import re
+import json
 import signal
 import subprocess
 import sys
@@ -24,7 +25,14 @@ ROOT = Path(__file__).resolve().parents[1]
 PATTERNS = ("scripts/tests/test_*.py", "skills-src/*/scripts/test_*.py", "tests/test_*.py")
 TAIL_LINES = 40
 CLEANUP_SECONDS = 30
-NO_TESTS = re.compile(r"^Ran 0 tests\b", re.M)  # Python < 3.12 still exits 0 here
+# unittest discovery that also reports testsRun through a file named by the
+# caller, apart from the test output (Python < 3.12 exits 0 when none ran).
+CHILD = """import json, os, sys, unittest
+result = unittest.main(module=None, argv=["unittest", *sys.argv[1:]], exit=False).result
+with open(os.environ["RUN_TESTS_COUNT"], "w", encoding="utf-8") as count:
+    json.dump({"tests_run": result.testsRun}, count)
+sys.exit(0 if result.wasSuccessful() else 1)
+"""
 
 
 def discover():
@@ -56,9 +64,19 @@ def stop_tree(process):
         return False
 
 
+def tests_run(count_path):
+    try:
+        with open(count_path, encoding="utf-8") as count:
+            return json.load(count)["tests_run"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def run_file(path, timeout):
-    command = [sys.executable, "-B", "-m", "unittest", "discover", "-s", str(path.parent), "-p", path.name, "-q"]
-    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
+    command = [sys.executable, "-B", "-c", CHILD, "discover", "-s", str(path.parent), "-p", path.name, "-q"]
+    handle, count_path = tempfile.mkstemp(prefix="run-tests-count-", suffix=".json")
+    os.close(handle)  # stays empty (no count) unless unittest finishes and writes it
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1", RUN_TESTS_COUNT=count_path)
     start = time.monotonic()
     note = ""
     # A file, not a pipe: a lingering grandchild cannot block reading the output.
@@ -74,8 +92,15 @@ def run_file(path, timeout):
                 note += f"; pid {process.pid} still running {CLEANUP_SECONDS}s after kill"
         log.seek(0)
         output = log.read().decode("utf-8", "replace") + note
-    if status == "pass" and NO_TESTS.search(output):
+    count = tests_run(count_path)
+    if status == "pass" and type(count) is not int:
+        status, output = "FAIL", output + "\n[run_tests] the test process reported no test count"
+    elif status == "pass" and count == 0:
         status = "EMPTY"
+    try:
+        os.unlink(count_path)
+    except OSError:
+        pass
     return path.relative_to(ROOT).as_posix(), status, time.monotonic() - start, output
 
 

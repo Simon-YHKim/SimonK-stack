@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -65,19 +65,50 @@ const waitExit = ms => exited() ? Promise.resolve(true) : new Promise(resolve =>
   const timer = setTimeout(() => resolve(false), ms);
   chrome.once('exit', () => { clearTimeout(timer); resolve(true); });
 });
-// Kill Chrome together with its helper processes (they hold profile files).
-const stopTree = async () => {
-  if (!exited()) {
-    if (process.platform === 'win32') {
-      spawnSync('taskkill', ['/T', '/F', '/PID', String(chrome.pid)], { stdio: 'ignore', windowsHide: true });
-    } else {
-      try { process.kill(-chrome.pid, 'SIGKILL'); } catch { chrome.kill('SIGKILL'); }
-    }
+// Kill Chrome with its helper processes (they hold profile files). Each taskkill
+// is time-bounded. It also exits non-zero when a helper exits while it walks the
+// tree, so a failed pass is retried once, then the parent is killed directly.
+// Its status never counts as success: that takes the parent's observed exit
+// here and the profile removal below.
+const killTree = () => {
+  if (process.platform !== 'win32') {
+    try { process.kill(-chrome.pid, 'SIGKILL'); } catch { chrome.kill('SIGKILL'); }
+    return;
   }
+  for (let pass = 1; pass <= 2; pass++) {
+    const kill = spawnSync('taskkill', ['/T', '/F', '/PID', String(chrome.pid)],
+      { stdio: 'ignore', windowsHide: true, timeout: 5000 });
+    if (!kill.error && kill.status === 0) return;
+    console.error(`taskkill pass ${pass} failed: ${kill.error?.code ?? `exit ${kill.status}`}`);
+  }
+  chrome.kill('SIGKILL');
+};
+const stopTree = async () => {
+  if (!exited()) killTree();
   return waitExit(10000);
 };
-// Start Chrome on its own profile; the port comes only from that profile's marker.
-const start = async profile => {
+// Removing a profile proves no Chrome process (parent or orphaned helper) still
+// holds it open. Windows refuses (EPERM) for a moment while killed helpers are
+// torn down, and rmSync's own retries skip that error, so retry to a deadline.
+const removeProfile = async dir => {
+  for (const deadline = Date.now() + 10000; ; await sleep(250)) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      return true;
+    } catch (error) {
+      if (Date.now() < deadline) continue;
+      console.error(`Chrome profile still in use (${error.code}): ${dir}`);
+      return false;
+    }
+  }
+};
+// Each launch gets a new, empty profile, so no rerun or retry can read an old
+// marker. The port and browser path come only from this launch's marker.
+const profiles = [];
+const BROWSER_PATH = /^\/devtools\/browser\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const start = async () => {
+  const profile = mkdtempSync(`${outputPrefix}-profile-`);
+  profiles.push(profile);
   chrome = spawn(chromePath, [
     '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     '--disable-background-networking', '--disable-sync', '--disable-extensions',
@@ -88,10 +119,12 @@ const start = async profile => {
   for (let i = 0; i < 100; i++) {
     if (exited()) throw new Error(`Chrome exited: ${chrome.exitCode}`);
     // Not written yet, still held open (EBUSY) or mid-write: trust only a complete
-    // "<port>\n<browser path>" marker.
+    // "<port>\n/devtools/browser/<uuid>" marker.
     try {
-      const lines = readFileSync(marker, 'utf8').split('\n');
-      if (lines.length > 1 && /^[0-9]+$/.test(lines[0])) return Number(lines[0]);
+      const [port, path = ''] = readFileSync(marker, 'utf8').split('\n');
+      if (/^[0-9]+$/.test(port) && BROWSER_PATH.test(path.trim())) {
+        return { port: Number(port), browserPath: path.trim() };
+      }
     } catch (error) {
       if (!['ENOENT', 'EBUSY', 'EPERM'].includes(error.code)) throw error;
     }
@@ -102,16 +135,13 @@ const start = async profile => {
 
 let socket, send, result, closing = false, cleanupFailed = false;
 try {
-  let port = 0;
+  let endpoint;
   for (let attempt = 1; ; attempt++) {
-    port = await start(`${outputPrefix}-profile-${attempt}`);
-    if (!BAD_PORTS.has(port)) break;
-    if (!await stopTree() || attempt >= MAX_STARTS) throw new Error(`Chrome kept choosing blocked port ${port}`);
+    endpoint = await start();
+    if (!BAD_PORTS.has(endpoint.port)) break;
+    if (attempt >= MAX_STARTS || !await stopTree()) throw new Error(`Chrome kept choosing blocked port ${endpoint.port}`);
   }
-  const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-  const page = targets.find(target => target.type === 'page');
-  if (!page) throw new Error('Chrome page target missing');
-  socket = new WebSocket(page.webSocketDebuggerUrl);
+  socket = new WebSocket(`ws://127.0.0.1:${endpoint.port}${endpoint.browserPath}`);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   let nextId = 0;
   const pending = new Map();
@@ -134,12 +164,17 @@ try {
     if (message.error) reject(new Error(`${message.error.code}: ${message.error.message}`));
     else resolve(message.result || {});
   };
-  send = (method, params = {}) => new Promise((resolve, reject) => {
+  let sessionId = null;  // page session; null sends to the browser itself
+  send = (method, params = {}, session = sessionId) => new Promise((resolve, reject) => {
     const id = ++nextId;
     const timer = setTimeout(() => { pending.delete(id); reject(new Error(`${method} timed out`)); }, 10000);
     pending.set(id, { resolve, reject, timer });
-    socket.send(JSON.stringify({ id, method, params }));
+    socket.send(JSON.stringify({ id, method, params, ...(session ? { sessionId: session } : {}) }));
   });
+  const { targetInfos } = await send('Target.getTargets');
+  const page = targetInfos.find(target => target.type === 'page');
+  if (!page) throw new Error('Chrome page target missing');
+  ({ sessionId } = await send('Target.attachToTarget', { targetId: page.targetId, flatten: true }));
   const evaluate = async expression => {
     const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
@@ -228,11 +263,14 @@ try {
   // Chrome exits, so wait for the exit, then fall back to killing the tree.
   if (chrome && !exited() && send && socket?.readyState === WebSocket.OPEN) {
     closing = true;
-    await Promise.race([send('Browser.close').catch(() => {}), sleep(2000)]);
+    await Promise.race([send('Browser.close', {}, null).catch(() => {}), sleep(2000)]);
   }
   if (socket?.readyState === WebSocket.OPEN) socket.close();
-  if (chrome && !await waitExit(closing ? 10000 : 0)) cleanupFailed = !await stopTree();
+  if (chrome && !await waitExit(closing ? 10000 : 0) && !await stopTree()) cleanupFailed = true;
+  // Even after the parent exits, a helper may still hold the profile: every
+  // profile must be removable before anything is reported as passed.
+  for (const dir of profiles) if (!await removeProfile(dir)) cleanupFailed = true;
 }
-if (cleanupFailed) throw new Error('Chrome did not exit; its profile may stay locked');
+if (cleanupFailed) throw new Error('Chrome did not exit or release its profile');
 // Written only once Chrome and its helpers are gone.
 writeFileSync(`${outputPrefix}-result.json`, JSON.stringify(result, null, 2));

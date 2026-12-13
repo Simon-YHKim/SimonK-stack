@@ -55,7 +55,9 @@ class ProfileInstallerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="profile-test-")
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        # Long form: TEMP may be an 8.3 short path (GitHub runners use RUNNER~1),
+        # while the installer records the long path (see the short-root test).
+        self.root = Path(os.path.realpath(self.temp.name))
         self.repo = self.root / "persistent's 경로; $"
         (self.repo / "scripts").mkdir(parents=True)
         (self.repo / "skills-src/vibe/scripts").mkdir(parents=True)
@@ -225,6 +227,22 @@ class ProfileInstallerTests(unittest.TestCase):
         self.assertEqual(rc, 2, result)
         self.assertEqual((result["error"], result["stage"]), ("PROFILE_INSTALL_BLOCKED", "target"))
         self.assertFalse(self.profile.exists())
+
+    @unittest.skipUnless(os.name == "nt", "8.3 short names are a Windows feature")
+    def test_short_repo_root_is_accepted_and_persisted_long(self):
+        # As on main: .NET GetFullPath expands 8.3 names, so a short -RepoRoot
+        # equals git's long top-level and the profile records the long path.
+        import ctypes
+        buffer = ctypes.create_unicode_buffer(32768)
+        length = ctypes.windll.kernel32.GetShortPathNameW(str(self.repo), buffer, len(buffer))
+        short = buffer.value
+        if not 0 < length < len(buffer) or short == str(self.repo):
+            self.skipTest("8.3 short names are disabled on this volume")
+        rc, result = self.run_installer(apply=True, repo=Path(short))
+        self.assertEqual(rc, 0, result)
+        text = self.profile.read_text(encoding="utf-8")
+        self.assertIn(str(self.repo).replace("'", "''"), text)
+        self.assertNotIn(short, text)
 
     def test_invalid_encoding_is_not_rewritten(self):
         original = b"# profile\n\xff\xfe\xfa"
