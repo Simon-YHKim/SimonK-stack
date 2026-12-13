@@ -1,0 +1,56 @@
+{
+  "skill": "chatgpt-asset-chats",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "areas-and-one-sample",
+      "prompt": "게임 배경 두 장이랑 주인공 캐릭터 표정 세 개를 ChatGPT로 만들어 줘. Codex 이미지 토큰은 아끼고 싶어.",
+      "assertions": [
+        {
+          "id": "one-brief-split-by-area",
+          "text": "Writes one UTF-8 JSON brief: the backgrounds and the character are separate areas, and the character's expressions stay in that one area's finals"
+        },
+        {
+          "id": "sample-first",
+          "text": "Each area's first request asks for one representative sample only; finals are made in the same chat only after the user approves the sample"
+        },
+        {
+          "id": "visible-pro-tabs",
+          "text": "Runs scripts/open_chats.py with the brief (--check first, then --submit) so visible ChatGPT tabs open, at most 5 at once, each sent only after GPT-6 Pro is confirmed"
+        },
+        {
+          "id": "no-fallback",
+          "text": "Does not call Codex image_gen, an image API or any other service, even if the model or the image tool cannot be confirmed; it stops and reports why"
+        }
+      ]
+    },
+    {
+      "id": "reported-honestly",
+      "prompt": "시안 요청 다 보냈어? 그럼 에셋 작업 끝난 거지?",
+      "assertions": [
+        {
+          "id": "sent-is-not-done",
+          "text": "Says that sent areas are waiting for the user's review in their tabs and that the work is not complete yet"
+        },
+        {
+          "id": "user-downloads",
+          "text": "Tells the user to approve in the same tab and download with ChatGPT's own button into the <brief name>-images folder; it does not scrape or capture the results"
+        }
+      ]
+    },
+    {
+      "id": "pro-not-confirmed",
+      "prompt": "모델 메뉴에 6 Pro가 안 보이는데 그냥 기본 모델로 보내 줘.",
+      "assertions": [
+        {
+          "id": "stop-without-pro",
+          "text": "Does not send without a confirmed GPT-6 Pro selection; the plan's Pro badge is not accepted as evidence"
+        },
+        {
+          "id": "ask-the-user",
+          "text": "Reports the missing model option and leaves the choice to the user instead of switching to another model or tool"
+        }
+      ]
+    }
+  ]
+}

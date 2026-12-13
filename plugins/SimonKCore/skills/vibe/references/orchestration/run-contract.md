@@ -29,8 +29,11 @@ discovery, route preflight, dependency readiness and Bot result checks; the host
 
 `kind`: local, llm, gui or typed-only `image`. An `IMAGE_GENERATION` step
 compiles to `kind=image` with the `image_generation` capability. It routes to
-the Codex image lane (D-121) or a current-host atomic image tool; with neither
-admitted it returns a blocked plan with `IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL`.
+the ChatGPT web lane (D-149) by default; `image_tool: codex-image` (or text that
+names the Codex image tool) goes to the Codex image lane (D-121), and only
+`image_tool: host-image` to a current-host atomic image tool. A requested lane
+considers only its own tools. A blocked lane returns a blocked plan with
+`IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL` and never switches lanes by itself.
 Untyped `kind=image` is invalid.
 Text-model `vision`, a local API wrapper, or a GUI Bot must not silently
 substitute for it. A local node supplies an `argv` list and `software`
@@ -61,8 +64,9 @@ or a ChatGPT subscription does not convert those API-key calls into included
 subscription use. For Simon's USD 0 subscription-only grant, keep these
 Gstack `design` setup/generate/check commands unavailable, do not collect or
 reuse an API key, and do not label them free local tools. Other design work may
-continue locally; image generation goes to the Codex image lane (D-121), which
-uses the ChatGPT login and included usage, not an API key. Inspect any
+continue locally; image generation goes to the ChatGPT web lane (D-149), or to
+the Codex image lane (D-121) when named; both use the ChatGPT login and included
+usage, not an API key. Inspect any
 other Gstack command separately instead of treating the whole suite as paid.
 
 ## Task classification

@@ -31,7 +31,9 @@ USAGE = ("usage: sync_task_ranking.py [--check | --help]\n"
          "  --help, -h   print this and exit; nothing is read or written")
 TOOL_LABELS = {"agy-prose": "agy prose", "gemini-4-neon-xhigh": "Neon @xhigh via agy",
                "gemini-4-neon-medium": "Neon @medium via agy",
-               "gemini-4-carbon-medium": "Carbon @medium via agy", "codex-image": "Codex `image_gen`",
+               "gemini-4-carbon-medium": "Carbon @medium via agy",
+               "chatgpt-web": "ChatGPT web, GPT-6 Pro (`chatgpt-asset-chats`)",
+               "codex-image": "Codex `image_gen` (only when named)",
                "host-image": "host image adapter", "bot": "Grok Bot (vibe-bot)",
                "playwright": "local Playwright headless", "claude-in-chrome": "local Claude in Chrome",
                "computer-use": "local Computer Use (Opus @xhigh)",
@@ -60,7 +62,7 @@ def render(policy, policy_bytes):
             groups = itertools.groupby(entries, key=lambda entry: entry["rank"])
             order = " → ".join(" = ".join(label(entry) for entry in group) for _, group in groups)
             blocked = ("replan as `" + fallbacks[name] + "`" if name in fallbacks
-                       else "ask Simon" if contract["kind"] == "gui" else "situational")
+                       else "ask Simon" if contract["kind"] in ("gui", "image") else "situational")
         elif contract["kind"] == "gui":
             order, blocked = "vibe-bot (Grok Bot) only", "fixed route"
         else:

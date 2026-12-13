@@ -2,7 +2,7 @@
 name: vibe
 description: "Use when \"/vibe\" routes SimonKStack work to skills/models, \"바이브로 알아서\" or Play Console GUI work. Produces a verified routing plan, merges and verifies results; executes only with verified $0 subscription coverage, checking CLI/API/MCP before any screen step or vibe-bot handoff."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
-version: 2.42.0
+version: 2.43.0
 author: simon-stack
 ---
 
@@ -106,7 +106,7 @@ routes and records `selection`: `mode: ranked`, the rank, and each skipped highe
 rank, D-141 vendor balance drops routes over 10 points above the least-used one (`usage_balance`); then `scale: small`
 prefers the current session and `scale: large` a worker (Orca, then CLI). Rank beats quota pressure below the ceiling.
 
-<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 68b823b0abb9 by scripts/sync_task_ranking.py; edit the JSON, not this table -->
+<!-- TASK-RANKING:BEGIN generated from references/task-fit-policy.json sha256 2eb779042302 by scripts/sync_task_ranking.py; edit the JSON, not this table -->
 | Task type | Default order (first = rank 1) | Every ranked route blocked | Read first |
 | --- | --- | --- | --- |
 | `PLAN_ARCHITECTURE` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh | situational | `plan-eng-review`, `autoplan` |
@@ -126,9 +126,9 @@ prefers the current session and `scale: large` a worker (Orca, then CLI). Rank b
 | `BULK_LIGHT` | `claude-sonnet-5-5` @xhigh → `gpt-6.2-sol` @xhigh = `gemini-4-hydrogen` @xhigh | situational | — |
 | `REASONING_ABSTRACT` | `gpt-6.3-astra` @xhigh = `claude-fable-5-2` @xhigh = `gemini-4-carbon` @high → `gpt-6.2-sol` @xhigh = `claude-opus-5-5` @xhigh = `claude-sonnet-5-5` @xhigh = `gemini-4-neon` @xhigh | situational | — |
 | `VISION` | `gpt-6.2-sol` @xhigh = `claude-opus-5-5` = `gemini-4-neon` @xhigh → `gpt-6.3-astra` @xhigh | situational | `qa-only`, `browse` |
-| `IMAGE_GENERATION` | Codex `image_gen` → host image adapter | situational | — |
+| `IMAGE_GENERATION` | ChatGPT web, GPT-6 Pro (`chatgpt-asset-chats`) → Codex `image_gen` (only when named) → host image adapter | ask Simon | `chatgpt-asset-chats` |
 | `KOREAN_PROSE` | Neon @xhigh via agy → `gpt-6.3-astra` @high → `claude-sonnet-5-5` @xhigh | replan as `KOREAN_DOC` | `humanize-korean` |
-Valid 2026-12-13T15:38:33+09:00 to 2026-12-20T15:38:33+09:00 (`2026-12-13-rank.3`); outside that window every type is situational.
+Valid 2026-12-13T18:50:15+09:00 to 2026-12-20T18:50:15+09:00 (`2026-12-13-rank.4`); outside that window every type is situational.
 <!-- TASK-RANKING:END -->
 
 Judge the situation only when `selection.mode` is `situational`: the type is not ranked, the table is outside its
@@ -137,6 +137,19 @@ the same vendor balance, quota pressure, `resource_rank`). Take that route, wait
 work, replan under the blocked column's type, or ask Simon when quality would drop; write the one-line reason into the
 run-state. Gates never relax in this mode. Recent X discourse has no task type: use a verified Grok CLI or current-host
 browsing, corroborated with primary sources.
+
+`IMAGE_GENERATION` (D-149) defaults to the ChatGPT web lane through `chatgpt-asset-chats`: visible tabs, at most
+five, GPT-6 Pro checked before every send. Set `image_tool: codex-image` whenever Simon asks for Codex image
+generation (D-121), in any phrasing ("Codex로 그려", "generate it with Codex"); the text backstop only catches a named
+tool (`image_gen`, "Codex 이미지"). An explicit tool is the only lane considered: a blocked Codex request asks Simon,
+and the host adapter runs only on `image_tool: host-image`. A blocked web lane asks Simon and never falls back to
+Codex or a paid API. The plan pins `SKILL.md` and the launcher code by SHA-256, and every runner command takes the plan. Write one brief:
+a shared style, and per area one representative sample plus its finals. Independent areas (background, character)
+get separate chats; one character's expressions and poses stay in one area's finals. The first request is one sample
+per area; Simon revises and approves in that tab, an approved sample that meets the delivery spec is used as is, and
+only the missing variants follow in the same chat. Simon downloads with ChatGPT's own button. An open tab or a sent
+sample is `waiting_user`, never done: the node is complete only when `status` shows every area `final` after
+`confirm`.
 
 Coding nodes carry `principles` (D-128: simple is the best, adapted from the Karpathy guidelines): obey them and pass them
 unchanged to workers. D-143 adds Simon's rules (readable code; ask `REASONING_ABSTRACT` before a wide `CODE_COMPLEX` or

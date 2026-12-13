@@ -23,6 +23,7 @@ This index maps the /vibe orchestration contract. Each section lives in a topic 
 - [Guarded Bot adapter](#guarded-bot-adapter)
 - [Screen work order (D-129, D-143)](#screen-work-order-d-129-d-143)
 - [Korean prose ranks (D-143)](#korean-prose-ranks-d-143)
+- [ChatGPT web image lane (D-149)](#chatgpt-web-image-lane-d-149)
 - [Codex image lane (D-121)](#codex-image-lane-d-121)
 - [Gemini subscription brief runner (D-131)](#gemini-subscription-brief-runner-d-131)
 - [Conditional host image adapter (D-32)](#conditional-host-image-adapter-d-32)
@@ -110,9 +111,13 @@ Read before any GUI-only step. File: `references/orchestration/screen-work.md`.
 
 Read before routing a `KOREAN_PROSE` step. File: `references/orchestration/prose-and-image-lanes.md`.
 
+## ChatGPT web image lane (D-149)
+
+Read before an `IMAGE_GENERATION` step (the default route), a brief, `execute_chatgpt_assets.py` or a status report. File: `references/orchestration/prose-and-image-lanes.md`.
+
 ## Codex image lane (D-121)
 
-Read before an `IMAGE_GENERATION` step. File: `references/orchestration/prose-and-image-lanes.md`.
+Read before an `IMAGE_GENERATION` step that names Codex image generation. File: `references/orchestration/prose-and-image-lanes.md`.
 
 ## Gemini subscription brief runner (D-131)
 
