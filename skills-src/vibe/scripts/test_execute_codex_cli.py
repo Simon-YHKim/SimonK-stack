@@ -106,7 +106,7 @@ class CodexCliAdapterTests(unittest.TestCase):
         self.assertEqual(len(self.cli.sends), 1)
         argv, env, prompt = self.cli.sends[0]
         self.assertEqual(argv[:2], [self.cli.executable, "exec"])
-        for flag in ("--json", "--ephemeral", "--ignore-user-config", "read-only"):
+        for flag in ("--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "read-only"):
             self.assertIn(flag, argv)
         # D-130: profile hooks and plugin skills stay out of the one tool-free turn.
         disabled = {argv[i + 1] for i, arg in enumerate(argv) if arg == "--disable"}
