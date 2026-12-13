@@ -505,16 +505,17 @@ class PublishWorkflowTests(unittest.TestCase):
         # D-147 (2026-12-13): test repairs and suite speed-up; app-dev-orchestrator deployment wording restored (W1-C) (PR build run 49101530343).
         # D-149 (2026-12-13): ChatGPT web image lane and chatgpt-asset-chats skill, vibe 2.43.0 (PR build run 49106309949).
         # D-150 (2026-12-13): vibe 2.44.0 rank.5 task ranking, every seat reachable at its ranked effort (PR build run 49121679260).
+        # D-150 (2026-12-14): vibe 2.44.1 probed Codex seats run at their ranked effort (PR build run 49124451938).
         # D-135 follow-up (2026-11-29): vibe 2.30.3 (failed runtime surface on the report's first line; PR build run 46206803157).
         allow = dist.validate_allow(json.loads((ROOT / dist.ALLOW).read_text(encoding="utf-8")))
         self.assertEqual(allow["schema_version"], 2)
         self.assertEqual(allow["scope"], "five-plugin-dist-v1")
         self.assertEqual(allow["decision"], "D-150")
-        self.assertEqual(allow["source_commit"], "1e303c1153b7a8a8431a03887a42af9e11bb905a")
+        self.assertEqual(allow["source_commit"], "052aaf70ef5dca6ac9983621edca1b7fdca571d1")
         self.assertEqual(allow["content_digest"],
-                         "da2df68f7164599aa69314b3cefdafcbe58652ac1346c1a3530add61d204ed5a")
+                         "6f152d240830f50e357b18e66172d924ffbd5f0c612056445d28aa99051d8642")
         self.assertEqual(allow["codex_content_digest"],
-                         "7359cad1db6915f98d35ea392832fde9403297e47be0468d611bd494dda64256")
+                         "771a3ae64e6091fc79b0b8a14a2dad252bfffb69af7248e058f4edddec7b0650")
 
 
 class StageTests(unittest.TestCase):

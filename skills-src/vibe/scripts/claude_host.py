@@ -96,7 +96,7 @@ SUBAGENT_ALIASES = {"claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet", "c
                     "claude-haiku-5-5": "haiku"}
 AGENT_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # The effort a subagent candidate offers by default. D-150: the planner adds one copy per effort a ranked seat
-# asks for (orchestrate.ranked_subagent_variants), so a high or medium seat runs at that effort.
+# asks for (orchestrate.ranked_effort_variants), so a high or medium seat runs at that effort.
 SUBAGENT_EFFORT = "xhigh"
 
 

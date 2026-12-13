@@ -491,38 +491,62 @@ def at_least_effort(effort, floor):
     return effort in EFFORT_SCALE and EFFORT_SCALE.index(effort) >= EFFORT_SCALE.index(floor)
 
 
-def ranked_subagent_variants(candidates, step, fit_policy, now):
-    """D-150: a Claude subagent runs at the effort its ranked seat asks for.
+def _variant_source(c):
+    """(base effort, allowed efforts, tier map, tier cap, note) for a candidate that can run at another effort."""
+    if c.get("transport") == "host-subagent":
+        import claude_host  # Lazy: only a Claude host runtime offers subagents.
+        return (c.get("requested_effort"), set(claude_host.EFFORT_TIER), claude_host.EFFORT_TIER,
+                claude_host.MODEL_TIER_CAP.get(c.get("model"), 3), "Agent tool effort")
+    probe = c.get("probe") if isinstance(c.get("probe"), dict) else {}
+    if c.get("surface") == "codex" and c.get("transport") == "cli" and probe.get("status") == "bound":
+        import codex_receipts  # Lazy: only a Codex observation carries probe receipts.
+        base = (c.get("effort_by_demand") or {}).get("critical")
+        # Only an effort a fresh probe receipt ran (same account, CLI and catalog) gets a seat.
+        probed = probe.get("efforts") if isinstance(probe.get("efforts"), list) else []
+        return (base, {e for e in probed if isinstance(e, str)} & set(codex_receipts.EFFORT_TIER),
+                codex_receipts.EFFORT_TIER, 3, "Codex CLI effort with a fresh probe receipt")
+    return None
 
-    claude_host offers each subagent model once, at SUBAGENT_EFFORT. For every other effort the task's table
-    ranks for that model (and the Agent tool and model accept), add a copy at that effort with its own ID, so
-    the table's order decides between them like any other route. Without a table nothing is added.
+
+def ranked_effort_variants(candidates, step, fit_policy, now):
+    """D-150: a seat runs at the effort its table row asks for.
+
+    claude_host offers each subagent model once, at SUBAGENT_EFFORT, and a probed Codex CLI model is offered
+    once, at its preferred receipt effort. For every other effort the task's table ranks for that model (and
+    the model, the transport and, for Codex, a fresh probe receipt accept), add a copy at that effort with its
+    own ID and the quality tier of that effort, so the table's order decides between them like any other route.
+    The host itself cannot change its effort and gets no copy. Without a table nothing is added.
     """
     entries = task_ranking(fit_policy, step.get("task_type"), now)[0] if isinstance(fit_policy, dict) else None
     out = list(candidates)
     # A runtime that already carries a copy keeps one.
     seen = {c["id"] for c in candidates if isinstance(c, dict) and isinstance(c.get("id"), str)}
     for c in candidates:
-        if not isinstance(c, dict) or c.get("transport") != "host-subagent" or not isinstance(c.get("id"), str):
+        if not isinstance(c, dict) or not isinstance(c.get("id"), str) or c.get("effort_copy_of"):
+            continue  # A copy is never copied again (no "@high@low" IDs).
+        source = _variant_source(c)
+        if source is None:
             continue
-        import claude_host  # Lazy: only a Claude host runtime offers subagents.
+        base, allowed, tiers, cap, note = source
         names = _ranked_names(c, False)
         wanted = []
         for entry in entries or ():
             if entry.get("model") in names:
                 wanted.extend(e for e in entry.get("efforts", ()) if e not in wanted)
         for effort in wanted:
-            if (effort == c.get("requested_effort") or effort not in c.get("transport_efforts", [])
-                    or effort not in c.get("provider_efforts", []) or effort not in claude_host.EFFORT_TIER):
+            if (effort == base or effort not in allowed or effort not in c.get("transport_efforts", [])
+                    or effort not in c.get("provider_efforts", [])):
                 continue
             ident = "%s@%s" % (c["id"], effort)
             if ident in seen:
                 continue
             seen.add(ident)
-            tier = min(claude_host.EFFORT_TIER[effort], claude_host.MODEL_TIER_CAP.get(c.get("model"), 3))
-            out.append(dict(c, id=ident, requested_effort=effort, quality_tier=tier,
-                            effort_by_demand=dict.fromkeys(("routine", "reasoning", "critical"), effort),
-                            evidence="%s; D-150 ranked seat: Agent tool effort %s" % (c.get("evidence", ""), effort)))
+            fields = dict(id=ident, effort_copy_of=c["id"], quality_tier=min(tiers[effort], cap),
+                          effort_by_demand=dict.fromkeys(("routine", "reasoning", "critical"), effort),
+                          evidence="%s; D-150 ranked seat: %s %s" % (c.get("evidence", ""), note, effort))
+            if c.get("transport") == "host-subagent":
+                fields["requested_effort"] = effort
+            out.append(dict(c, **fields))
     return out
 
 
@@ -2593,7 +2617,7 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                     s["handoff"]["gstack_isolation"] = True
         elif s["kind"] not in ("image", "prose") and not errors:
             # D-150: subagent copies at the efforts this task's table ranks; other kinds see the runtime as is.
-            offered = (ranked_subagent_variants(candidates, s, fit_policy, now) if s["kind"] == "llm"
+            offered = (ranked_effort_variants(candidates, s, fit_policy, now) if s["kind"] == "llm"
                        else candidates)
             # D-102: for a process with a declared fallback, remember why its pinned Orca
             # candidates were rejected. The fallback opens only on those rejections.

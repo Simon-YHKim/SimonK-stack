@@ -420,5 +420,60 @@ class BindingTests(unittest.TestCase):
         self.assertIn("INCLUDED_USAGE_CEILING", errors)
 
 
+    def d150_policy(self, task, model, efforts):
+        return {"schema_version": 2, "version": "offline-d150", "status": "active", "checked_at": NOW,
+                "valid_until": "2026-12-20T00:00:00+00:00", "sources": {"owner": "https://fixture.invalid/ranking"},
+                "profiles": {task: [{"model": model, "rank": 0, "efforts": efforts, "basis": ["owner"]}]}}
+
+    def test_d150_each_probed_ranked_effort_gets_its_own_seat(self):
+        import run_state
+        seats = list(self.snap([receipt(effort="low"), receipt(effort="high"), receipt()]).values())
+        policy = self.d150_policy("CODE_REVIEW", "gpt-6.2-sol", ["high", "medium", "low"])
+        offered = orchestrate.ranked_effort_variants(seats, {"task_type": "CODE_REVIEW"}, policy, LATER)
+        copies = {c["id"]: c for c in offered[len(seats):]}
+        # Only an effort a fresh receipt ran gets a seat (no medium); the base effort is not copied.
+        self.assertEqual(sorted(copies), ["codex:gpt-6.2-sol@high", "codex:gpt-6.2-sol@low"])
+        high = copies["codex:gpt-6.2-sol@high"]
+        self.assertEqual((high["effort_by_demand"], high["quality_tier"], high["billing"], high["quota"]),
+                         (dict.fromkeys(codex_receipts.DEMANDS, "high"), 3, seats[1]["billing"], seats[1]["quota"]))
+        self.assertEqual(copies["codex:gpt-6.2-sol@low"]["quality_tier"], 1)
+        # Offering the result again adds nothing: a copy is not copied again.
+        again = orchestrate.ranked_effort_variants(offered, {"task_type": "CODE_REVIEW"}, policy, LATER)
+        self.assertEqual([c["id"] for c in again], [c["id"] for c in offered])
+        # A malformed probe record offers no copy and does not stop planning.
+        odd = [dict(c, probe=dict(c["probe"], efforts=[["high"], {"low": 1}, "high"])) for c in seats]
+        self.assertEqual([c["id"] for c in orchestrate.ranked_effort_variants(odd, {"task_type": "CODE_REVIEW"},
+                                                                               policy, LATER)[len(odd):]],
+                         ["codex:gpt-6.2-sol@high"])
+        for bad in ("high", None, {"high": 1}):
+            weird = [dict(c, probe=dict(c["probe"], efforts=bad)) for c in seats]
+            self.assertEqual(orchestrate.ranked_effort_variants(weird, {"task_type": "CODE_REVIEW"}, policy, LATER),
+                             weird)
+        # A metadata-only candidate gets no copy, however the table ranks it.
+        legacy = list(self.snap(None).values())
+        self.assertEqual(orchestrate.ranked_effort_variants(legacy, {"task_type": "CODE_REVIEW"}, policy, LATER), legacy)
+        # The plan runs Sol at the ranked effort, and the Store accepts the copy's ID.
+        step = self.planner_step(high["billing"]["account_ref"])
+        plan = orchestrate.make_plan({"run_id": "d150-codex", "steps": [step]}, {},
+                                     {"observed_at": LATER, "candidates": seats}, LATER, None, policy)
+        node = plan["steps"][0]
+        self.assertEqual(plan["status"], "ready", node["errors"])
+        self.assertEqual((node["route"]["candidate_id"], node["route"]["requested_effort"], node["selection"]["rank"]),
+                         ("codex:gpt-6.2-sol@high", "high", 0))
+        run_state.validate_plan(plan, LATER)
+
+    def test_d150_astra_copies_follow_the_owner_effort_pin(self):
+        seats = list(self.snap([receipt("gpt-6.3-astra", "high"), receipt("gpt-6.3-astra", "xhigh")]).values())
+        policy = {"mode": "quality", "approved_usd": "0", "max_attempts": 1}
+        for task, errors in (("DESIGN_UI", []), ("CODE_REVIEW", ["EFFORT_PINNED_BY_OWNER"])):
+            with self.subTest(task=task):
+                offered = orchestrate.ranked_effort_variants(
+                    seats, {"task_type": task}, self.d150_policy(task, "gpt-6.3-astra", ["high"]), LATER)
+                copy = next(c for c in offered if c["id"] == "codex:gpt-6.3-astra@high")
+                step = dict(self.planner_step(copy["billing"]["account_ref"]), task_type=task,
+                            **{k: orchestrate.TASK_TYPE_MAP[task][k] for k in ("demand", "needs")})
+                found, effort, _ = orchestrate.assess_candidate(copy, step, policy, LATER)
+                self.assertEqual(([e for e in found if e == "EFFORT_PINNED_BY_OWNER"], effort), (errors, "high"))
+
 if __name__ == "__main__":
     unittest.main()
