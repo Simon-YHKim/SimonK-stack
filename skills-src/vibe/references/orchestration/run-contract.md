@@ -110,7 +110,7 @@ account reservations in one local database. This is admission control, not a
 provider-enforced or cross-device billing hard cap. Outside CLI calls and a
 different database are not covered.
 
-## Ranking, quota and reservation rules
+## Ranking and release-watch rules
 
 Run independent Sol implementation/first-review and Astra design/debug/final-review nodes in parallel within the run's
 budget and parallel cap. Accept GPT output after independent vendor review or requirement-specific test evidence.
@@ -124,23 +124,6 @@ public-post captures; they do not alter a route. For a newly released model, req
 feedback window, exact subscription/effort evidence and same-task host tests before updating the routing policy. A
 `review_ready` watch record is not a validated model, installation or merge authorization. Existing work continues on
 verified routes while a new model is pending.
-
-
-The output is a preflight decision, not proof of dispatch. Refresh runtime and
-budget immediately before external execution. Reserve the entire run's upper
-estimate, including attempts, reviews, coordinator calls and Bot work, before
-starting a paid wave. Only one coordinator may own a run's budget.
-
-
-Unknown price, billing mode or exhausted/stale quota excludes that route. Subscription usage is not free: report
-included quota separately from extra money. Zero incremental spend is valid when the exact resolved LLM model (or
-provider-managed Bot usage) is included in the subscription, API fallback is verified disabled, and included usage is
-fresh and under 85 percent with no reached rate limit or spend control. For every vendor, judge by included usage: a
-purchased-credit balance or overage setting never blocks a route or prompts the user while usage remains (D-74). For
-Antigravity and xAI, bind quota evidence to the exact surface, transport and account. A reset clock or the other
-surface's quota cannot lift a hold; reobserve the selected account and bucket before planning. Unknown is blocked. Do
-not silently fall back to an API key, paid overage or a new subscription. With the default USD 0 grant, API/metered
-model routes stay blocked even when a quote claims zero cost; this user's route is subscription usage only.
 
 ## Execution and evidence
 

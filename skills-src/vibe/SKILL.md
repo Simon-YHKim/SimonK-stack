@@ -42,10 +42,13 @@ This updates only unmodified Orca skills. Missing Orca does not block unrelated 
 discovery is not execution proof. Record loaded skill/source versions; do not
 rewrite immutable bundle receipts or silently replace customized skills.
 
+Before the first `catalog`, `inventory`, `coverage` or `plan` scan, read [discovery](references/orchestration/discovery.md)
+for root order, split homes and five-plugin candidates. Before scanning,
+pass `--exclude-root` for protected repositories/backups: exclusion also applies
+to symlink targets before content reads.
 Run `python -B "<skill>/scripts/orchestrate.py" catalog` to inspect skill metadata.
 For skills outside the bundle (personal skills, separately installed plugins), run `python -B "<skill>/scripts/host_roots.py" --host <claude|codex>` and pass its `root_args` to `inventory`, then the same roots to `plan`; it only reads host settings, writes nothing, and must be re-run before each plan.
-Own this step; do not ask Simon to maintain paths already supplied by the host. Read [discovery](references/orchestration/discovery.md)
-before split-home discovery, a five-plugin candidate, another root layout, protected roots, `inventory` or `coverage`.
+Own this step; do not ask Simon to maintain paths already supplied by the host. Follow the split-home procedure in [discovery](references/orchestration/discovery.md).
 
 Honor user-named skills, then use descriptions to select the smallest complete
 set. Read each selected SKILL.md and its required references before execution.
@@ -78,10 +81,13 @@ Read only the contract topics a step needs; [the index](references/orchestration
 | Before you | Read |
 | --- | --- |
 | begin: refresh official-release evidence without model calls | [model-release watch](references/model-release-watch.md) |
-| write `request.json`, classify, budget, reserve, judge billing or quota, plan a `debate` | [run contract](references/orchestration/run-contract.md) |
-| build `runtime.json`, run `runtime_collect.py` or `codex_probe.py`, map demand to effort | [runtime snapshot](references/orchestration/runtime-snapshot.md) |
-| plan or hand off a coding, `CODE_REVIEW`, `RESEARCH` or `DESIGN_UI` step | [coding principles](references/orchestration/coding-principles.md) |
+| write `request.json`, classify, set a budget, plan a `debate` | [run contract](references/orchestration/run-contract.md) |
+| build `runtime.json`, run `runtime_collect.py`, map demand to effort | [runtime snapshot](references/orchestration/runtime-snapshot.md) |
+| plan or hand off a coding, `PLAN_ARCHITECTURE`, `CODE_REVIEW`, `CODE_REVIEW_FINAL`, `RESEARCH`, `DESIGN_UI` or `KOREAN_DOC` step | [coding principles and owner rules](references/orchestration/coding-principles.md) |
 | route `IMAGE_GENERATION` or `KOREAN_PROSE` | [prose and image lanes](references/orchestration/prose-and-image-lanes.md) |
+
+Run [`scripts/codex_probe.py`](references/orchestration/codex-cli.md#codex-generation-probe) when Codex ranks show
+`MODEL_UNAVAILABLE`, and again after a CLI or model change (same canary, compare).
 
 For each node record its outcome, selected skills, dependencies, needed capabilities/software, scope, acceptance
 evidence, writes, demand level and verification relationship. Use unique node IDs even when two nodes share the same
@@ -132,9 +138,16 @@ work, replan under the blocked column's type, or ask Simon when quality would dr
 run-state. Gates never relax in this mode. Recent X discourse has no task type: use a verified Grok CLI or current-host
 browsing, corroborated with primary sources.
 
-Every step lists `skill_hints` (`read`, `absent`) from the table's Read first column: read those skills, report absent
-ones, never block on them. Coding steps also carry `principles`, panels and `escalate_to` from
-[coding principles](references/orchestration/coding-principles.md#coding-steps-in-a-plan).
+Coding nodes carry `principles` (D-128: simple is the best, adapted from the Karpathy guidelines): obey them and pass them
+unchanged to workers. D-143 adds Simon's rules (readable code; ask `REASONING_ABSTRACT` before a wide `CODE_COMPLEX` or
+`CODE_CLEANUP` change; direction-only planning; `CODE_REVIEW`/`RESEARCH`/`DESIGN_UI` panels that end in one conclusion;
+`KOREAN_DOC` reports with history, to-do, easy/expert views and decision buttons), detailed in the reference below.
+`CODE_REVIEW`, `RESEARCH` and `DESIGN_UI` steps carry `panel` routes (the best admitted route of every other vendor) and
+`handoff.panel`: send the same question to every member in parallel, merge, debate disagreements, record one conclusion.
+`CODE_COMPLEX`/`CODE_CLEANUP` handoffs name `escalate_to`. Every step lists `skill_hints` (`read`, `absent`) from the
+table's Read first column: read those skills, report absent ones, never block on them; `KOREAN_PROSE` uses humanize-korean. Tangled code or file layout is its own reviewed `CODE_CLEANUP` node that preserves behavior on the
+run's changed files (Anthropic code-simplifier pattern); add one after each `scale: large` coding node. Any rename, move
+or deletion it reports stops automatic merging. See [coding principles](references/orchestration/coding-principles.md#coding-principles-and-cleanup-d-128).
 
 Validate with:
 ```text
@@ -146,8 +159,22 @@ A PROTOCOL §35 decision record must come from `/ai-debate` >= 0.2.0, which seat
 Gemini via Antigravity) and records absent seats instead of simulating them. Read the
 [debate graph](references/orchestration/run-contract.md#debate-graph) before planning a five-node `debate` graph.
 
-The output is a preflight decision, not proof of dispatch; reserve the whole run before a paid wave
-([reservation rules](references/orchestration/run-contract.md#ranking-quota-and-reservation-rules)).
+The output is a preflight decision, not proof of dispatch. Refresh runtime and
+budget immediately before external execution. Reserve the entire run's upper
+estimate, including attempts, reviews, coordinator calls and Bot work, before
+starting a paid wave. Only one coordinator may own a run's budget.
+
+Unknown price, billing mode or exhausted/stale quota excludes that route. Subscription usage is not free: report
+included quota separately from extra money. Zero incremental spend is valid when the exact resolved LLM model (or
+provider-managed Bot usage) is included in the subscription, API fallback is verified disabled, and included usage is
+fresh and under 85 percent with no reached rate limit or spend control. For every vendor, judge by included usage: a
+purchased-credit balance or overage setting never blocks a route or prompts the user while usage remains (D-74). For
+Antigravity and xAI, bind quota evidence to the exact surface, transport and account. A reset clock or the other
+surface's quota cannot lift a hold; reobserve the selected account and bucket before planning. Unknown is blocked. Do
+not silently fall back to an API key, paid overage or a new subscription. With the default USD 0 grant, API/metered
+model routes stay blocked even when a quote claims zero cost; this user's route is subscription usage only.
+Right before every subscription dispatch, recheck that evidence: fresh usage under 85 percent, no reached limit,
+verified subscription coverage, API fallback verified disabled and enough remaining run budget.
 
 Choose among routes that meet the quality/capability floor, then minimize
 incremental cost and quota pressure. Lower unnecessary effort, trim context,
@@ -164,8 +191,10 @@ Ask only for missing intent or actions beyond existing authority.
 
 - Local tool: execute a reviewed argv array through the host's tool runner.
 - Current host: read the selected skills and perform the node in this session.
-- Before either, read [local tool and current-host nodes](references/orchestration/gstack-isolation.md#local-tool-and-current-host-nodes)
-  for the cost contract and the Gstack `gstack-env` and preamble checks.
+- Before a local tool node, a Gstack skill in this session, or any worker handoff that carries a Gstack skill, read
+  [local tool and current-host nodes](references/orchestration/gstack-isolation.md#local-tool-and-current-host-nodes) and
+  [Gstack per-run isolation](references/orchestration/gstack-isolation.md#gstack-per-run-isolation). Start a `gstack_isolation`
+  handoff's process with the `env` printed by `gstack-env`; no runner does it.
 - Orca: read [Orca workflow](references/orca-workflow.md) and [Orca worker steps](references/orchestration/orca-adapter.md#orca-worker-steps) before `scripts/execute_orca.py`.
 - Direct CLI: read the [Claude](references/orchestration/claude-cli.md#guarded-claude-cli-adapter) or [Codex](references/orchestration/codex-cli.md#direct-cli-routes)
   adapter first. [Grok CLI](references/orchestration/grok-cli.md#guarded-grok-cli-source-experiment) is a disabled source experiment, not a `ready` route. AGY CLI lacks an adapter.
@@ -173,7 +202,7 @@ Ask only for missing intent or actions beyond existing authority.
 
 A successor waits for verified predecessor output, not merely task acceptance or a zero exit code. Read
 [durable state](references/orchestration/durable-state.md#successors-and-dispatch-state) before any reservation,
-dispatch intent, retry or crash recovery.
+dispatch intent, retry, crash recovery or settlement.
 
 Use a different model vendor for independent review. Grok and Grok Bot are
 both xAI for that check, although their account and quota paths are distinct.
@@ -187,8 +216,11 @@ Codex; unavailable review is a reported blocker, not permission to downgrade.
 
 Screen work follows Simon's D-143 order (the `COMPUTER_USE` row). Grok Bot runs only when Simon names it. Login and
 payment never run on this PC; confirm each submit/publish/delete/settings change with Simon. Read
-[screen steps](references/orchestration/screen-work.md#screen-steps-under-vibe) before any GUI-only step, and the
-discovered vibe-bot SKILL.md before a Bot step.
+[screen steps](references/orchestration/screen-work.md#screen-steps-under-vibe) before any GUI-only step.
+Before drafting a Bot task or running `execute_bot.py` `dispatch`, `reconcile` or `check-result`, read the discovered
+vibe-bot SKILL.md, [Bot steps under /vibe](references/orchestration/screen-work.md#bot-steps-under-vibe) and the
+[guarded Bot adapter](references/orchestration/screen-work.md#guarded-bot-adapter). Keep the current run, whole-plan
+reservation and shared Store. The central adapter owns claim and publication together.
 
 ## 5. Account and finish
 

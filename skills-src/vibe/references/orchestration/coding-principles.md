@@ -3,19 +3,6 @@
 Topic file of the /vibe orchestration contract. The index `references/orchestration.md` lists every section and
 its file, including sections that this text calls "above" or "below".
 
-## Coding steps in a plan
-
-Coding nodes carry `principles` (D-128: simple is the best, adapted from the Karpathy guidelines): obey them and pass them
-unchanged to workers. D-143 adds Simon's rules (readable code; ask `REASONING_ABSTRACT` before a wide `CODE_COMPLEX` or
-`CODE_CLEANUP` change; direction-only planning; `CODE_REVIEW`/`RESEARCH`/`DESIGN_UI` panels that end in one conclusion;
-`KOREAN_DOC` reports with history, to-do, easy/expert views and decision buttons), detailed in the reference below.
-`CODE_REVIEW`, `RESEARCH` and `DESIGN_UI` steps carry `panel` routes (the best admitted route of every other vendor) and
-`handoff.panel`: send the same question to every member in parallel, merge, debate disagreements, record one conclusion.
-`CODE_COMPLEX`/`CODE_CLEANUP` handoffs name `escalate_to`. Every step lists `skill_hints` (`read`, `absent`) from the
-table's Read first column: read those skills, report absent ones, never block on them; `KOREAN_PROSE` uses humanize-korean. Tangled code or file layout is its own reviewed `CODE_CLEANUP` node that preserves behavior on the
-run's changed files (Anthropic code-simplifier pattern); add one after each `scale: large` coding node. Any rename, move
-or deletion it reports stops automatic merging. See [coding principles](#coding-principles-and-cleanup-d-128).
-
 ## Coding principles and cleanup (D-128)
 
 Simon (2026-11-16): "코딩하는 놈한테는 simple is the best". `compile_task_type` writes `principles` on

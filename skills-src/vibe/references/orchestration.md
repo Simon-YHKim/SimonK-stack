@@ -16,7 +16,7 @@ This index maps the /vibe orchestration contract. Each section lives in a topic 
 - Durable state and recovery
 - QA completion gate
 - Guarded Bot adapter
-- Local GUI fallback (D-129)
+- [Screen work order (D-129, D-143)](#screen-work-order-d-129-d-143)
 - Codex image lane (D-121)
 - Codex generation probe
 - Gemini subscription brief runner (D-131)
@@ -152,10 +152,10 @@ Read before reporting a run as done. File: `references/orchestration/run-contrac
 ## Other sections in the topic files
 
 The topic files under `references/orchestration/` also hold the SKILL.md detail for their topic: task
-classification, ranking, release-watch, quota, reservation and debate-graph rules (`run-contract.md`),
-discovery roots (`discovery.md`), local tool nodes (`gstack-isolation.md`), runtime evidence and effort
-(`runtime-snapshot.md`), coding steps (`coding-principles.md`), successors (`durable-state.md`), closing a
-run with changes (`qa-completion-gate.md`), screen and Bot steps (`screen-work.md`), image and prose
+classification, ranking, release-watch and debate-graph rules (`run-contract.md`), discovery roots
+(`discovery.md`), local tool nodes (`gstack-isolation.md`), runtime evidence and effort
+(`runtime-snapshot.md`), successors (`durable-state.md`), closing a run with changes
+(`qa-completion-gate.md`), screen and Bot steps (`screen-work.md`), image and prose
 routing (`prose-and-image-lanes.md`), direct CLI routes and the Codex start check (`codex-cli.md`), and
 Orca worker steps and report snapshots (`orca-adapter.md`). Legacy Orca routing is in
 `references/legacy-orca-routing.md`.
