@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.44.1 — 2026-12-13 (D-150)
+
+- Codex seats run at the ranked effort too: `ranked_effort_variants()` (was `ranked_subagent_variants()`) also adds a `codex:<model>@<effort>` copy for each other effort the task's row names, but only for an effort a fresh probe receipt ran (`probe.efforts`, same account, CLI and catalog). The copy has that effort for every demand and the quality tier of that effort; billing and usage stay the bound candidate's. Before this, a probed Codex model was offered at its preferred receipt effort (xhigh) only, so every Sol low, medium and high seat and every Astra high and medium seat in rank.5 was skipped. The Astra xhigh pin still applies to each copy (`EFFORT_PINNED_BY_OWNER` outside the owner exceptions), and the Claude host itself still gets no copy.
+- The vibe card is re-pinned for this SKILL.md.
+
 ## 2.44.0 — 2026-12-13 (D-150)
 
 - Task ranking `2026-12-13-rank.5`: Simon's picks Q-261213-01 to 18 from the D-147 assignment report. Every row is in the generated table in SKILL.md; the main moves are Astra first for new code and fixes, Opus first for complex code, research, agent work, design and image reading, Sonnet or Sol at medium or low for simple code, Hydrogen medium with Haiku low for bulk work, and efforts lowered where Simon chose it (WRITING Neon and Astra at medium, KOREAN_DOC Opus at high). This is an owner directive; the report's cost view used published prices and benchmark effort curves, not measured subscription usage.

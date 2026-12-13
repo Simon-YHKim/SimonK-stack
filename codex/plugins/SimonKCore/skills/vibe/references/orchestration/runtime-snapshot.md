@@ -17,6 +17,9 @@ model-to-quota and task-policy evidence is verified; the collector never dispatc
 zero-cost access. For Codex that evidence is a probe receipt: `scripts/codex_probe.py` sends one tiny tool-free canary
 turn per ranked Codex (model, effort) under the D-74 gate and records the effective model, effort and usage bucket; a
 fresh matching receipt (24 hours, same account, CLI version and model catalog) makes the CLI candidate available.
+The bound candidate runs at its preferred receipt effort (xhigh when probed); at plan time `ranked_effort_variants()`
+adds a `codex:<model>@<effort>` copy for each other effort the task's row names and a fresh receipt ran (D-150), so
+probe every ranked Codex (model, effort), not only xhigh. An unprobed effort gets no seat.
 Run it when Codex ranks show `MODEL_UNAVAILABLE`, and again after a CLI or model change (same canary, compare). Grok's model list is metadata only (no verified effort, account binding or inclusion). Never make a
 newly announced model an active route without availability and transport evidence, or reuse old effort maps blindly.
 
@@ -227,7 +230,7 @@ the planner has no Claude route and reports `NOT_OFFERED`. Nothing is generated 
 - Subagents (D-143, D-150): `subagent_candidates()` offers Opus, Sonnet, Fable and Haiku as
   `transport=host-subagent` (`claude:subagent:<model>`), same `host_ref`, account and usage evidence as the host
   (subagent requests count toward the same limits, code.claude.com sub-agents), efforts from the Agent tool (`low` to
-  `max`), every demand at `xhigh`. At plan time `ranked_subagent_variants()` adds one copy per other effort the
+  `max`), every demand at `xhigh`. At plan time `ranked_effort_variants()` adds one copy per other effort the
   task's ranked row names for that model (`claude:subagent:<model>@<effort>`, quality tier from that effort), so a
   row such as Sonnet @medium or Haiku @low matches the Agent tool call at that effort. The planner orders them right after the host for small
   steps. Its handoff carries `agent: {model, effort}`: this session runs the node through its Agent tool
