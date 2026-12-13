@@ -67,8 +67,7 @@
       "reason": "SimonK-stack skills CI blocks W006 (description score < 0.6): the upstream description does not lead with 'Use when' and names no output. One English lead sentence is prepended; the upstream description text follows unchanged.",
       "find": "description: AI(ChatGPT",
       "replace": "description: Use when AI-written Korean text must read as human-written. Produces a rewritten final.md checked by change-rate and meaning gates. AI(ChatGPT",
-      "upstream_sha256": "c63f56f14cbe3d2e11c7aafec89b41f82926ef77664b50cddaeee41d086a7294",
-      "vendored_sha256": "ded192511b8afbaf4f4283dc23d77a115d0c6f8ec7d1614c1d05693895e6dd6c",
+      "count": 1,
       "bytes_delta": 132
     },
     {
@@ -76,9 +75,64 @@
       "reason": "validate_skill.py E012 (a reference file links to another reference file) is a blocking error. The Markdown link is turned into a code span; the visible text and the referenced file are unchanged.",
       "find": "[taxonomy-candidates.md](taxonomy-candidates.md)",
       "replace": "`taxonomy-candidates.md`",
-      "upstream_sha256": "6456fcea0d594e3bb55cb1ff001ae2ce78b720e90cda87bceaa54a33babaf631",
-      "vendored_sha256": "68cdf9633ce380cec4215e2b8d15e26d59e07ff81fe4eb53200b10a68c1060bf",
+      "count": 1,
       "bytes_delta": -24
+    },
+    {
+      "path": "references/ai-tell-taxonomy.md",
+      "reason": "candidate_path_audit (five-plugin CI) fails on a backtick path that does not resolve inside the package. This names an upstream maintainer build script that is deliberately not vendored. Backticks removed; the words are unchanged.",
+      "find": "`scripts/build_quick_rules.py`",
+      "replace": "scripts/build_quick_rules.py",
+      "count": 2,
+      "bytes_delta": -4
+    },
+    {
+      "path": "references/ai-tell-taxonomy.md",
+      "reason": "candidate_path_audit (five-plugin CI) fails on a backtick path that does not resolve inside the package. This file was removed upstream in v1.5 (the taxonomy's own note says so) and exists in no upstream tree. Backticks removed; the words are unchanged.",
+      "find": "`references/pattern-candidates.md`",
+      "replace": "references/pattern-candidates.md",
+      "count": 1,
+      "bytes_delta": -2
+    },
+    {
+      "path": "references/ai-tell-taxonomy.md",
+      "reason": "candidate_path_audit (five-plugin CI) fails on a backtick path that does not resolve inside the package. This file was removed upstream in v1.5 (the taxonomy's own note says so) and exists in no upstream tree. Backticks removed; the words are unchanged.",
+      "find": "`references/sample-collection.md`",
+      "replace": "references/sample-collection.md",
+      "count": 1,
+      "bytes_delta": -2
+    },
+    {
+      "path": "references/ai-tell-taxonomy.md",
+      "reason": "candidate_path_audit (five-plugin CI) fails on a backtick path that does not resolve inside the package. This file was removed upstream in v1.5 (the taxonomy's own note says so) and exists in no upstream tree. Backticks removed; the words are unchanged.",
+      "find": "`references/promotion-checklist.md`",
+      "replace": "references/promotion-checklist.md",
+      "count": 1,
+      "bytes_delta": -2
+    },
+    {
+      "path": "references/ai-tell-taxonomy.md",
+      "reason": "candidate_path_audit (five-plugin CI) fails on a backtick path that does not resolve inside the package. This file was removed upstream in v1.5 (the taxonomy's own note says so) and exists in no upstream tree. Backticks removed; the words are unchanged.",
+      "find": "`references/author-context-schema.md`",
+      "replace": "references/author-context-schema.md",
+      "count": 1,
+      "bytes_delta": -2
+    },
+    {
+      "path": "references/design-notes.md",
+      "reason": "candidate_path_audit (five-plugin CI) fails on a backtick path that does not resolve inside the package. This names an upstream maintainer build script that is deliberately not vendored. Backticks removed; the words are unchanged.",
+      "find": "`scripts/build_diagnosis_rules.py`",
+      "replace": "scripts/build_diagnosis_rules.py",
+      "count": 1,
+      "bytes_delta": -2
+    },
+    {
+      "path": "references/diagnosis-rules.md",
+      "reason": "candidate_path_audit (five-plugin CI) fails on a backtick path that does not resolve inside the package. This names an upstream maintainer build script that is deliberately not vendored. Backticks removed; the words are unchanged.",
+      "find": "`scripts/build_diagnosis_rules.py`",
+      "replace": "scripts/build_diagnosis_rules.py",
+      "count": 1,
+      "bytes_delta": -2
     }
   ],
   "files": [
@@ -95,7 +149,8 @@
       "upstream_blob": "a7cf6c1ba4afdf37016d711e30f9dc7d50893087",
       "upstream_sha256": "c63f56f14cbe3d2e11c7aafec89b41f82926ef77664b50cddaeee41d086a7294",
       "sha256": "ded192511b8afbaf4f4283dc23d77a115d0c6f8ec7d1614c1d05693895e6dd6c",
-      "patched": true
+      "patched": true,
+      "patch_count": 1
     },
     {
       "path": "claude-agents/humanize-diagnostician.md",
@@ -144,8 +199,9 @@
       "upstream_path": "skills/humanize-korean/references/ai-tell-taxonomy.md",
       "upstream_blob": "4a359d390bbc03fbca4021faba3fb12464ddba10",
       "upstream_sha256": "6456fcea0d594e3bb55cb1ff001ae2ce78b720e90cda87bceaa54a33babaf631",
-      "sha256": "68cdf9633ce380cec4215e2b8d15e26d59e07ff81fe4eb53200b10a68c1060bf",
-      "patched": true
+      "sha256": "65a885ae071a729dd9f2a9153312d5c8fddf280076969d87daa9e1048444c7b4",
+      "patched": true,
+      "patch_count": 6
     },
     {
       "path": "references/baseline.json",
@@ -166,14 +222,18 @@
       "upstream_path": "skills/humanize-korean/references/design-notes.md",
       "upstream_blob": "2968f5ab1bccc17a6867e68e450d47fa36a8ab55",
       "upstream_sha256": "a3005092c0df999448ecc80eef0cce6a35b8547c3845670057744925afdf5119",
-      "sha256": "a3005092c0df999448ecc80eef0cce6a35b8547c3845670057744925afdf5119"
+      "sha256": "b11f26739219c11de9e04a73a0ea675f0413f65f9424529272c860d247e02e45",
+      "patched": true,
+      "patch_count": 1
     },
     {
       "path": "references/diagnosis-rules.md",
       "upstream_path": "skills/humanize-korean/references/diagnosis-rules.md",
       "upstream_blob": "c9e49649f4d0b0e43ad09bb91c68e781a3c13230",
       "upstream_sha256": "17bf64e867c16baeea1288690ef89ecc0655611d33f2cb883364bedc6f05e11a",
-      "sha256": "17bf64e867c16baeea1288690ef89ecc0655611d33f2cb883364bedc6f05e11a"
+      "sha256": "e11d4bdaff1276c06b03a74a0b0e2a98982b46cadf77ce1f634d8722d43e1ee9",
+      "patched": true,
+      "patch_count": 1
     },
     {
       "path": "references/empirical-validation.md",

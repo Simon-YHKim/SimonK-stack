@@ -101,9 +101,11 @@ Vendored on 2026-12-13 at commit `06e8c3d63007343b04bc2640420b551dce3d27c0`:
   `claude-agents/` (installed to `~/.claude/agents/`), the Codex edition in
   `codex/` (`SKILL.codex.md` is installed as the Codex `SKILL.md`) and the
   upstream `LICENSE`. `UPSTREAM.json` pins the tag, commit and the SHA-256 of
-  every file, and records the two local patches (a `Use when` lead sentence in
-  the description for the W006 gate, one reference-to-reference link turned
-  into a code span for E012). Not carried over: the `humanize`,
+  every file, and records the local patches in four files (a `Use when` lead
+  sentence in the description for the W006 gate; one reference-to-reference
+  link turned into a code span for E012; backticks dropped from eight paths
+  that name upstream build scripts or files removed upstream, for the
+  candidate path audit). Not carried over: the `humanize`,
   `humanize-scan` and `humanize-redo` wrapper skills, Codex launcher scripts,
   dev, web app, Gemini extension and installer files. Not a gstack skill: the
   runtime overlay skips it (no upstream folder of that name).
