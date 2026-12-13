@@ -412,6 +412,18 @@ class WindowsUpdateLocalTests(unittest.TestCase):
         self.assertEqual(physical, {"careful": "replace", "freeze": "none"})
         self.assertEqual(data["candidate"]["action"], "none")
 
+    def test_update_local_default_physical_skills_install_vibe_update(self):
+        self.write("skills-src/vibe-update/SKILL.md", skill_md("vibe-update", "0.1.0"))
+        self.commit("vibe-update 0.1.0")
+        rc, data = self.run_script("update-local.ps1", "-RepoRoot", str(self.repo), "-Ref", "HEAD", "-NoFetch",
+                                   "-UserHome", str(self.home), "-CodexHome", str(self.codex),
+                                   "-ReleasesDir", str(self.releases))  # No -PhysicalSkills: the defaults.
+        self.assertEqual(rc, 0, data)
+        physical = {s["skill"]: (s["state"], s["action"]) for s in data["physical"]}
+        self.assertEqual(sorted(physical), ["ai-debate", "careful", "freeze", "guard", "humanize-korean", "unfreeze",
+                                            "vibe-update"])
+        self.assertEqual(physical["vibe-update"], ("missing", "replace"))
+
     def test_update_local_plans_build_and_low_memory_apply_changes_nothing(self):
         self.write("skills-src/vibe/SKILL.md", skill_md("vibe", "1.1.0"))
         sha = self.commit("vibe 1.1.0")

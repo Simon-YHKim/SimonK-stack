@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.37.1 — 2026-12-13
+
+- `check_tooling.py` runs every version probe with `AGY_CLI_DISABLE_AUTO_UPDATE=true` in the child environment, and asks Grok with `grok --no-auto-update --version`, so a tooling check cannot start a CLI self-update.
+- `sync_task_ranking.py --help` (or `-h`) prints usage and touches nothing; an unknown option prints usage and exits 2 instead of rewriting SKILL.md.
+
 ## 2.37.0 — 2026-12-13 (D-143)
 
 - Claude subagents: `--host claude` now also offers Opus 5.5, Sonnet 5.5 and Fable 5.2 as `transport=host-subagent` candidates. The host session runs them through its Agent tool with the handoff's `agent: {model, effort}`, on the same login and usage limits, so Simon's ranked Sonnet and Fable seats are reachable from an Opus session.

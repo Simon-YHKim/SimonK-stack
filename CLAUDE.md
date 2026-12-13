@@ -1,6 +1,6 @@
 # CLAUDE.md — SimonK-stack
 
-Claude Code reads this file at session start. This is a **skill development repo** — this branch has 141 `skills-src/` skills plus 4 development skills (145 source/development skills). The separately assembled five-plugin build has 186 skills; neither count proves what is installed in a user profile. You are not building an app; you are curating a skill library.
+Claude Code reads this file at session start. This is a **skill development repo** — this branch has 143 `skills-src/` skills plus 4 development skills (147 source/development skills). The separately assembled five-plugin build has 188 skills; neither count proves what is installed in a user profile. You are not building an app; you are curating a skill library.
 
 ## 🎯 작업 맥락
 
@@ -10,7 +10,7 @@ Claude Code reads this file at session start. This is a **skill development repo
 - **README·docs 유지보수**
 - **Instincts seed 갱신** (`.claude/instincts/`)
 
-앱 코드는 한 군데뿐입니다 — `apps/ai-usage-widget/`(2026-09-20 통합, 아래 "apps/" 절). 그 밖에는 145개 소스·개발 스킬과 별도 5플러그인 후보를 관리하며, 다른 프로젝트에는 검증된 배포 절차로 스킬을 공급하는 것이 목표입니다.
+앱 코드는 한 군데뿐입니다 — `apps/ai-usage-widget/`(2026-09-20 통합, 아래 "apps/" 절). 그 밖에는 147개 소스·개발 스킬과 별도 5플러그인 후보를 관리하며, 다른 프로젝트에는 검증된 배포 절차로 스킬을 공급하는 것이 목표입니다.
 
 ## 📦 apps/ — 이 레포에 같이 사는 앱
 
@@ -63,7 +63,7 @@ print('YAML OK')
 ## 📂 디렉토리 구조
 
 ```
-skills-src/                    ← 배포용 skill 소스 (141개, Claude Code 미로딩)
+skills-src/                    ← 배포용 skill 소스 (143개, Claude Code 미로딩)
 ├── app-dev-orchestrator/
 ├── simon-tdd/
 ├── ... (배포 대상 skill)
