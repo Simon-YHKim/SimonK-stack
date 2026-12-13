@@ -1,6 +1,6 @@
 ---
 name: app-dev-orchestrator
-description: "Use when building a new app from scratch — \"새 앱 만들자\", \"MVP 기획\", \"scaffold a new project\". Produces a repo through the 21-stage SimonK pipeline: CLAUDE.md, tests, security audit, gated deploy plan. Existing code: dev-orchestrator."
+description: "Use when building a new app from scratch — \"새 앱 만들자\", \"MVP 기획\", \"scaffold a new project\". Produces a repo through the 21-stage SimonK pipeline: CLAUDE.md, tests, security audit, authorization-gated deployment plan. Existing code: dev-orchestrator."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.1.1
 author: simon
