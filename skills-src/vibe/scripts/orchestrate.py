@@ -219,26 +219,25 @@ CHATGPT_WEB_TRANSPORT = "chatgpt-web"
 CHATGPT_ASSET_SKILL = "chatgpt-asset-chats"
 CHATGPT_WEB_MODEL = "gpt-6-pro"
 MAX_WEB_TABS = 5
-IMAGE_TOOLS = (CHATGPT_WEB_TRANSPORT, CODEX_IMAGE_TRANSPORT)
+# An explicit `image_tool` picks one lane, and only that lane's tools are considered: the host adapter (D-32)
+# never stands in for a Codex request, and Codex never for a host request.
+HOST_IMAGE_TRANSPORT = "host-image"
+IMAGE_TOOLS = (CHATGPT_WEB_TRANSPORT, CODEX_IMAGE_TRANSPORT, HOST_IMAGE_TRANSPORT)
+IMAGE_REQUEST_REASON = {CODEX_IMAGE_TRANSPORT: "CODEX_IMAGE_REQUESTED", HOST_IMAGE_TRANSPORT: "HOST_IMAGE_REQUESTED"}
 IMAGE_TEXT_FIELDS = ("task", "acceptance", "brief", "notes")
 # The launcher and the helper it imports; the plan pins both by SHA-256 next to SKILL.md.
 CHATGPT_WEB_CODE = ("scripts/open_chats.py", "scripts/pro_model.py")
-# D-149 backstop only: the coordinator sets `image_tool: codex-image` when Simon asks for Codex image
-# generation. Text picks the D-121 lane only through a directive that names the tool ("Codex image_gen",
-# "Use Codex to generate", "Codex로 그려"); a mention ("Codex 이미지 가이드를 참고해", "an image-generation
-# app") does not. A negation counts only when it governs that same mention, so "Avoid Codex for copy" does
-# not cancel a separate explicit request.
+# D-149 backstop only. The coordinator sets `image_tool: codex-image` whenever Simon asks for Codex image
+# generation, in any phrasing. Without the field, text picks the D-121 lane only when it names the tool: the
+# whole token `image_gen` (never inside "image-generation") or Codex/코덱스 directly followed by image/이미지
+# ("Codex 이미지로", "코덱스 이미지 생성"). A verb ("Codex로 그려", "Generate it with Codex") is not enough:
+# missing such a request keeps the web default, which is the safe direction. A reference ("Codex 이미지
+# 가이드") and a negation of the same mention in the same sentence ("Codex 이미지 말고") keep the web lane.
 CODEX_MENTION = re.compile(r"(?<![A-Za-z0-9_-])(?:codex|image_gen)(?![A-Za-z0-9_-])|코덱스", re.I)
+CODEX_REFERENCE_AFTER = r"(?!\s*(?:[^\s,.;!?]+\s+)?(?:가이드|guide|문서|docs?\b|documentation))"
 CODEX_IMAGE_DIRECTIVES = tuple(re.compile(pattern, re.I) for pattern in (
-    r"(?:codex|코덱스)(?:'s|’s|의)?\s*(?:built-in\s+)?image[\s_]gen(?![A-Za-z0-9_-])",
-    r"\b(?:use|using|run|call|with|via|through)\s+(?:the\s+)?image_gen(?![A-Za-z0-9_-])",
-    r"(?<![A-Za-z0-9_-])image_gen\s*(?:으로|로)",
-    r"\b(?:use|using|have|let|ask|get)\s+codex\s+(?:to\s+)?(?:generate|draw|make|create|render|paint)\b",
-    r"\b(?:use|using)\s+codex\s+for\s+(?:the\s+|this\s+|these\s+|all\s+)?(?:images?|art|artwork|assets?|icons?"
-    r"|sprites?|illustrations?|backgrounds?|pictures?)\b",
-    r"(?:codex|코덱스)\s*(?:의\s*)?이미지\s*생성",
-    r"(?:codex|코덱스)\s*(?:의\s*)?(?:(?:이미지|image)\s*)?(?:으로|로)\s*(?:[^\s,.;!?]+\s+){0,3}?"
-    r"(?:그려(?!진)|만들어(?!진)|생성해|뽑아|이미지|해\s*(?:줘|주세요))",
+    r"(?<![A-Za-z0-9_-])image_gen(?![A-Za-z0-9_-])" + CODEX_REFERENCE_AFTER,
+    r"(?<![A-Za-z0-9_-])(?:codex|코덱스)(?:['’]s|의)?\s*(?:이미지|images?(?![A-Za-z]))" + CODEX_REFERENCE_AFTER,
 ))
 CODEX_NEGATED_BEFORE = re.compile(
     r"\b(?:not|no|never|avoid|avoiding|without|skip|skipping|instead\s+of|rather\s+than|don['’]?t|do\s+not"
@@ -1955,11 +1954,11 @@ def image_tool_route(tool):
 
 
 def requested_image_tool(step):
-    """D-149: (tool, source). An explicit image_tool wins, then a request that names Codex image
-    generation picks the D-121 lane; everything else is the ChatGPT web lane."""
+    """D-149: (tool, source). An explicit image_tool wins, then text that names Codex image generation
+    picks the D-121 lane; everything else is the ChatGPT web lane."""
     if "image_tool" in step:
         if step["image_tool"] not in IMAGE_TOOLS:
-            raise ValueError("image_tool must be chatgpt-web or codex-image")
+            raise ValueError("image_tool must be chatgpt-web, codex-image or host-image")
         return step["image_tool"], "image_tool"
     parts = []
     for field in IMAGE_TEXT_FIELDS:
@@ -1972,8 +1971,8 @@ def requested_image_tool(step):
 
 
 def names_codex_image(text):
-    """D-149 backstop: a directive that names Codex image generation and that no negation of the same
-    mention (within its sentence) turns down."""
+    """D-149 backstop: text that names the Codex image tool, with no negation of that mention in its
+    sentence."""
     for sentence in re.split(r"[\n.!?;。]+", text):
         for directive in CODEX_IMAGE_DIRECTIVES:
             for match in directive.finditer(sentence):
@@ -2409,7 +2408,9 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
             for tool in image_tools:
                 if not isinstance(tool, dict) or not isinstance(tool.get("id"), str) or not tool["id"]:
                     continue
-                reasons = assess_image_tool(tool, runtime, s, now)
+                # Only the requested lane's tools count: no other transport stands in for it.
+                reasons = ([IMAGE_REQUEST_REASON[choice]] if tool.get("transport") != choice
+                           else assess_image_tool(tool, runtime, s, now))
                 if reasons:
                     rejected.append({"candidate_id": tool["id"], "reasons": reasons})
                 else:
@@ -2418,8 +2419,10 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                     [tool for tool in image_tools if isinstance(tool, dict) and tool.get("id")]):
                 errors.append("IMAGE_TOOL_ID_AMBIGUOUS")
             if not eligible:
+                errors.append(choice.replace("-", "_").upper() + "_NOT_ELIGIBLE")  # E.g. CODEX_IMAGE_NOT_ELIGIBLE.
                 s["selection"] = blocked_tool_selection(
                     s, [t for t in image_tools if isinstance(t, dict)], rejected, fit_policy, now)
+                s["selection"]["on_blocked"] = "ask Simon"
             if not eligible or errors:
                 errors.append("IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL")
             else:
@@ -2438,8 +2441,8 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                                     "atomic_subscription_only": True,
                                     "idempotent_lookup_required": True}
             for item in (s.get("selection") or {}).get("skipped", []):
-                if item.get("tool") == CHATGPT_WEB_TRANSPORT:
-                    item["reasons"] = ["CODEX_IMAGE_REQUESTED"]  # Passed over by request, not missing.
+                if item.get("tool") != choice:
+                    item["reasons"] = [IMAGE_REQUEST_REASON[choice]]  # Passed over by request, not missing.
         if s["kind"] == "prose":
             prose_tools = runtime.get("prose_tools", [])
             if not isinstance(prose_tools, list):

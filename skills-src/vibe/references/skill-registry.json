@@ -5,7 +5,7 @@
     "app-dev-orchestrator/vibe.json": "f3a4c7b7154f29c41fe29e3ec3027c770ee159249c93e54a47d296ef93575b8f",
     "autoplan/vibe.json": "a0f278bc987bb0512adc9264e930260869ae5f570abf7c6fe82017d0d9457c36",
     "browse/vibe.json": "72ad3ce9decdd57458d1792e8e3cc41e788b991c69d789ae55ac09da791a1c09",
-    "chatgpt-asset-chats/vibe.json": "601939244dbaec0fe96192d92d1ca7c6ef173cff62682a7057eb4920ca217261",
+    "chatgpt-asset-chats/vibe.json": "c65d11b8f11fce5d9bb97b67668cc0aefe7720bf41fb185604159105c6ef4824",
     "code-health-guard/vibe.json": "000e55d0659d27bdee2ecc8fd1e3b4c86bf3b398f2450048c4d6990bc2d0712e",
     "cso/vibe.json": "e54db49179d3258138fe1b17997693f772306610c43dce773ecc2be3c5caa40b",
     "debug/vibe.json": "e79dada6c8843a4aa0060ae7b0d430d96c2961a1e8fd6b41a40fbbc9a2cb07b9",
@@ -31,7 +31,7 @@
     "simon-tdd/vibe.json": "f5efe85784e256d0baa450eca1cf5eea9f28059edcfcc636c1c12a66514e68d3",
     "simon-worktree/vibe.json": "528bb2d2a968ba8083b0da847f92b1ffcdccb8ce03ebab2e02a690f669646b0d",
     "simonk/vibe.json": "a30722e0298d152245f3954b4c90fb22d33e2333007bdcb16d66858ff4639a03",
-    "vibe/vibe.json": "e6a5fc590d9ba9e3f5faa8d58486586df7aad3521668bdaf950d8c0e55cfa726",
+    "vibe/vibe.json": "c677d90c35fd6a1c2f2af753429c1627a2a62b1d7694951663ff30b0cc9aa5ef",
     "vibe/references/external-skill-cards.json": "c5588dbb0d413160203dfba3a33175a3639de7e86cbf8a79cbfc9a3592569c76"
   },
   "skills": {
@@ -95,7 +95,7 @@
       "portable": true,
       "digest": "",
       "visibility": "entry",
-      "source_sha256": "602bb073410ac0e72f4333377291aca6e5e15044c13d1fb7f36ce1fcde0f0044",
+      "source_sha256": "b5b00b47b7bc345b758e0de58a751b8d05eb1451c5238156ec5b3b602d2ddbc9",
       "origin": "repo"
     },
     "code-health-guard": {
@@ -588,7 +588,7 @@
       "portable": false,
       "digest": "",
       "visibility": "entry",
-      "source_sha256": "82157f21aa8003b1f386f635caa1b87f630a4f4035927e5420c52986652e96c0",
+      "source_sha256": "e0c9cae13b4a6b7e051b93b12fcddce7c2b5c35d8be28b7f9d496ca4682a3916",
       "origin": "repo"
     }
   }

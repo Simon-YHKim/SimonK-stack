@@ -29,9 +29,10 @@ discovery, route preflight, dependency readiness and Bot result checks; the host
 
 `kind`: local, llm, gui or typed-only `image`. An `IMAGE_GENERATION` step
 compiles to `kind=image` with the `image_generation` capability. It routes to
-the ChatGPT web lane (D-149) by default; only a request that names Codex image
-generation (or `image_tool: codex-image`) goes to the Codex image lane (D-121) or
-a current-host atomic image tool. A blocked lane returns a blocked plan with
+the ChatGPT web lane (D-149) by default; `image_tool: codex-image` (or text that
+names the Codex image tool) goes to the Codex image lane (D-121), and only
+`image_tool: host-image` to a current-host atomic image tool. A requested lane
+considers only its own tools. A blocked lane returns a blocked plan with
 `IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL` and never switches lanes by itself.
 Untyped `kind=image` is invalid.
 Text-model `vision`, a local API wrapper, or a GUI Bot must not silently

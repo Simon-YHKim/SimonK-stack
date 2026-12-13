@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import importlib.util
 import io
 import json
 import os
@@ -33,18 +34,17 @@ except ImportError:  # CI does not install Playwright.
 SKILL_SOURCE = SCRIPTS.parents[1] / "chatgpt-asset-chats"
 NOW = fixtures.NOW
 
-# Text that explicitly asks for Codex image generation (D-121 lane), and text that only mentions
-# Codex, says no to it in the same directive, or asks for something else (ChatGPT web lane).
+# Text that names the Codex image tool (D-121 lane): the whole token image_gen, or Codex/코덱스 followed by
+# image/이미지. A same-sentence negation of another mention does not cancel it.
 CODEX_DIRECTIVES = (
-    "Use Codex to generate an image of the castle",
-    "Use Codex image_gen for the hero art. Avoid Codex for copy.",
+    "Codex image_gen으로 만들어", "Use Codex image_gen for the hero art. Avoid Codex for copy.",
     "Use Codex image_gen for the hero art and avoid Codex for the copy",
-    "Codex image_gen으로 만들어", "codex image gen, please: three icons", "Codex's image_gen for the map",
-    "Use image_gen for the icons", "Have Codex draw the title card",
-    "Codex로 배경을 그려 줘", "코덱스 이미지로 아이콘 그려 줘", "코덱스 이미지 생성으로 아이콘 세트 만들어",
-    "image_gen으로 스프라이트 뽑아 줘", "ChatGPT 대신 Codex로 그려 줘",
-    "카피는 Codex 쓰지 말고 배경은 Codex로 그려 줘",
+    "codex image gen, please: three icons", "Codex's image_gen for the map", "Use image_gen for the icons",
+    "코덱스 이미지로 아이콘 그려 줘", "코덱스 이미지 생성으로 아이콘 세트 만들어", "image_gen으로 스프라이트 뽑아 줘",
+    "Codex image generation for the title card, please", "Codex 이미지로 배경 만들어",
+    "카피는 Codex 쓰지 말고 배경은 Codex 이미지로 그려 줘",
 )
+# Mentions, references, negations and other work stay on the ChatGPT web lane.
 WEB_REQUESTS = (
     "Create an icon for an image-generation app.", "Codex 이미지 가이드를 참고해 배경을 그려 줘",
     "Draw the image generation pipeline diagram", "Generate a sprite sheet for my image_generation demo",
@@ -52,7 +52,14 @@ WEB_REQUESTS = (
     "Avoid Codex for copy", "make icons without Codex", "Don't use Codex image_gen; draw it in the web UI",
     "Use ChatGPT instead of Codex image_gen", "Not Codex image_gen: use the ChatGPT tabs",
     "Codex 말고 ChatGPT로 그려 줘", "Codex image_gen 말고 웹으로 해 줘", "Codex 이미지 토큰 아끼게 배경 시안 만들어",
-    "배경 시안 만들어 줘",
+    "배경 시안 만들어 줘", "Use Codex to create the README. Draw the icon in ChatGPT.",
+    "The Codex image docs say PNG; draw it in ChatGPT",
+)
+# A Codex request phrased with a verb only: the text backstop does not catch it, so the coordinator sets
+# image_tool: codex-image (vibe SKILL.md). Missing it keeps the web default, the safe direction.
+NEEDS_IMAGE_TOOL = (
+    "Generate the icon with Codex", "Use Codex to generate an image of the castle", "Have Codex draw the title card",
+    "Codex로 배경을 그려 줘", "ChatGPT 대신 Codex로 그려 줘",
 )
 
 
@@ -68,6 +75,23 @@ def image_step(task="배경·캐릭터 시안을 만들어 줘", **changes):
     node = {"id": "art", "task": task, "task_type": "IMAGE_GENERATION", "depends_on": [], "writes": False}
     node.update(changes)
     return node
+
+
+def load_launcher(skill_root):
+    """The skill's open_chats module, for tests only: they write journals exactly as the launcher does."""
+    scripts = Path(skill_root) / "scripts"
+    saved = sys.modules.pop("pro_model", None)
+    sys.path.insert(0, str(scripts))
+    try:
+        spec = importlib.util.spec_from_file_location("d149_open_chats", scripts / "open_chats.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.remove(str(scripts))
+        sys.modules.pop("pro_model", None)
+        if saved is not None:
+            sys.modules["pro_model"] = saved
+    return module
 
 
 def copy_skill(root):
@@ -188,6 +212,16 @@ class PlannerTests(unittest.TestCase):
                 self.assertEqual((node["image_request"], node["handoff"]["kind"]),
                                  ({"tool": "chatgpt-web", "source": "default"}, "chatgpt-web"))
 
+    def test_a_verb_only_codex_request_needs_the_explicit_field(self):
+        for task in NEEDS_IMAGE_TOOL:
+            with self.subTest(task=task):
+                node = make_plan([image_step(task)], self.catalog, image_tools=[self.codex])["steps"][0]
+                self.assertEqual(node["image_request"], {"tool": "chatgpt-web", "source": "default"})
+                node = make_plan([image_step(task, image_tool="codex-image")], self.catalog,
+                                 image_tools=[self.codex])["steps"][0]
+                self.assertEqual((node["image_request"], node["handoff"]["kind"]),
+                                 ({"tool": "codex-image", "source": "image_tool"}, "codex-image"))
+
     def test_missing_skill_blocks_and_never_picks_codex(self):
         for catalog in ({}, {orchestrate.CHATGPT_ASSET_SKILL: dict(self.catalog[orchestrate.CHATGPT_ASSET_SKILL],
                                                                      sha256=None)}):
@@ -219,7 +253,7 @@ class PlannerTests(unittest.TestCase):
         node = make_plan([image_step(image_tool="codex-image")], self.catalog, image_tools=[self.codex])["steps"][0]
         self.assertEqual((node["image_request"], node["handoff"]["kind"]),
                          ({"tool": "codex-image", "source": "image_tool"}, "codex-image"))
-        with self.assertRaisesRegex(ValueError, "image_tool must be chatgpt-web or codex-image"):
+        with self.assertRaisesRegex(ValueError, "image_tool must be chatgpt-web, codex-image or host-image"):
             make_plan([image_step(image_tool="paid-api")], self.catalog)
 
     def test_planner_writes_the_choice_and_a_request_cannot_supply_it(self):
@@ -248,7 +282,7 @@ class RunnerTests(unittest.TestCase):
         self.images = self.root / "work" / "assets-images"
         self.journal = self.brief.with_name(self.brief.name + ".chats.json")
         self.status_file = self.brief.with_name(self.brief.name + ".vibe.json")
-        self.launcher = ex.bound_skill(self.pin)["module"]
+        self.launcher = load_launcher(self.skill)
 
     def write_brief(self, names):
         areas = [{"name": n, "sample": n + " 대표 시안 한 장.", "finals": [n + " 밤 버전"]} for n in names]
@@ -258,9 +292,9 @@ class RunnerTests(unittest.TestCase):
     def args(self, command, *extra, plan=None):
         return (command, "--plan", str(plan or self.plan), "--node", "art", "--brief", str(self.brief), *extra)
 
-    def start(self, submit=True, plan=None):
+    def start(self, submit=True, plan=None, extra=()):
         with patch.object(ex, "launch", return_value=FakeProcess(0)) as launch:
-            code, out = call(*self.args("run", *(["--submit"] if submit else []), plan=plan))
+            code, out = call(*self.args("run", *(["--submit"] if submit else []), *extra, plan=plan))
         self.assertEqual((code, out["launcher_exit"]), (0, 0))
         return launch.call_args
 
@@ -296,9 +330,13 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(argv, [sys.executable, "-B", "-E", "-P", "-c", ex.BOOTSTRAP,
                                 str(scripts / "open_chats.py"), self.pin["files"]["scripts/open_chats.py"],
                                 str(scripts / "pro_model.py"), self.pin["files"]["scripts/pro_model.py"],
-                                str(self.brief.resolve()), "--tabs", "3", "--submit"])
+                                str(self.brief.resolve()), "--tabs", "3", "--require-journal", "--submit"])
         status = json.loads(self.status_file.read_text(encoding="utf-8"))
         self.assertEqual((status["run_id"], status["node"], status["areas"]), ("d149-run", "art", {}))
+        plan = json.loads(self.plan.read_text(encoding="utf-8"))
+        self.assertEqual(status["dispatch"], {"run_id": "d149-run", "node": "art", "plan_digest": plan["plan_digest"],
+                                              "areas": {n: ex.prompt_digest(p) for n, p in
+                                                        self.launcher.read_brief(self.brief).items()}})
         self.assertEqual(json.loads(self.journal.read_text(encoding="utf-8")), {})  # Initialized before dispatch.
         with patch.object(ex, "launch", return_value=FakeProcess(1)):
             self.assertEqual(call(*self.args("run", "--tabs", "2"))[0], 4)
@@ -327,6 +365,11 @@ class RunnerTests(unittest.TestCase):
             done = subprocess.run(argv, cwd=self.root, capture_output=True, timeout=60)
             return done.returncode, done.stdout.decode("utf-8"), done.stderr.decode("utf-8")
 
+        code, out, err = launched()  # Started by /vibe, the launcher needs the journal `run` creates.
+        self.assertNotEqual(code, 0)
+        self.assertIn("작업 기록", err)
+        self.assertNotIn("영역", out)
+        self.journal.write_text("{}", encoding="utf-8")
         code, out, err = launched()  # The working folder's pro_model.py is never imported.
         self.assertEqual(code, 0, err)
         self.assertIn("영역 3개", out)
@@ -478,18 +521,115 @@ class RunnerTests(unittest.TestCase):
                 launch.assert_not_called()
         self.assertEqual(json.loads(self.status_file.read_text(encoding="utf-8"))["areas"], {})
 
-    def test_missing_journal_refuses_a_second_send(self):
+    def test_missing_journal_stops_everything_until_simon_resets_it(self):
         self.start()
         self.record({"배경": "submit-clicked"})
         self.journal.unlink()
-        with patch.object(ex, "launch") as launch:
-            code, out = call(*self.args("run", "--submit"))
-        self.assertEqual((code, out["error"]), (3, "IMAGE_WEB_JOURNAL_MISSING"))
-        launch.assert_not_called()
-        # Unsent drafts stay possible, so Simon can compare them with the chats already open.
-        argv = self.start(submit=False)[0][0]
-        self.assertNotIn("--submit", argv)
+        for extra in (("--submit",), ()):  # Drafts too: a draft run would recreate an empty journal.
+            with self.subTest(extra=extra), patch.object(ex, "launch") as launch:
+                code, out = call(*self.args("run", *extra))
+                self.assertEqual((code, out["error"]), (3, "IMAGE_WEB_JOURNAL_MISSING"))
+                launch.assert_not_called()
+        self.assertFalse(self.journal.exists())
+        # After checking the open chats, Simon resets it explicitly; the reset is recorded.
+        argv = self.start(submit=False, extra=("--reset-journal",))[0][0]
+        self.assertIn("--require-journal", argv)
         self.assertEqual(json.loads(self.journal.read_text(encoding="utf-8")), {})
+        self.assertIn("journal_reset_at", json.loads(self.status_file.read_text(encoding="utf-8")))
+        code, out = call(*self.args("run", "--reset-journal"))
+        self.assertEqual((code, out["error"]), (3, "IMAGE_WEB_JOURNAL_PRESENT"))
+
+    def test_removing_an_unconfirmed_area_never_completes_the_node(self):
+        self.start()
+        self.record({"배경": "submit-clicked", "주인공": "submit-clicked", "아이콘": "submit-clicked"})
+        for name, file in (("배경", "bg.png"), ("주인공", "hero.png")):
+            self.assertEqual(call(*self.args("confirm", "--area", name, "--file", self.image(file)))[0], 0)
+        self.write_brief(["배경", "주인공"])  # The unapproved 아이콘 leaves the brief.
+        out = call(*self.args("status"))[1]
+        self.assertEqual((out["state"], [a["name"] for a in out["areas"]]), ("waiting_user", ["배경", "주인공", "아이콘"]))
+        self.assertEqual((out["areas"][2]["state"], out["areas"][2]["problems"]),
+                         ("waiting_review", ["AREA_REMOVED_FROM_BRIEF"]))
+        # Running the same plan again keeps the area set the run started with.
+        with patch.object(ex, "launch") as launch:
+            self.assertEqual(call(*self.args("run", "--submit"))[1]["launched"], False)
+        launch.assert_not_called()
+        self.assertEqual(call(*self.args("status"))[1]["state"], "waiting_user")
+        # Simon can still approve it from its chat; only then is the node complete.
+        code, out = call(*self.args("confirm", "--area", "아이콘", "--file", self.image("icon.png")))
+        self.assertEqual((code, out["state"]), (0, "final"))
+        self.assertEqual(call(*self.args("status"))[1]["state"], "complete")
+        # The recorded set belongs to this run, node and plan: a status file that names another is refused.
+        status = json.loads(self.status_file.read_text(encoding="utf-8"))
+        status["dispatch"]["plan_digest"] = "0" * 64
+        self.status_file.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(call(*self.args("status"))[1]["error"], "IMAGE_WEB_STATUS_INVALID")
+
+    def test_no_command_runs_skill_code_in_the_runner(self):
+        marker = self.root / "skill-code-ran"
+        for relpath in ("scripts/open_chats.py", "scripts/pro_model.py"):
+            path = self.skill / relpath
+            path.write_bytes(path.read_bytes() + f"\nopen({str(marker)!r}, 'a').write({relpath!r})\n".encode())
+        plan = make_plan([image_step()], catalog_for(self.skill), now=self.now)  # Pins the changed bytes.
+        self.plan.write_text(json.dumps(plan), encoding="utf-8")
+        self.journal.write_text("{}", encoding="utf-8")
+        self.assertEqual(call(*self.args("check"))[0], 0)
+        self.start()
+        Path(self.journal).write_text(json.dumps({"배경": {"digest": ex.prompt_digest(
+            ex.brief_prompts(self.brief)["배경"]), "status": "submit-clicked"}}, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(call(*self.args("confirm", "--area", "배경", "--file", self.image("bg.png")))[0], 0)
+        self.assertEqual(call(*self.args("status"))[1]["counts"], {"final": 1, "not_opened": 2})
+        self.assertFalse(marker.exists())
+
+    def test_the_runner_reads_a_brief_exactly_as_the_launcher_does(self):
+        briefs = [{"style": "평면", "areas": [{"name": " 배경 ", "sample": " 밤 하늘 ", "finals": [" 낮 ", "새벽"]},
+                                            {"name": "아이콘", "sample": "작은 별"}]},
+                  {"areas": [{"name": "a", "sample": "b", "finals": []}]}]
+        for brief in briefs:
+            self.brief.write_text(json.dumps(brief, ensure_ascii=False), encoding="utf-8-sig")
+            self.assertEqual(ex.brief_prompts(self.brief), self.launcher.read_brief(self.brief))
+        for bad in ([], {"areas": []}, {"style": 1, "areas": [{"name": "a", "sample": "b"}]},
+                    {"areas": [{"name": "a", "sample": " "}]}, {"areas": [{"name": "a", "sample": "b", "finals": "c"}]},
+                    {"areas": [{"name": "a", "sample": "b"}, {"name": " a", "sample": "c"}]}):
+            self.brief.write_text(json.dumps(bad), encoding="utf-8")
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    self.launcher.read_brief(self.brief)
+                with self.assertRaises(ex.Refused) as caught:
+                    ex.brief_prompts(self.brief)
+                self.assertEqual(caught.exception.code, "IMAGE_WEB_BRIEF_INVALID")
+
+    def test_state_writes_are_exclusive_locked_and_fail_closed(self):
+        # A hard link planted at any predictable temporary name is never written through.
+        victim = self.root / "victim.txt"
+        victim.write_bytes(b"untouched")
+        for target in (self.status_file, self.journal):
+            for name in (target.name + ".tmp", target.stem + ".tmp", target.name + ".part"):
+                os.link(victim, target.with_name(name))
+        self.start()
+        self.record({"배경": "submit-clicked"})  # The launcher's journal write, same rule.
+        self.assertEqual(call(*self.args("confirm", "--area", "배경", "--file", self.image("bg.png")))[0], 0)
+        self.assertEqual(victim.read_bytes(), b"untouched")
+        self.assertEqual(sorted(p.name for p in self.brief.parent.iterdir() if p.name.startswith(".")), [])
+        # One writer at a time: a held lock refuses, naming the file, and writes nothing.
+        lock = self.brief.with_name(self.brief.name + ".vibe.lock")
+        lock.write_text("1", encoding="utf-8")
+        before = self.status_file.read_bytes()
+        with patch.object(ex, "LOCK_WAIT_SECONDS", .1):
+            for command, extra in (("confirm", ("--area", "배경", "--file", "bg.png")), ("run", ())):
+                with self.subTest(command=command), patch.object(ex, "launch") as launch:
+                    code, out = call(*self.args(command, *extra))
+                    self.assertEqual((code, out["error"]), (3, "IMAGE_WEB_STATUS_LOCKED"))
+                    self.assertIn(lock.name, out["detail"])
+                    launch.assert_not_called()
+        self.assertEqual(self.status_file.read_bytes(), before)
+        lock.unlink()
+        # A failed write is a structured refusal (exit 4), not a traceback, and leaves the old file.
+        with patch.object(ex.tempfile, "mkstemp", side_effect=PermissionError("denied")):
+            code, out = call(*self.args("confirm", "--area", "배경", "--file", "bg.png"))
+        self.assertEqual((code, out["error"], out["detail"]), (4, "IMAGE_WEB_STATE_WRITE_FAILED",
+                                                              self.status_file.name + ": PermissionError"))
+        self.assertEqual(self.status_file.read_bytes(), before)
+        self.assertFalse(lock.exists())
 
     def test_wrong_route_is_a_plan_error(self):
         self.assertEqual(call(*self.args("status"))[1]["error"], "IMAGE_WEB_NOT_STARTED")
@@ -503,8 +643,10 @@ class RunnerTests(unittest.TestCase):
 
 
 PICKER = '<button data-testid="model-switcher-dropdown-button">6 Pro</button>'
+# Sending empties the composer, as ChatGPT does when it takes a message.
 FORM = PICKER + """<textarea id="prompt-textarea"></textarea>
-<button data-testid="send-button" onclick="window.sent.push(document.querySelector('textarea').value)">Send</button>
+<button data-testid="send-button" onclick="const t = document.querySelector('textarea'); window.sent.push(t.value);
+t.value = ''">Send</button>
 <script>window.sent = [];</script>"""
 PNG = "iVBORw0KGgo="  # The 8-byte PNG signature.
 
@@ -535,7 +677,7 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((code, out["pending"], out["tabs_to_open"]), (0, 6, 5))
         with patch.object(ex, "launch", return_value=FakeProcess(0)):
             self.assertEqual(call("run", "--submit", *plan_args)[0], 0)
-        launcher = ex.bound_skill(plan["steps"][0]["handoff"]["skill"])["module"]
+        launcher = load_launcher(skill)
         prompts = launcher.read_brief(brief)
         journal_path = brief.with_name(brief.name + ".chats.json")
         images = brief.parent / "assets-images"

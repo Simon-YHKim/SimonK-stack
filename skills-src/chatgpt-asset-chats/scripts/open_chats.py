@@ -8,7 +8,7 @@ import json
 import os
 import re
 import sys
-import uuid
+import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -17,6 +17,12 @@ from pro_model import model_picker, require_pro, selected_pro
 
 CHAT = "https://chatgpt.com/"
 MAX_TABS = 5
+# After a click, ChatGPT must show that it took the message: a new user turn or an emptied composer.
+USER_TURN = '[data-message-author-role="user"]'
+NOTICE = '[role="alert"]:visible, [role="status"]:visible, [data-message-author-role="assistant"]:visible'
+LIMIT_NOTICE = re.compile(r"usage limit|limit reached|reached (?:the|your) (?:\w+ )?limit|too many requests"
+                          r"|try again later|사용량 한도|한도에 도달|한도를 초과|잠시 후 다시", re.I)
+ACCEPT_SECONDS = 15
 
 
 def words(value):
@@ -48,9 +54,26 @@ def read_brief(path):
     return prompts
 
 
+def write_atomic(path, data):
+    """Replace path through a temporary file created exclusively beside it (O_EXCL, unique name), so a
+    link planted at a predictable temporary name is never followed."""
+    descriptor, scratch = tempfile.mkstemp(dir=path.parent, prefix="." + path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(data)
+        os.replace(scratch, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(scratch)
+        raise
+
+
 class Journal:
-    def __init__(self, path):
+    def __init__(self, path, must_exist=False):
         self.path = path
+        if must_exist and not path.exists():
+            # /vibe creates the journal before any tab opens; if it is gone, chats may already exist.
+            raise ValueError(f"작업 기록 {path.name}이 없습니다. 이미 연 채팅을 확인하기 전에는 열거나 보내지 않습니다.")
         self.entries = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         if not isinstance(self.entries, dict):
             raise ValueError("상태 파일 형식을 확인하세요.")
@@ -68,9 +91,26 @@ class Journal:
 
     def record(self, name, prompt, status):
         self.entries[name] = {"digest": self.digest(prompt), "status": status}
-        scratch = self.path.with_suffix(self.path.suffix + ".tmp")
-        scratch.write_text(json.dumps(self.entries, ensure_ascii=False, indent=2), encoding="utf-8")
-        scratch.replace(self.path)
+        write_atomic(self.path, json.dumps(self.entries, ensure_ascii=False, indent=2).encode("utf-8"))
+
+
+async def limit_notice(page):
+    return any(LIMIT_NOTICE.search(text) for text in await page.locator(NOTICE).all_inner_texts())
+
+
+async def accepted(page, editor, turns_before):
+    """ChatGPT took the message (a new user turn or an emptied composer) and shows no usage-limit notice."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + ACCEPT_SECONDS
+    while True:
+        if await limit_notice(page):
+            return False
+        text = await editor.evaluate("e => 'value' in e ? e.value : e.innerText")
+        if await page.locator(USER_TURN).count() > turns_before or not text.strip():
+            return not await limit_notice(page)
+        if loop.time() >= deadline:
+            return False
+        await asyncio.sleep(.2)
 
 
 async def prepare(page, name, prompt, journal, submit):
@@ -97,12 +137,18 @@ async def prepare(page, name, prompt, journal, submit):
         send = page.locator('[data-testid="send-button"]').or_(
             page.get_by_role("button", name=re.compile(r"^(send( prompt| message)?|보내기|메시지 보내기|프롬프트 보내기)$", re.I))
         ).first
-        await send.wait_for(state="visible", timeout=10000)
+        await send.click(trial=True, timeout=10000)  # Waits until it can be clicked, without clicking.
+        turns = await page.locator(USER_TURN).count()
+        # Checked again at the last browser step: only the journal write separates it from the click.
         if not await selected_pro(await model_picker(page)):
             raise ValueError("입력 중 모델이 바뀌었습니다. GPT-6 Pro 확인 전에는 전송하지 않습니다.")
         # Persist first: an interrupted browser click can still reach the server.
         journal.record(name, prompt, "check-chat-before-retry")
-        await send.click(timeout=10000)
+        await send.click(timeout=2000)
+        if not await accepted(page, editor, turns):
+            # The area stays check-chat-before-retry and nothing else is opened or sent.
+            raise ValueError(f"{name}: 전송이 확인되지 않았거나 사용량 한도 안내가 보입니다. 이 채팅을 확인하세요. "
+                             "다시 보내지 않고 다음 탭도 열지 않습니다.")
         status = "submit-clicked"
     else:
         status = "draft"
@@ -152,23 +198,34 @@ def safe_name(suggested):
 
 
 def publish(part, folder, name):
-    """Move a finished copy to folder/<name>, else ` (2)`, ` (3)` ...; an existing file is never replaced."""
+    """Link a finished copy in as folder/<name>, else ` (2)`, ` (3)` ...: one atomic step that fails when the
+    name exists, so an existing file is never replaced and an empty or partial file never appears."""
     stem, suffix = os.path.splitext(name)
     number = 1
     while True:
         target = folder / (name if number == 1 else f"{stem} ({number}){suffix}")
-        try:  # O_EXCL claims the name atomically, so a file that appears meanwhile is never overwritten.
-            os.close(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        try:
+            os.link(part, target)
         except FileExistsError:
             number += 1
             continue
-        try:
-            os.replace(part, target)
-        except OSError:
-            with contextlib.suppress(OSError):
-                target.unlink()
-            raise
+        with contextlib.suppress(OSError):
+            os.unlink(part)
         return target
+
+
+def checked_folder(folder):
+    """The images folder itself, created if needed; refused when it is a link or junction to another place.
+    Writes go to this path, never to a resolved one. Swapping the folder after this check needs write
+    access to Simon's files, which the /vibe plan pin already treats as out of scope."""
+    folder = Path(os.path.abspath(folder))
+    folder.mkdir(parents=True, exist_ok=True)
+    isjunction = getattr(os.path, "isjunction", lambda _: False)  # Python 3.12+; realpath catches it too.
+    expected = os.path.join(os.path.realpath(folder.parent), folder.name)
+    if (folder.is_symlink() or isjunction(folder)
+            or os.path.normcase(os.path.realpath(folder)) != os.path.normcase(expected)):
+        raise ValueError(f"이미지 폴더 {folder}가 링크로 다른 곳을 가리킵니다. 일반 폴더로 바꾼 뒤 다시 실행하세요.")
+    return folder
 
 
 class Downloads:
@@ -178,14 +235,17 @@ class Downloads:
         self.folder, self.saves, self.saved, self.failed = folder, set(), [], []
 
     async def keep(self, download, name):
-        part = self.folder / f".{uuid.uuid4().hex}.part"
+        part = None
         try:
+            descriptor, part = tempfile.mkstemp(dir=self.folder, prefix=".", suffix=".part")
+            os.close(descriptor)  # Created exclusively under a unique name; save_as fills it.
             await download.save_as(part)
-            target = publish(part, self.folder, name)
+            target = publish(Path(part), self.folder, name)
         except (Exception, asyncio.CancelledError) as exc:  # The browser can close before the copy finishes.
             self.failed.append(name)
-            with contextlib.suppress(OSError):
-                part.unlink()
+            if part is not None:
+                with contextlib.suppress(OSError):
+                    os.unlink(part)
             print(f"다운로드 저장 실패: {name}: {exc}", file=sys.stderr, flush=True)
             return
         self.saved.append(target)
@@ -206,6 +266,8 @@ class Downloads:
         """Wait for every copy, including ones that start meanwhile; fail the run if any was lost."""
         while self.saves:
             await asyncio.gather(*list(self.saves), return_exceptions=True)
+            # Gathering finished copies need not yield; this lets their callbacks drop them (or name them).
+            await asyncio.sleep(0)
         if self.failed:
             raise SystemExit("다운로드 저장 실패(ChatGPT에서 다시 내려받으세요): " + ", ".join(self.failed))
 
@@ -215,9 +277,7 @@ async def set_manual_download_folder(context, folder):
     # context closes; redirecting Chromium's download folder over CDP raced with that and
     # lost finished files. Copy every user-clicked download out with save_as instead, from
     # every tab of the context, without overwriting an existing file.
-    folder = Path(folder).resolve()
-    folder.mkdir(parents=True, exist_ok=True)
-    downloads = Downloads(folder)
+    downloads = Downloads(checked_folder(folder))
 
     def watch(page):
         page.on("download", downloads.on_download)
@@ -228,9 +288,10 @@ async def set_manual_download_folder(context, folder):
     return downloads
 
 
-async def open_chats(args, prompts, journal_path):
+async def open_chats(args, prompts, journal):
     from playwright.async_api import Error as BrowserError, async_playwright
 
+    folder = checked_folder(args.brief.parent / (args.brief.stem + "-images"))  # Before any browser opens.
     # Chromium locks this private profile, including across simultaneous jobs.
     parent = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share")
     profile = parent / "chatgpt-asset-chats" / "browser"
@@ -240,10 +301,8 @@ async def open_chats(args, prompts, journal_path):
         context.on("close", lambda *_: closed.set())
         downloads = None
         try:
-            folder = args.brief.parent / (args.brief.stem + "-images")
             downloads = await set_manual_download_folder(context, folder)
-            print(f"사용자가 다운로드한 이미지의 저장 위치: {folder.resolve()}", flush=True)
-            journal = Journal(journal_path)
+            print(f"사용자가 다운로드한 이미지의 저장 위치: {folder}", flush=True)
             await dispatch(context, prompts, journal, args.tabs, args.submit, closed)
             if not closed.is_set():
                 print("수정과 승인은 각 채팅에서 진행하세요. 창을 닫으면 종료합니다.", flush=True)
@@ -264,16 +323,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("brief", type=Path)
     parser.add_argument("--tabs", type=int, choices=range(1, MAX_TABS + 1), default=MAX_TABS)
+    parser.add_argument("--require-journal", action="store_true",
+                        help="작업 기록 파일이 없으면 아무것도 열지 않습니다(/vibe가 씁니다).")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--submit", action="store_true", help="첫 시안 요청을 전송합니다.")
     mode.add_argument("--check", action="store_true", help="브라우저와 상태 파일 없이 작업지를 검사합니다.")
     args = parser.parse_args()
     prompts = read_brief(args.brief)
-    journal_path = args.brief.with_name(args.brief.name + ".chats.json")
-    pending = list(Journal(journal_path).pending(prompts))
+    # Read once: the queue works from this copy, so the journal is never re-read past this check.
+    journal = Journal(args.brief.with_name(args.brief.name + ".chats.json"), must_exist=args.require_journal)
+    pending = list(journal.pending(prompts))
     print(f"영역 {len(prompts)}개 / 신규 {len(pending)}개 / 동시에 열 작업 탭 최대 {min(args.tabs, len(pending))}개", flush=True)
     if not args.check and pending:
-        asyncio.run(open_chats(args, prompts, journal_path))
+        asyncio.run(open_chats(args, prompts, journal))
 
 
 if __name__ == "__main__":

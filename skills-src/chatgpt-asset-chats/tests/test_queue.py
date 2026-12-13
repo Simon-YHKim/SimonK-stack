@@ -1,9 +1,13 @@
+import argparse
 import asyncio
 import json
+import os
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 try:
     from playwright.async_api import async_playwright
@@ -11,7 +15,18 @@ except ImportError:  # CI does not install Playwright; these tests need a local 
     async_playwright = None
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from open_chats import Journal, dispatch, publish, read_brief, safe_name, set_manual_download_folder
+import open_chats  # noqa: E402
+from open_chats import (Journal, checked_folder, dispatch, publish, read_brief, safe_name,  # noqa: E402
+                        set_manual_download_folder)
+
+
+def link_dir(link, target):
+    """A directory junction on Windows (no privilege needed), a symlink elsewhere."""
+    if sys.platform == "win32":
+        import _winapi
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        os.symlink(target, link, target_is_directory=True)
 
 
 class NameTest(unittest.TestCase):
@@ -32,6 +47,17 @@ class NameTest(unittest.TestCase):
                              [b"a", b"b", b"theirs", b"c"])
             self.assertEqual(len(list(folder.iterdir())), 4)  # No temporary copy is left behind.
 
+    def test_a_failed_publish_leaves_no_final_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            part = folder / ".x.part"
+            part.write_bytes(b"done")
+            with patch.object(open_chats.os, "link", side_effect=PermissionError("denied")), \
+                    patch.object(open_chats.os, "replace", side_effect=PermissionError("denied")), \
+                    self.assertRaises(PermissionError):
+                publish(part, folder, "hero.png")
+            self.assertEqual([p.name for p in folder.iterdir()], [".x.part"])  # Never an empty hero.png.
+
     def test_names_are_safe_on_windows(self):
         cases = {"..\\a/b:c?.png": "b_c_.png", " . ": "download", "report. ": "report", "NUL.png": "_NUL.png",
                  "con": "_con", "Lpt1.tar.gz": "_Lpt1.tar.gz", "COM¹.png": "_COM¹.png",
@@ -39,6 +65,37 @@ class NameTest(unittest.TestCase):
         for suggested, expected in cases.items():
             with self.subTest(suggested=suggested):
                 self.assertEqual(safe_name(suggested), expected)
+
+
+class StateTest(unittest.TestCase):
+    def test_journal_writes_never_follow_a_planted_link(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            victim, state = root / "victim.txt", root / "brief.json.chats.json"
+            victim.write_bytes(b"untouched")
+            for name in (state.name + ".tmp", state.stem + ".tmp"):
+                os.link(victim, root / name)
+            Journal(state).record("a", "prompt", "draft")
+            self.assertEqual(victim.read_bytes(), b"untouched")
+            self.assertEqual(Journal(state).entries["a"]["status"], "draft")
+            self.assertFalse([p for p in root.iterdir() if p.name.startswith(".")])
+
+    def test_a_required_journal_that_is_gone_stops_the_launcher(self):
+        with tempfile.TemporaryDirectory() as temp:
+            missing = Path(temp) / "brief.json.chats.json"
+            with self.assertRaisesRegex(ValueError, "작업 기록"):
+                Journal(missing, must_exist=True)
+            self.assertEqual(Journal(missing).entries, {})  # Run by hand, a first run starts empty.
+
+    def test_images_folder_must_not_lead_elsewhere(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.assertEqual(checked_folder(root / "a-images"), root / "a-images")
+            self.assertTrue((root / "a-images").is_dir())
+            (root / "elsewhere").mkdir()
+            link_dir(root / "b-images", root / "elsewhere")
+            with self.assertRaisesRegex(ValueError, "링크"):
+                checked_folder(root / "b-images")
 
 
 class FakeDownload:
@@ -69,6 +126,70 @@ class FakeContext(FakePage):
         page = FakePage()
         self.handlers["page"](page)
         return page
+
+
+class Bus:
+    """A fake page or context that keeps every handler, as Playwright does."""
+
+    def __init__(self):
+        self.handlers, self.pages = {}, []
+
+    def on(self, event, handler):
+        self.handlers.setdefault(event, []).append(handler)
+
+    def emit(self, event, *args):
+        for handler in list(self.handlers.get(event, [])):
+            handler(*args)
+
+    def open(self):
+        page = Bus()
+        self.pages.append(page)
+        self.emit("page", page)
+        return page
+
+
+class EntryTest(unittest.IsolatedAsyncioTestCase):
+    """open_chats() itself, with a fake Playwright: no browser, no network."""
+
+    async def test_open_chats_keeps_downloads_from_tabs_opened_later(self):
+        with tempfile.TemporaryDirectory() as temp:
+            brief = Path(temp) / "assets.json"
+            brief.write_text(json.dumps({"areas": [{"name": "a", "sample": "b"}]}), encoding="utf-8")
+            prompts = read_brief(brief)
+            journal = Journal(brief.with_name(brief.name + ".chats.json"))
+            journal.record("a", prompts["a"], "submit-clicked")  # Nothing left to open: only downloads.
+            context = Bus()
+
+            class Chromium:
+                async def launch_persistent_context(self, profile, headless):
+                    self.headless = headless
+                    return context
+
+            class Driver:
+                chromium = Chromium()
+
+                async def __aenter__(self):
+                    return self
+
+                async def __aexit__(self, *exc):
+                    return False
+
+            fake = types.ModuleType("playwright.async_api")
+            fake.Error, fake.async_playwright = type("Error", (Exception,), {}), Driver
+            args = argparse.Namespace(brief=brief, tabs=5, submit=False)
+            with patch.dict(sys.modules, {"playwright": types.ModuleType("playwright"), "playwright.async_api": fake}), \
+                    patch.dict(os.environ, {"LOCALAPPDATA": temp}):
+                task = asyncio.create_task(open_chats.open_chats(args, prompts, journal))
+                async with asyncio.timeout(5):
+                    while len(context.handlers.get("close", [])) < 2:  # The queue has run.
+                        await asyncio.sleep(.01)
+                gate = asyncio.Event()
+                gate.set()
+                context.open().emit("download", FakeDownload("hero.png", b"ok", gate))  # A tab Simon opened.
+                context.emit("close")
+                await asyncio.wait_for(task, 5)
+            self.assertFalse(Driver.chromium.headless)
+            self.assertEqual((brief.parent / "assets-images" / "hero.png").read_bytes(), b"ok")
 
 
 class DrainTest(unittest.IsolatedAsyncioTestCase):
@@ -114,9 +235,10 @@ class DrainTest(unittest.IsolatedAsyncioTestCase):
 
 
 PICKER = '<button data-testid="model-switcher-dropdown-button">6 Pro</button>'
-FORM = PICKER + """<textarea id="prompt-textarea"></textarea>
-<button data-testid="send-button" onclick="window.sent.push(document.querySelector('textarea').value)">Send</button>
-<script>window.sent = [];</script>"""
+# Sending empties the composer, as ChatGPT does when it takes a message.
+SEND = """<button data-testid="send-button" onclick="const t = document.querySelector('textarea');
+window.sent.push(t.value); t.value = ''">Send</button>"""
+FORM = PICKER + '<textarea id="prompt-textarea"></textarea>' + SEND + "<script>window.sent = [];</script>"
 
 
 @unittest.skipUnless(async_playwright, "Playwright is not installed")
@@ -218,6 +340,45 @@ class QueueTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "모델이 바뀌었습니다"):
             await dispatch(self.ctx, self.prompts(1), Journal(self.state), 5, True, self.closed)
         self.assertEqual(await self.ctx.pages[0].evaluate("window.sent"), [])
+
+    async def test_model_switch_while_waiting_for_send_blocks_it(self):
+        # The send button turns usable only later, and the model changes at that moment.
+        self.form = FORM.replace(SEND, SEND.replace("<button ", "<button disabled ")) + """<script>
+          setTimeout(() => { document.querySelector('[data-testid=send-button]').disabled = false;
+            document.querySelector('[data-testid=model-switcher-dropdown-button]').textContent = 'High'; }, 400);
+        </script>"""
+        with self.assertRaisesRegex(ValueError, "모델이 바뀌었습니다"):
+            await dispatch(self.ctx, self.prompts(1), Journal(self.state), 5, True, self.closed)
+        self.assertEqual(await self.ctx.pages[0].evaluate("window.sent"), [])
+        self.assertFalse(self.state.exists())
+
+    async def test_a_new_user_turn_also_shows_the_send_was_taken(self):
+        self.form = FORM.replace("t.value = ''", "document.body.insertAdjacentHTML('beforeend', "
+                                 "'<div data-message-author-role=user>sent</div>')")
+        await dispatch(self.ctx, self.prompts(1), Journal(self.state), 5, True, self.closed)
+        self.assertEqual(Journal(self.state).entries["0"]["status"], "submit-clicked")
+
+    async def test_an_unconfirmed_send_stops_the_queue(self):
+        cases = {"no-evidence": FORM.replace("t.value = ''", "0"),  # The click did nothing visible.
+                 "usage-limit": FORM.replace("t.value = ''", "t.value = ''; document.body.insertAdjacentHTML("
+                                             "'beforeend', '<div role=alert>You have reached your usage limit.</div>')")}
+        for case, form in cases.items():
+            with self.subTest(case=case), patch.object(open_chats, "ACCEPT_SECONDS", 1):
+                self.form, state = form, self.root / f"{case}.json"
+                for page in list(self.ctx.pages):
+                    await page.close()
+                with self.assertRaisesRegex(ValueError, "다시 보내지 않고"):
+                    await dispatch(self.ctx, self.prompts(3), Journal(state), 5, True, self.closed)
+                self.assertEqual(len(self.ctx.pages), 1)  # No further tab is opened or sent.
+                self.assertEqual(Journal(state).entries, {"0": {"digest": Journal.digest(self.prompts(3)["0"]),
+                                                               "status": "check-chat-before-retry"}})
+                # Rerunning never sends that area again.
+                await self.ctx.pages[0].close()
+                self.form = FORM
+                await dispatch(self.ctx, self.prompts(3), Journal(state), 5, True, self.closed)
+                self.assertEqual(Journal(state).entries["0"]["status"], "check-chat-before-retry")
+                self.assertEqual([await p.evaluate("window.sent") for p in self.ctx.pages],
+                                 [[self.prompts(3)["1"]], [self.prompts(3)["2"]]])
 
     async def test_disabled_image_action_blocks_send(self):
         self.form = FORM + '<button disabled>Create image</button>'

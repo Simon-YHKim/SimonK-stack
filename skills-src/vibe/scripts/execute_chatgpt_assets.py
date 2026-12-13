@@ -5,7 +5,8 @@ The bound chatgpt-asset-chats skill opens visible ChatGPT tabs, at most five at 
 GPT-6 Pro before every send. Simon revises, approves and downloads in those tabs. This runner sends
 nothing itself, never retries and never falls back to Codex image_gen or a paid API. An open tab or
 a sent sample is not a finished asset: an area is final only after `confirm` records the files Simon
-approved and downloaded for that chat, and the node is complete only when every area is final.
+approved and downloaded for that chat, and the node is complete only when every area the run started
+with is final.
 
     python execute_chatgpt_assets.py check   --plan plan.json --node art --brief C:/work/assets.json
     python execute_chatgpt_assets.py run     --plan plan.json --node art --brief C:/work/assets.json --submit
@@ -14,12 +15,13 @@ approved and downloaded for that chat, and the node is complete only when every 
         --area 배경 --file bg.png
 
 The plan pins SKILL.md, scripts/open_chats.py and scripts/pro_model.py by SHA-256. Every command checks
-those bytes against the digest-checked plan (never against the status file) and runs only them: the
-launcher starts in a separate interpreter that loads the same pinned bytes, with no script or working
-folder on its import path. `run` stays alive while the browser is open; start it in the background.
+those bytes against the digest-checked plan (never against the status file). No command runs skill code
+in this process: `run` starts the launcher in a separate interpreter that loads the same pinned bytes,
+with no script or working folder on its import path, and the others read the brief and the journal
+themselves. `run` stays alive while the browser is open; start it in the background.
 `confirm --file` takes paths inside `<brief stem>-images/` (relative paths are read from that folder).
 
-Exit codes: 0 ok, 2 usage or plan problem, 3 refused, 4 the launcher failed or could not start.
+Exit codes: 0 ok, 2 usage or plan problem, 3 refused, 4 the launcher or a state write failed.
 """
 from __future__ import annotations
 
@@ -33,7 +35,8 @@ import re
 import stat
 import subprocess
 import sys
-import types
+import tempfile
+import time
 from datetime import datetime, timezone
 
 if __name__ == "__main__":
@@ -46,6 +49,8 @@ STATE_BY_JOURNAL = {"draft": "draft_open", "submit-clicked": "waiting_review",
                     "check-chat-before-retry": "uncertain_check_chat"}
 SENT = ("submit-clicked", "check-chat-before-retry")
 LAUNCHER, HELPER = orchestrate.CHATGPT_WEB_CODE
+LOCK_WAIT_SECONDS = 10
+HEX64 = re.compile(r"[0-9a-f]{64}")
 # Run in a separate interpreter (-B -E -P: no bytecode, no PYTHON* variables, no script or working
 # folder on sys.path). It loads the helper and the launcher from bytes it checks against the plan's
 # hashes itself, so a file swapped after the runner's own check is not executed either.
@@ -96,17 +101,58 @@ def file_sha256(path):
 
 
 def brief_paths(brief):
-    """The files the launcher derives from the brief path, plus this runner's status file."""
+    """The files the launcher derives from the brief path, plus this runner's status and lock files."""
     brief = Path(brief).resolve()
     return {"brief": brief, "journal": brief.with_name(brief.name + ".chats.json"),
             "status": brief.with_name(brief.name + ".vibe.json"),
+            "lock": brief.with_name(brief.name + ".vibe.lock"),
             "images": brief.parent / (brief.stem + "-images")}
 
 
+def write_atomic(path, data):
+    """Replace path through a temporary file created exclusively beside it (O_EXCL, unique name), so a
+    link planted at a predictable temporary name is never followed. Swapping the folder itself between
+    checks needs write access to Simon's files: the trust model of bound_skill below."""
+    descriptor, scratch = tempfile.mkstemp(dir=path.parent, prefix="." + path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(data)
+        os.replace(scratch, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(scratch)
+        raise
+
+
 def write_json(path, value):
-    scratch = path.with_name(path.name + ".tmp")
-    scratch.write_bytes((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
-    os.replace(scratch, path)
+    try:
+        write_atomic(path, (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    except OSError as exc:
+        raise Refused("IMAGE_WEB_STATE_WRITE_FAILED", 4, f"{path.name}: {type(exc).__name__}") from None
+
+
+@contextlib.contextmanager
+def status_lock(paths):
+    """One writer of the status file at a time (`run`, `confirm`); a lock left behind names its file."""
+    deadline = time.monotonic() + LOCK_WAIT_SECONDS
+    while True:
+        try:
+            descriptor = os.open(paths["lock"], os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            break
+        except FileExistsError:
+            if time.monotonic() >= deadline:
+                raise Refused("IMAGE_WEB_STATUS_LOCKED", detail=str(paths["lock"]) + " exists; delete it only "
+                              "when no other command for this brief is running") from None
+            time.sleep(.05)
+        except OSError as exc:
+            raise Refused("IMAGE_WEB_STATE_WRITE_FAILED", 4, f"{paths['lock'].name}: {type(exc).__name__}") from None
+    try:
+        with os.fdopen(descriptor, "w") as stream:
+            stream.write(str(os.getpid()))
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(paths["lock"])
 
 
 def inside(path, folder):
@@ -123,38 +169,19 @@ def images_root(paths):
     return images
 
 
-def load_launcher(code):
-    """open_chats.py (read_brief, Journal, ...) from the verified bytes; its `import pro_model` gets the
-    verified helper. Nothing is imported from the skill folder and no bytecode is written."""
-    def module_from(name, relpath):
-        path, data = code[relpath]
-        module = types.ModuleType(name)
-        module.__file__ = str(path)
-        exec(compile(data, str(path), "exec", dont_inherit=True), module.__dict__)
-        return module
-
-    saved = sys.modules.pop("pro_model", None)
-    try:
-        sys.modules["pro_model"] = module_from("pro_model", HELPER)
-        module = module_from("chatgpt_asset_open_chats", LAUNCHER)
-    except Exception as exc:
-        raise Refused("IMAGE_WEB_LAUNCHER_UNLOADABLE", detail=type(exc).__name__) from None
-    finally:
-        sys.modules.pop("pro_model", None)
-        if saved is not None:
-            sys.modules["pro_model"] = saved
-    if not callable(getattr(module, "read_brief", None)) or not callable(getattr(module, "Journal", None)):
-        raise Refused("IMAGE_WEB_LAUNCHER_UNLOADABLE", detail="read_brief/Journal")
-    return module
-
-
 def bound_skill(skill):
-    """The skill the plan pinned (D-149): SKILL.md, the launcher and its helper, byte for byte."""
+    """The skill the plan pinned (D-149): SKILL.md, the launcher and its helper, byte for byte.
+
+    Trust model (D-149 review, kept by decision): the pin comes from the plan the planner made from the
+    installed skill's catalog hash; these bytes are hashed again here, and the bootstrap hashes them
+    once more before they run. Forging a matching plan needs write access to Simon's files, and with
+    that access the skill itself could be edited; D-121's executor trusts its plan the same way. The
+    hashes are only checked here: no skill code runs in this process."""
     files = skill.get("files") if isinstance(skill, dict) else None
     if (not isinstance(skill, dict) or skill.get("name") != orchestrate.CHATGPT_ASSET_SKILL
             or not isinstance(skill.get("path"), str) or not isinstance(skill.get("sha256"), str)
             or not isinstance(files, dict) or sorted(files) != sorted(orchestrate.CHATGPT_WEB_CODE)
-            or not all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in files.values())):
+            or not all(isinstance(v, str) and HEX64.fullmatch(v) for v in files.values())):
         raise Refused("IMAGE_WEB_ROUTE_REQUIRED", 2)
     skill_md = Path(skill["path"])
     if skill_md.name != "SKILL.md" or not skill_md.is_file():
@@ -169,27 +196,60 @@ def bound_skill(skill):
             raise Refused("IMAGE_WEB_LAUNCHER_OUTSIDE_SKILL", detail=relpath)
         if not path.is_file():
             raise Refused("IMAGE_WEB_LAUNCHER_MISSING", detail=relpath)
-        data = path.read_bytes()
-        if hashlib.sha256(data).hexdigest() != files[relpath]:
+        if file_sha256(path) != files[relpath]:
             raise Refused("IMAGE_WEB_SKILL_CHANGED", detail=relpath)
-        code[relpath] = (path, data)
-    return {"skill_md": skill_md.resolve(), "code": code, "files": dict(files), "module": load_launcher(code)}
+        code[relpath] = path
+    return {"skill_md": skill_md.resolve(), "code": code, "files": dict(files)}
 
 
-def read_prompts(module, brief):
-    if not brief.is_file():
+def words(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def brief_prompts(path):
+    """Each area's first message, built exactly as open_chats.read_brief builds it (a test holds the two
+    equal), so the runner reads a brief without running skill code."""
+    if not path.is_file():
         raise Refused("IMAGE_WEB_BRIEF_INVALID", 2, "brief not found")
     try:
-        return module.read_brief(brief)
-    except (ValueError, OSError, TypeError, AttributeError) as exc:
+        brief = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
         raise Refused("IMAGE_WEB_BRIEF_INVALID", 2, str(exc)) from None
+    areas = brief.get("areas") if isinstance(brief, dict) else None
+    if (not isinstance(brief, dict) or not isinstance(brief.get("style", ""), str)
+            or not isinstance(areas, list) or not areas):
+        raise Refused("IMAGE_WEB_BRIEF_INVALID", 2, "a JSON object with a string style and at least one area")
+    prompts = {}
+    for area in areas:
+        if not isinstance(area, dict) or not all(words(area.get(k)) for k in ("name", "sample")):
+            raise Refused("IMAGE_WEB_BRIEF_INVALID", 2, "every area needs a name and a sample")
+        name = area["name"].strip()
+        finals = area.get("finals", [])
+        if name in prompts or not isinstance(finals, list) or not all(map(words, finals)):
+            raise Refused("IMAGE_WEB_BRIEF_INVALID", 2, name + ": unique name, finals a list of strings")
+        lines = [f"에셋 영역: {name}", brief.get("style", "").strip(), area["sample"].strip(),
+                 "지금은 대표 시안 이미지 한 장만 생성해 줘. 수정 의견은 이 채팅에서 줄게."]
+        if finals:
+            lines += ["내가 이 시안을 명시적으로 승인한 뒤 만들 최종 에셋:",
+                      *(f"- {item.strip()}" for item in finals),
+                      "승인 전에는 위 목록을 생성하지 말아 줘. 승인 후 같은 시안을 기준으로 각 변형을 별도 이미지로 만들어 줘."]
+        prompts[name] = "\n".join(line for line in lines if line)
+    return prompts
 
 
-def read_journal(module, path):
+def prompt_digest(prompt):
+    return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+
+
+def read_journal(path):
+    """The launcher's journal: {area: {"digest", "status"}}; missing means nothing was opened."""
     try:
-        return module.Journal(path)
-    except (ValueError, OSError, TypeError) as exc:
+        entries = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except (OSError, ValueError) as exc:
         raise Refused("IMAGE_WEB_JOURNAL_INVALID", detail=str(exc)) from None
+    if not isinstance(entries, dict) or not all(isinstance(e, dict) for e in entries.values()):
+        raise Refused("IMAGE_WEB_JOURNAL_INVALID")
+    return entries
 
 
 def planned_node(plan_path, node_id, fresh):
@@ -221,16 +281,18 @@ def planned_node(plan_path, node_id, fresh):
 def prepare(args, fresh, pending=True):
     plan, node = planned_node(args.plan, args.node, fresh)
     skill = bound_skill(node["handoff"].get("skill"))
-    module, paths = skill["module"], brief_paths(args.brief)
-    prompts = read_prompts(module, paths["brief"])
-    journal = read_journal(module, paths["journal"])
-    ctx = {"plan": plan, "node": node, "skill": skill, "module": module, "paths": paths,
-           "prompts": prompts, "journal": journal}
+    paths = brief_paths(args.brief)
+    prompts = brief_prompts(paths["brief"])
+    entries = read_journal(paths["journal"])
+    ctx = {"plan": plan, "node": node, "skill": skill, "paths": paths, "prompts": prompts, "entries": entries}
     if pending:
-        try:
-            ctx["pending"] = list(journal.pending(prompts))
-        except ValueError as exc:  # An opened area's prompt changed; revisions belong in its own chat.
-            raise Refused("IMAGE_WEB_BRIEF_CHANGED", detail=str(exc)) from None
+        ctx["pending"] = []
+        for name, prompt in prompts.items():
+            if name not in entries:
+                ctx["pending"].append(name)
+            elif entries[name].get("digest") != prompt_digest(prompt):
+                # An opened area's prompt changed; revisions belong in its own chat.
+                raise Refused("IMAGE_WEB_BRIEF_CHANGED", detail=name)
     ctx["limit"] = min(orchestrate.MAX_WEB_TABS, node["handoff"].get("max_tabs", orchestrate.MAX_WEB_TABS))
     return ctx
 
@@ -240,7 +302,7 @@ def check(args):
     paths = ctx["paths"]
     images_root(paths)
     emit({"ok": True, "command": "check", "node": args.node, "skill": str(ctx["skill"]["skill_md"]),
-          "launcher": str(ctx["skill"]["code"][LAUNCHER][0]), "brief": str(paths["brief"]),
+          "launcher": str(ctx["skill"]["code"][LAUNCHER]), "brief": str(paths["brief"]),
           "areas": len(ctx["prompts"]), "pending": len(ctx["pending"]),
           "tabs_to_open": min(ctx["limit"], len(ctx["pending"])), "images_dir": str(paths["images"]),
           "journal": str(paths["journal"]), "status_file": str(paths["status"])})
@@ -248,10 +310,12 @@ def check(args):
 
 
 def launcher_argv(skill, brief, tabs, submit):
-    """The pinned launcher with the pinned helper, loaded by BOOTSTRAP from bytes it checks itself."""
+    """The pinned launcher with the pinned helper, loaded by BOOTSTRAP from bytes it checks itself. The
+    launcher refuses to open anything when the journal this runner created is gone (--require-journal)."""
     argv = [sys.executable, "-B", "-E", "-P", "-c", BOOTSTRAP,
-            str(skill["code"][LAUNCHER][0]), skill["files"][LAUNCHER],
-            str(skill["code"][HELPER][0]), skill["files"][HELPER], str(brief), "--tabs", str(tabs)]
+            str(skill["code"][LAUNCHER]), skill["files"][LAUNCHER],
+            str(skill["code"][HELPER]), skill["files"][HELPER], str(brief), "--tabs", str(tabs),
+            "--require-journal"]
     return argv + (["--submit"] if submit else [])
 
 
@@ -260,27 +324,47 @@ def launch(argv, cwd):
     return subprocess.Popen(argv, cwd=cwd)
 
 
+def run_key(plan, node):
+    return plan["run_id"], node["id"], plan["plan_digest"]
+
+
 def run(args):
     ctx = prepare(args, fresh=True)
     paths, plan, node = ctx["paths"], ctx["plan"], ctx["node"]
     images_root(paths)
-    previous = load_status(paths["status"], required=False)
-    if previous is not None and not paths["journal"].exists() and args.submit:
-        raise Refused("IMAGE_WEB_JOURNAL_MISSING", detail=(
-            "A previous run opened chats for this brief and its journal is gone. Check those ChatGPT chats "
-            "before anything is sent again; without --submit the tabs open as unsent drafts."))
-    same_run = previous is not None and (previous.get("run_id"), previous.get("node")) == (plan["run_id"], node["id"])
-    tabs = min(args.tabs or ctx["limit"], ctx["limit"], max(1, len(ctx["pending"])))
-    if not paths["journal"].exists():  # Created before any tab opens, so losing it later is detectable.
-        write_json(paths["journal"], {})
-    status = {"schema_version": 2, "run_id": plan["run_id"], "plan_digest": plan["plan_digest"],
-              "node": node["id"], "brief": str(paths["brief"]), "submit": bool(args.submit), "tabs": tabs,
-              "started_at": utc_now(),
-              # A record of the plan's pin only; every command reads the pin from the plan.
-              "skill": {"name": orchestrate.CHATGPT_ASSET_SKILL, "path": str(ctx["skill"]["skill_md"]),
-                        "sha256": node["handoff"]["skill"]["sha256"], "files": ctx["skill"]["files"]},
-              "areas": previous["areas"] if same_run else {}}
-    write_json(paths["status"], status)
+    with status_lock(paths):
+        previous = load_status(paths["status"], required=False)
+        journal_missing = not paths["journal"].exists()
+        if args.reset_journal and not journal_missing:
+            raise Refused("IMAGE_WEB_JOURNAL_PRESENT", detail="--reset-journal only recreates a missing journal")
+        if previous is not None and journal_missing and not args.reset_journal:
+            raise Refused("IMAGE_WEB_JOURNAL_MISSING", detail=(
+                "A previous run opened chats for this brief and its journal is gone. Check those ChatGPT chats, "
+                "then rerun with --reset-journal; nothing opens or sends until then."))
+        dispatched = (previous or {}).get("dispatch")
+        same_run = (isinstance(dispatched, dict)
+                    and (dispatched.get("run_id"), dispatched.get("node"), dispatched.get("plan_digest"))
+                    == run_key(plan, node))
+        # The run's area set only grows: an area later removed from the brief still has to be final.
+        areas = dict(dispatched["areas"]) if same_run else {}
+        areas.update({name: prompt_digest(prompt) for name, prompt in ctx["prompts"].items()})
+        tabs = min(args.tabs or ctx["limit"], ctx["limit"], max(1, len(ctx["pending"])))
+        if journal_missing:  # Created before any tab opens, so losing it later is detectable.
+            write_json(paths["journal"], {})
+        status = {"schema_version": 3, "run_id": plan["run_id"], "plan_digest": plan["plan_digest"],
+                  "node": node["id"], "brief": str(paths["brief"]), "submit": bool(args.submit), "tabs": tabs,
+                  "started_at": utc_now(),
+                  # A record of the plan's pin only; every command reads the pin from the plan.
+                  "skill": {"name": orchestrate.CHATGPT_ASSET_SKILL, "path": str(ctx["skill"]["skill_md"]),
+                            "sha256": node["handoff"]["skill"]["sha256"], "files": ctx["skill"]["files"]},
+                  "dispatch": {"run_id": plan["run_id"], "node": node["id"], "plan_digest": plan["plan_digest"],
+                               "areas": areas},
+                  "areas": previous["areas"] if same_run else {}}
+        if args.reset_journal:
+            status["journal_reset_at"] = utc_now()  # Simon checked the open chats first.
+        elif same_run and previous.get("journal_reset_at"):
+            status["journal_reset_at"] = previous["journal_reset_at"]
+        write_json(paths["status"], status)
     if not ctx["pending"]:
         emit({"ok": True, "command": "run", "launched": False, "reason": "NOTHING_PENDING",
               "status_file": str(paths["status"])})
@@ -306,7 +390,11 @@ def load_status(path, required=True):
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         raise Refused("IMAGE_WEB_STATUS_INVALID") from None
-    if not isinstance(value, dict) or not isinstance(value.get("areas"), dict):
+    dispatched = value.get("dispatch") if isinstance(value, dict) else None
+    if (not isinstance(value, dict) or not isinstance(value.get("areas"), dict)
+            or not isinstance(dispatched, dict) or not isinstance(dispatched.get("areas"), dict)
+            or not all(isinstance(k, str) and isinstance(v, str) and HEX64.fullmatch(v)
+                       for k, v in dispatched["areas"].items())):
         raise Refused("IMAGE_WEB_STATUS_INVALID")
     return value
 
@@ -321,12 +409,22 @@ def recorded(images, item):
         return False
 
 
+def area_digest(ctx, status, name):
+    """The prompt digest an area must carry: from the brief, or from the run's start if it was removed."""
+    prompt = ctx["prompts"].get(name)
+    return prompt_digest(prompt) if prompt is not None else status["dispatch"]["areas"].get(name)
+
+
 def area_states(ctx, status, images):
-    plan, node, module, journal = ctx["plan"], ctx["node"], ctx["module"], ctx["journal"]
+    plan, node, entries = ctx["plan"], ctx["node"], ctx["entries"]
+    planned = status["dispatch"]["areas"]
     areas = []
-    for name, prompt in ctx["prompts"].items():
-        entry, digest = journal.entries.get(name), module.Journal.digest(prompt)
+    # Judged on every area the run started with, plus any added since; never only on the current brief.
+    for name in list(planned) + [n for n in ctx["prompts"] if n not in planned]:
+        entry, digest = entries.get(name), area_digest(ctx, status, name)
         item, problems = {"name": name}, []
+        if name not in ctx["prompts"]:
+            problems.append("AREA_REMOVED_FROM_BRIEF")
         if entry is None:
             state = "not_opened"
         else:
@@ -358,9 +456,13 @@ def area_states(ctx, status, images):
 def status_context(args):
     ctx = prepare(args, fresh=False, pending=False)
     status = load_status(ctx["paths"]["status"])
-    if (status.get("run_id"), status.get("node")) != (ctx["plan"]["run_id"], ctx["node"]["id"]):
-        raise Refused("IMAGE_WEB_NOT_STARTED", detail="the status file belongs to another run or node; "
+    key = run_key(ctx["plan"], ctx["node"])
+    if (status.get("run_id"), status.get("node"), status.get("plan_digest")) != key:
+        raise Refused("IMAGE_WEB_NOT_STARTED", detail="the status file belongs to another run, node or plan; "
                                                       "start this plan's node with `run` first")
+    dispatched = status["dispatch"]
+    if (dispatched.get("run_id"), dispatched.get("node"), dispatched.get("plan_digest")) != key:
+        raise Refused("IMAGE_WEB_STATUS_INVALID", detail="the recorded area set belongs to another run")
     return ctx, status
 
 
@@ -368,7 +470,7 @@ def show_status(args):
     ctx, status = status_context(args)
     images = images_root(ctx["paths"])
     areas = area_states(ctx, status, images)
-    if all(a["state"] == "final" for a in areas):
+    if areas and all(a["state"] == "final" for a in areas):
         node_state = "complete"
     elif any(a["state"] != "not_opened" for a in areas):
         node_state = "waiting_user"
@@ -383,42 +485,45 @@ def show_status(args):
 
 
 def confirm(args):
-    ctx, status = status_context(args)
-    paths, prompts, journal = ctx["paths"], ctx["prompts"], ctx["journal"]
-    if args.area not in prompts:
-        raise Refused("IMAGE_WEB_AREA_UNKNOWN", detail=args.area)
-    entry = journal.entries.get(args.area) or {}
-    if entry.get("status") in SENT:
-        sent_by = "launcher"
-    elif entry.get("status") == "draft" and args.user_sent:
-        sent_by = "user"  # Opened as a draft; Simon pressed send in the tab.
-    else:
-        raise Refused("IMAGE_WEB_AREA_NOT_SENT", detail=args.area)
-    digest = ctx["module"].Journal.digest(prompts[args.area])
-    if entry.get("digest") != digest:
-        raise Refused("IMAGE_WEB_BRIEF_CHANGED", detail=args.area)
-    images = images_root(paths)
-    if not images.is_dir():
-        raise Refused("IMAGE_WEB_FILE_OUTSIDE_IMAGES", detail=str(images))
-    files, seen = [], set()
-    for raw in args.file:
-        candidate = Path(raw) if Path(raw).is_absolute() else images / raw
-        try:
-            path = candidate.resolve(strict=True)
-        except OSError:
-            raise Refused("IMAGE_WEB_FILE_NOT_FOUND", detail=raw) from None
-        if path == images or not inside(path, images):
-            raise Refused("IMAGE_WEB_FILE_OUTSIDE_IMAGES", detail=raw)
-        info = path.stat()
-        if not stat.S_ISREG(info.st_mode) or info.st_size == 0:
-            raise Refused("IMAGE_WEB_FILE_EMPTY_OR_NOT_REGULAR", detail=raw)
-        name = path.relative_to(images).as_posix()
-        if name not in seen:
-            seen.add(name)
-            files.append({"name": name, "sha256": file_sha256(path), "size": info.st_size})
-    status["areas"][args.area] = {"confirmed_at": utc_now(), "sent_by": sent_by, "run_id": ctx["plan"]["run_id"],
-                                  "node": ctx["node"]["id"], "prompt_digest": digest, "files": files}
-    write_json(paths["status"], status)
+    paths = brief_paths(args.brief)
+    with status_lock(paths):  # Read, check and write the status file as one step.
+        ctx, status = status_context(args)
+        entries = ctx["entries"]
+        if args.area not in ctx["prompts"] and args.area not in status["dispatch"]["areas"]:
+            raise Refused("IMAGE_WEB_AREA_UNKNOWN", detail=args.area)
+        entry = entries.get(args.area) or {}
+        if entry.get("status") in SENT:
+            sent_by = "launcher"
+        elif entry.get("status") == "draft" and args.user_sent:
+            sent_by = "user"  # Opened as a draft; Simon pressed send in the tab.
+        else:
+            raise Refused("IMAGE_WEB_AREA_NOT_SENT", detail=args.area)
+        digest = area_digest(ctx, status, args.area)
+        if entry.get("digest") != digest:
+            raise Refused("IMAGE_WEB_BRIEF_CHANGED", detail=args.area)
+        images = images_root(paths)
+        if not images.is_dir():
+            raise Refused("IMAGE_WEB_FILE_OUTSIDE_IMAGES", detail=str(images))
+        files, seen = [], set()
+        for raw in args.file:
+            candidate = Path(raw) if Path(raw).is_absolute() else images / raw
+            try:
+                path = candidate.resolve(strict=True)
+            except OSError:
+                raise Refused("IMAGE_WEB_FILE_NOT_FOUND", detail=raw) from None
+            if path == images or not inside(path, images):
+                raise Refused("IMAGE_WEB_FILE_OUTSIDE_IMAGES", detail=raw)
+            info = path.stat()
+            if not stat.S_ISREG(info.st_mode) or info.st_size == 0:
+                raise Refused("IMAGE_WEB_FILE_EMPTY_OR_NOT_REGULAR", detail=raw)
+            name = path.relative_to(images).as_posix()
+            if name not in seen:
+                seen.add(name)
+                files.append({"name": name, "sha256": file_sha256(path), "size": info.st_size})
+        status["areas"][args.area] = {"confirmed_at": utc_now(), "sent_by": sent_by,
+                                      "run_id": ctx["plan"]["run_id"], "node": ctx["node"]["id"],
+                                      "prompt_digest": digest, "files": files}
+        write_json(paths["status"], status)
     emit({"ok": True, "command": "confirm", "area": args.area, "state": "final", "files": files,
           "status_file": str(paths["status"])})
     return 0
@@ -438,6 +543,8 @@ def parser():
         if name == "run":
             cmd.add_argument("--submit", action="store_true", help="send each area's first sample request")
             cmd.add_argument("--tabs", type=int, choices=range(1, orchestrate.MAX_WEB_TABS + 1))
+            cmd.add_argument("--reset-journal", action="store_true",
+                             help="recreate a missing journal after Simon checked the chats already open")
         if name == "confirm":
             cmd.add_argument("--area", required=True)
             cmd.add_argument("--file", action="append", required=True)
