@@ -47,6 +47,10 @@ jobs:
         run: python3 -B -m unittest discover -s skills-src/vibe/scripts -p test_codex_probe.py -q
       - name: Offline Codex image runner regressions (fake transport; no Codex or image calls)
         run: python3 -B -m unittest discover -s skills-src/vibe/scripts -p test_execute_codex_image.py -q
+      - name: ChatGPT web image lane regressions (D-149; routed mock pages only, browser parts skip without Playwright)
+        run: python3 -B -m unittest discover -s skills-src/vibe/scripts -p test_execute_chatgpt_assets.py -q
+      - name: chatgpt-asset-chats launcher tests (skip without Playwright)
+        run: python3 -B -m unittest discover -s skills-src/chatgpt-asset-chats/tests -p 'test_*.py' -q
       - name: vibe Gemini Argon prose runner tests (D-126)
         run: python3 -B -m unittest discover -s skills-src/vibe/scripts -p test_execute_agy_prose.py -q
       - name: vibe local GUI tool observation tests (D-129)

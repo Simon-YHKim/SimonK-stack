@@ -586,7 +586,7 @@ class ModelRegistryTests(unittest.TestCase):
         # candidates only; measured included usage and measured capability decide at plan time, so the
         # notes state the orchestration structure and make no availability claims.
         policy = json.loads((REFERENCES / "task-fit-policy.json").read_text(encoding="utf-8"))
-        self.assertEqual(policy["version"], "2026-12-13-rank.3")
+        self.assertEqual(policy["version"], "2026-12-13-rank.4")
         start, end = (datetime.fromisoformat(policy[k]) for k in ("checked_at", "valid_until"))
         self.assertEqual(end - start, timedelta(days=7))
         self.assertFalse([row for rows in profiles_of(policy) for row in rows if "argon" in str(row)])
@@ -612,6 +612,9 @@ class ModelRegistryTests(unittest.TestCase):
                          (["gpt-6.3-astra@high"], ["claude-sonnet-5-5@xhigh"]))
         self.assertEqual([row["tool"] for row in profiles["COMPUTER_USE"]],
                          ["dots", "playwright", "codex-computer-use", "computer-use"])
+        # D-149: the ChatGPT web lane first; Codex image_gen only when the request names it.
+        self.assertEqual([(row["tool"], row["rank"], row["basis"]) for row in profiles["IMAGE_GENERATION"]],
+                         [("chatgpt-web", 0, ["D-149"]), ("codex-image", 1, ["D-121"]), ("host-image", 2, ["D-32"])])
         # Single-vendor first ranks are Simon's choice; vendor balance (D-141) starts at their second rank.
         vendor = lambda name: name.split("-", 1)[0]
         single = {task for task, rows in profiles.items() if all("model" in r for r in rows)

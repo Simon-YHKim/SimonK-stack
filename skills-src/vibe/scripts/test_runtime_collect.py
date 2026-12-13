@@ -294,6 +294,7 @@ class RuntimeCollectionTests(unittest.TestCase):
         self.assertEqual(orchestrate.assess_image_tool(tool, {}, {}, NOW), [])
         plan = orchestrate.make_plan({"run_id": "image-fixture", "steps": [{
             "id": "draw", "task_type": "IMAGE_GENERATION", "task": "Draw a circle",
+            "image_tool": "codex-image",  # D-149: the Codex lane only when it is named.
             "skills": [], "depends_on": [], "writes": False}]}, {}, snapshot, NOW)
         self.assertEqual(plan["status"], "ready", plan["steps"][0]["errors"])
         self.assertEqual(plan["steps"][0]["handoff"]["kind"], "codex-image")

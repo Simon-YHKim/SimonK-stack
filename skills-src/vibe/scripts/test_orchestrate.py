@@ -3223,7 +3223,7 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(p["steps"][0]["route"]["candidate_id"], "generic")  # resource_rank inside the tolerance
 
     def test_tool_ranking_orders_image_tools_and_a_blocked_prose_tool_names_the_fallback(self):
-        image = self.typed("IMAGE_GENERATION", task="Draw an original blue circle")
+        image = self.typed("IMAGE_GENERATION", image_tool="codex-image", task="Draw an original blue circle")
         ranking = self.task_fit_fixture(task_type="IMAGE_GENERATION")
         ranking["profiles"] = {
             "IMAGE_GENERATION": [{"tool": "codex-image", "rank": 0, "basis": ["D-121"]},
@@ -3255,7 +3255,7 @@ class OrchestrationTests(unittest.TestCase):
         self.assertIn("PROSE_QUOTA_UNVERIFIED", node["selection"]["skipped"][0]["reasons"])
 
     def test_image_generation_is_never_a_text_vision_route(self):
-        image = self.typed("IMAGE_GENERATION")
+        image = self.typed("IMAGE_GENERATION", image_tool="codex-image")
         for surface in ("claude", "codex"):
             with self.subTest(surface=surface):
                 fake = candidate(surface=surface, capabilities=["image_generation", "vision"])
@@ -3271,7 +3271,7 @@ class OrchestrationTests(unittest.TestCase):
             self.plan([step(kind="image")])
 
     def test_image_generation_requires_atomic_subscription_host_tool(self):
-        image = self.typed("IMAGE_GENERATION", task="Draw an original blue circle")
+        image = self.typed("IMAGE_GENERATION", image_tool="codex-image", task="Draw an original blue circle")
         tool = image_tool()
         p = self.plan([image], image_tools=[tool], host_ref="fixture-host",
                       interaction_ref="fixture-interaction")
@@ -3321,7 +3321,7 @@ class OrchestrationTests(unittest.TestCase):
                                    interaction_ref="fixture-interaction")["status"], "blocked")
 
     def test_image_quota_requires_account_bound_evidence(self):
-        image = self.typed("IMAGE_GENERATION")
+        image = self.typed("IMAGE_GENERATION", image_tool="codex-image")
         for change in ({"evidence": []}, {"account_ref": None},
                        {"account_ref": "other-account"},
                        {"surface": "claude"}, {"transport": "cli"}):
@@ -3336,7 +3336,7 @@ class OrchestrationTests(unittest.TestCase):
                     image, NOW))
 
     def test_image_tool_malformed_billing_fails_closed(self):
-        image = self.typed("IMAGE_GENERATION")
+        image = self.typed("IMAGE_GENERATION", image_tool="codex-image")
         for billing in (None, [], "subscription"):
             with self.subTest(billing=billing):
                 tool = image_tool(billing=billing)
@@ -3351,7 +3351,7 @@ class OrchestrationTests(unittest.TestCase):
 
     def test_codex_image_gen_routes_under_the_usage_gate_only(self):
         # D-121: no host context, provider hard cap or atomic adapter is required.
-        image = self.typed("IMAGE_GENERATION", task="Draw an original blue circle")
+        image = self.typed("IMAGE_GENERATION", image_tool="codex-image", task="Draw an original blue circle")
         p = self.plan([image], image_tools=[codex_image_tool()])
         self.assertEqual(p["status"], "ready", p["steps"][0]["errors"])
         node = p["steps"][0]
@@ -3370,7 +3370,7 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(self.plan([image], image_tools=[info])["status"], "ready")
 
     def test_codex_image_gen_blocks_on_d74_conditions(self):
-        image = self.typed("IMAGE_GENERATION")
+        image = self.typed("IMAGE_GENERATION", image_tool="codex-image")
         stale = (datetime.fromisoformat(NOW) - timedelta(minutes=30)).isoformat()
         cases = {
             "IMAGE_QUOTA_UNVERIFIED": [{"quota": {"used_pct": 85}}, {"quota": {"used_pct": None}},
@@ -3474,7 +3474,7 @@ class OrchestrationTests(unittest.TestCase):
             self.plan([self.typed("WRITING", kind="prose"), review], prose_tools=[agy_prose_tool()])
 
     def test_image_route_prefers_the_less_used_tool(self):
-        image = self.typed("IMAGE_GENERATION")
+        image = self.typed("IMAGE_GENERATION", image_tool="codex-image")
         host = image_tool(quota={**image_tool()["quota"], "used_pct": 50})
         p = self.plan([image], image_tools=[codex_image_tool(), host], host_ref="fixture-host",
                       interaction_ref="fixture-interaction")
@@ -3490,7 +3490,7 @@ class OrchestrationTests(unittest.TestCase):
         import run_state
 
         tool = image_tool()
-        image = self.typed("IMAGE_GENERATION", task="Draw an original blue circle")
+        image = self.typed("IMAGE_GENERATION", image_tool="codex-image", task="Draw an original blue circle")
         plan = self.plan([image], image_tools=[tool], host_ref="fixture-host",
                          interaction_ref="fixture-interaction")
         receipt = {"request_id": execute_image.request_identity(plan, "read"),
@@ -3548,7 +3548,7 @@ class OrchestrationTests(unittest.TestCase):
         import run_state
 
         tool = image_tool()
-        image = self.typed("IMAGE_GENERATION", task="Draw an original blue circle")
+        image = self.typed("IMAGE_GENERATION", image_tool="codex-image", task="Draw an original blue circle")
         plan = self.plan([image], image_tools=[tool], host_ref="fixture-host",
                          interaction_ref="fixture-interaction")
 
@@ -3863,7 +3863,7 @@ class OrchestrationTests(unittest.TestCase):
                 if row.startswith("| `KOREAN_PROSE`"):
                     # D-143: Simon ranked Astra @high for Korean prose; shorter text runs lower.
                     self.assertIn("`gpt-6.3-astra` @high", row)
-                elif "gpt-" in row:
+                elif re.search(r"\bgpt-", row):  # A model id; "chatgpt-asset-chats" (D-149) is a skill.
                     self.assertRegex(row, r"gpt-6\.(?:3-astra` @xhigh|2-sol`)")
         self.assertNotIn("shadow-only", text)
         self.assertNotIn("Advisory starting points", text)

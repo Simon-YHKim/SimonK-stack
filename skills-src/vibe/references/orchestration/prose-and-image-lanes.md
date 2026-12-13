@@ -7,7 +7,8 @@ its file, including sections that this text calls "above" or "below".
 
 The model-release watch (`references/model-release-watch.md`) records the dated sources behind the table. Claude and
 Codex use the same table and acceptance standard but may have different eligible routes. `IMAGE_GENERATION` compiles
-to `kind=image`, never text-model `VISION`. D-121 (Simon, 2026-10-24): it runs on Codex's built-in `image_gen` under
+to `kind=image`, never text-model `VISION`. D-149 (Simon, 2026-12-13): by default it runs in the ChatGPT web lane
+(below); Codex `image_gen` (D-121) runs only when the request names it, under
 the D-74 usage gate only (ChatGPT login, verified account, fresh `codex` usage under 85 percent, no reached limit).
 Run `python scripts/execute_codex_image.py --prompt-file <brief> --out <absolute .png>` (`--transparent` for alpha):
 one `codex exec`, PNG from the rollout, a receipt beside it, no retry. Exit 3 is a usage refusal; never switch to a
@@ -31,9 +32,69 @@ unknown none. So Astra runs at low, medium or high and Sonnet at medium, high or
 `effort_by_length`. Astra keeps its D-101 xhigh pin everywhere else; `OWNER_EFFORT_EXCEPTIONS` admits low to high
 for `KOREAN_PROSE` only, in the policy check, the planner and the Codex CLI runner.
 
+## ChatGPT web image lane (D-149)
+
+Hub D-149 (Simon, 2026-12-13): image assets (backgrounds, characters, icons) are made in the ordinary ChatGPT web
+UI that Simon watches, which saves Codex image-generation usage. `requested_image_tool(step)` picks the lane. An
+explicit `image_tool` (`chatgpt-web` or `codex-image`) wins. Otherwise a `task`, `acceptance`, `brief` or `notes`
+text that names Codex image generation ("Codex image_gen", "codex 이미지", "코덱스 이미지", "image_gen으로") picks
+the D-121 lane, unless the same text turns Codex down ("Codex 말고", "Codex 이미지 토큰 아끼게"). Everything else is
+`chatgpt-web`. The planner records the choice as `image_request: {tool, source}`.
+
+The web lane needs `chatgpt-asset-chats` in the catalog as a filesystem skill with a SHA-256. The planner binds it
+(name, path, sha256) like a `skills` entry and never assesses `runtime.image_tools` for the node. Without it the node
+is blocked with `IMAGE_WEB_SKILL_NOT_FOUND` and `IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL`, and `selection.on_blocked`
+says "ask Simon"; an eligible Codex tool is not taken. The route is surface `chatgpt`, vendor `openai`, transport
+`chatgpt-web`, model `gpt-6-pro`, billing `{mode: subscription, attended: true, api_fallback_disabled: true}`,
+`reserved_upper_usd` 0 and `actual_usd` null. The handoff:
+
+```json
+{"kind": "chatgpt-web", "skill": {"name": "chatgpt-asset-chats", "path": "<SKILL.md>", "sha256": "<hex>"},
+ "read_skills": ["<SKILL.md>"], "runner": "scripts/execute_chatgpt_assets.py", "max_tabs": 5,
+ "model_check": "GPT-6 Pro before every send", "completion": "user-confirmed", "auto_fallback": null,
+ "brief_rules": ["<four rules>"], "states": ["not_opened", "draft_open", "waiting_review",
+ "uncertain_check_chat", "final"], "status_on_dispatch": "waiting_user"}
+```
+
+The host writes one UTF-8 JSON brief in the skill's format: a shared `style`, and per area a `name`, one
+representative `sample` and its `finals`. Independent areas (background, character) are separate chats; one
+character's expressions and poses stay in one area as its finals. The first request per area is one sample. Simon
+revises and approves in that tab; an approved sample that meets the delivery spec is used as is, and only the missing
+variants follow in the same chat. Simon downloads with ChatGPT's own button into `<brief stem>-images/`.
+
+The runner is stdlib only, with no network, no retry and no fallback. Exit 0 is ok, 2 a usage or plan problem, 3 a
+refusal and 4 a failed launcher.
+
+```text
+python scripts/execute_chatgpt_assets.py check   --plan plan.json --node <id> --brief <brief.json>
+python scripts/execute_chatgpt_assets.py run     --plan plan.json --node <id> --brief <brief.json> --submit [--tabs N]
+python scripts/execute_chatgpt_assets.py status  --brief <brief.json>
+python scripts/execute_chatgpt_assets.py confirm --brief <brief.json> --area <name> --file <file> [--file <file>] [--user-sent]
+```
+
+- `check` verifies the plan digest and the node's route and handoff. It refuses a bound `SKILL.md` whose SHA-256
+  changed (`IMAGE_WEB_SKILL_CHANGED`, exit 3) and a launcher that resolves outside the skill folder, validates the
+  brief with the launcher's own `read_brief`, and prints the area count, the pending count and the tabs to open
+  (at most five).
+- `run` needs a fresh ready plan. It writes `<brief>.vibe.json`, starts the skill's `scripts/open_chats.py` with the
+  brief, `--tabs` and `--submit`, and returns when Simon closes the browser, so start it in the background. From the
+  sixth area on, each tab opens only after Simon closes one.
+- `status` merges the launcher journal `<brief>.chats.json` with `<brief>.vibe.json`. Each area is `not_opened`,
+  `draft_open`, `waiting_review` (sent), `uncertain_check_chat` (the click may not have reached ChatGPT; check that
+  chat before anything is resent) or `final`. The node is `complete` only when every area is final, otherwise
+  `waiting_user` (or `not_started`). A confirmed file that changes or disappears drops its area back.
+- `confirm` runs only after Simon says the area is approved and downloaded. The area must have been sent
+  (`--user-sent` for a draft Simon sent from the tab), and every file must be a non-empty regular file inside
+  `<brief stem>-images/`. Name, SHA-256 and size are recorded atomically.
+
+Report open tabs and sent samples as waiting for Simon's review, never as done. When GPT-6 Pro cannot be confirmed or
+the image tool is disabled, the launcher stops that area and says why: report it and ask Simon. Codex `image_gen`
+runs only on a new request that names it.
+
 ## Codex image lane (D-121)
 
-Hub D-121 (Simon, 2026-10-24: "이미지 생성은 codex 그냥 시켜. 막지마."): an
+Hub D-121 (Simon, 2026-10-24: "이미지 생성은 codex 그냥 시켜. 막지마."); since D-149 only a request that
+names Codex image generation takes this lane. Such an
 `IMAGE_GENERATION` node runs on Codex's built-in `image_gen` through
 `codex exec`. The lane uses the same D-74 included-usage gate as other Codex
 work and needs no provider hard cap or idempotent lookup.

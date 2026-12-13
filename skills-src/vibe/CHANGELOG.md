@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.43.0 — 2026-12-13 (D-149)
+
+- `IMAGE_GENERATION` defaults to the ChatGPT web lane: the new `chatgpt-asset-chats` skill opens visible ChatGPT tabs (at most five; the sixth area waits for a closed tab) and checks GPT-6 Pro before every send, and Simon revises, approves and downloads in those tabs. The planner binds the skill (name, path, SHA-256) and routes `chatgpt-web` (surface `chatgpt`, model `gpt-6-pro`, attended subscription, API fallback off, USD 0 reserved). Without the skill the node is blocked with `IMAGE_WEB_SKILL_NOT_FOUND` and asks Simon; it never takes an eligible Codex tool or a paid API.
+- Codex `image_gen` (D-121) runs only when the request names it ("Codex image_gen", "codex 이미지", "코덱스 이미지", "image_gen으로") or sets `image_tool: codex-image`; a step's explicit `image_tool` wins over its text, and text that turns Codex down keeps the web lane. The D-121 path is otherwise unchanged; its selection records the passed-over web rank as `CODEX_IMAGE_REQUESTED`.
+- `scripts/execute_chatgpt_assets.py` (`check`, `run`, `status`, `confirm`) runs the bound launcher and tracks each area as `not_opened`, `draft_open`, `waiting_review`, `uncertain_check_chat` or `final`. A node is `complete` only when every area is final, and an area becomes final only through `confirm` with non-empty files inside `<brief stem>-images/`, recorded with SHA-256 and size. A changed `SKILL.md`, a launcher outside the skill folder, an unsent area or a file outside the images folder is refused.
+- Task ranking `2026-12-13-rank.4`: `IMAGE_GENERATION` is ChatGPT web (D-149) → Codex `image_gen` (D-121) → host image adapter (D-32), and "ask Simon" when every route is blocked.
+
 ## 2.42.0 — 2026-12-13 (D-148 P1)
 
 - Skill cards: `skills-src/<name>/vibe.json` describes a skill to /vibe (role, task types, phase, priority, inputs, outputs, evidence, portability, digest, visibility, pinned SKILL.md hash). 29 repo skills have one: the 23 in the task-fit `skill_hints` table, the coordinators `simonk`, `app-dev-orchestrator`, `dev-orchestrator`, `security-orchestrator`, `phase4-game-orchestrator` (with `autoplan`, `role: recipe`) and `vibe`. The 5 hinted skills outside this repo are in `references/external-skill-cards.json`. Digests are empty for now. Only `role`, `task_types`, `priority`, `digest`, `visibility` and `source_sha256` are required; `phase`, `inputs`, `outputs`, `evidence` and `portable` are checked when present.

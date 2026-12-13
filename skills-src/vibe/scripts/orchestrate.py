@@ -211,6 +211,25 @@ INCLUDED_USAGE_CEILING_PCT = 85
 # same D-74 included-usage gate. The D-32 host-image contract remains available.
 CODEX_IMAGE_TRANSPORT = "codex-image"
 CODEX_IMAGE_TOOL_REF = "image_gen"
+# Hub D-149 (Simon 2026-12-13): image assets are made in the ChatGPT web UI Simon watches, through the
+# chatgpt-asset-chats skill: one brief, one sample per area, revisions and approval in the same tab, and
+# Simon downloads. Every tab is GPT-6 Pro, checked before each send. Codex image_gen (D-121) runs only when
+# the request names it; a blocked web lane asks Simon and never falls back to Codex or a paid API.
+CHATGPT_WEB_TRANSPORT = "chatgpt-web"
+CHATGPT_ASSET_SKILL = "chatgpt-asset-chats"
+CHATGPT_WEB_MODEL = "gpt-6-pro"
+MAX_WEB_TABS = 5
+IMAGE_TOOLS = (CHATGPT_WEB_TRANSPORT, CODEX_IMAGE_TRANSPORT)
+IMAGE_TEXT_FIELDS = ("task", "acceptance", "brief", "notes")
+CODEX_IMAGE_NAMED = re.compile(
+    r"(?:codex|코덱스)\s*(?:의\s*)?(?:image[\s_-]?gen|이미지|image|그림)|image[_-]?gen"
+    r"|(?:codex|코덱스)\s*(?:으로|로)[^\n.!?]{0,20}?(?:이미지|그려|그림|만들)", re.I)
+# Mentions that turn Codex down ("Codex 말고", "Codex 이미지 토큰 아끼게") do not choose it.
+CODEX_IMAGE_DECLINED = re.compile(
+    r"(?:codex|코덱스|image[_-]?gen)[^\n.!?]{0,20}?(?:말고|대신|없이|빼고|아끼|아껴|절약|줄이|줄여|쓰지\s*말|쓰지\s*마|금지|토큰"
+    r"|tokens?|quota|usage|credits?)"
+    r"|(?:without|instead\s+of|not|no|avoid|save|saving|skip|don't\s+use)\s+(?:the\s+|using\s+)?(?:codex|image[_-]?gen)",
+    re.I)
 # Hub D-126 (Simon 2026-11-16, D-107 inside /vibe): Korean prose drafts run on Gemini 4
 # Neon, falling back to Carbon (D-133; Argon leaves Antigravity on 2026-11-30), through
 # `agy --print` (execute_agy_prose.py) under the same D-74 usage gate.
@@ -242,7 +261,7 @@ CODEX_COMPUTER_FACTS = ("feature", "plugin", "node_repl", "pipe", "node_runtime"
 # dots works on its own computer: the public web and the apps connected to Simon's ChatGPT.
 DOTS_SCOPES = frozenset({"public-web", "connected-app"})
 SCREEN_SCOPES = DOTS_SCOPES | {"local"}
-RANKING_TOOLS = {"image": frozenset({CODEX_IMAGE_TRANSPORT, "host-image"}),
+RANKING_TOOLS = {"image": frozenset({CHATGPT_WEB_TRANSPORT, CODEX_IMAGE_TRANSPORT, "host-image"}),
                  "prose": frozenset({AGY_PROSE_TRANSPORT, *agy_lanes.PROSE_MODELS}),
                  "gui": frozenset({"bot", DOTS_TOOL, CODEX_COMPUTER_TOOL, *GUI_LOCAL_TOOLS})}
 SCREEN_ACTIONS = frozenset({"read", "input", "submit", "publish", "delete", "settings", "login", "payment"})
@@ -1919,6 +1938,60 @@ def image_tool_route(tool):
             "valid_until": valid_until.isoformat(), "runtime_observed_at": tool["observed_at"]}
 
 
+def requested_image_tool(step):
+    """D-149: (tool, source). An explicit image_tool wins, then a request that names Codex image
+    generation picks the D-121 lane; everything else is the ChatGPT web lane."""
+    if "image_tool" in step:
+        if step["image_tool"] not in IMAGE_TOOLS:
+            raise ValueError("image_tool must be chatgpt-web or codex-image")
+        return step["image_tool"], "image_tool"
+    parts = []
+    for field in IMAGE_TEXT_FIELDS:
+        value = step.get(field)
+        parts.extend([value] if isinstance(value, str) else
+                     [v for v in value if isinstance(v, str)] if isinstance(value, list) else [])
+    text = "\n".join(parts)
+    if CODEX_IMAGE_NAMED.search(text) and not CODEX_IMAGE_DECLINED.search(text):
+        return CODEX_IMAGE_TRANSPORT, "text"
+    return CHATGPT_WEB_TRANSPORT, "default"
+
+
+def chatgpt_web_skill(item):
+    """The catalog record of the D-149 skill when it is a readable file pinned by its hash."""
+    if (not isinstance(item, dict) or item.get("origin") != "filesystem"
+            or not isinstance(item.get("path"), str) or not item["path"]
+            or not isinstance(item.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", item["sha256"])):
+        return None
+    return item
+
+
+def chatgpt_web_route(now):
+    """D-149: Simon runs the tabs on Simon's own ChatGPT plan; nothing is reserved or spent here."""
+    evidence = ["attended: visible ChatGPT web tabs on Simon's own subscription, GPT-6 Pro checked before "
+                "every send; no API key, no Codex image_gen and no automatic fallback"]
+    until = instant(now) + timedelta(seconds=DEFAULT_TTL)
+    return {"candidate_id": CHATGPT_WEB_TRANSPORT + ":" + CHATGPT_ASSET_SKILL, "surface": "chatgpt",
+            "vendor": SURFACES["chatgpt"], "transport": CHATGPT_WEB_TRANSPORT,
+            "tool_ref": CHATGPT_ASSET_SKILL, "host_ref": None, "interaction_ref": None,
+            "model": CHATGPT_WEB_MODEL, "requested_effort": None, "effective_effort": None,
+            "billing": {"mode": "subscription", "verified": True, "attended": True,
+                        "account_ref": "chatgpt-asset-chats-profile", "api_fallback_disabled": True,
+                        "evidence": evidence},
+            "quota": {"used_pct": None, "state": "attended", "observed_at": now, "evidence": evidence},
+            "reserved_upper_usd": 0.0, "actual_usd": None,
+            "valid_until": until.isoformat(), "runtime_observed_at": now}
+
+
+CHATGPT_WEB_BRIEF_RULES = (
+    "Write the brief once: a shared style, and per area one representative sample plus its final variants.",
+    "Independent areas (background, character) get separate chats; one character's expressions and poses "
+    "stay in one area as its finals.",
+    "Ask first for one sample per area; Simon revises and approves in the same tab. An approved sample that "
+    "already meets the delivery spec is used as is.",
+    "Make only the variants still needed, in the same chat; Simon downloads with ChatGPT's own button.")
+CHATGPT_WEB_STATES = ("not_opened", "draft_open", "waiting_review", "uncertain_check_chat", "final")
+
+
 def agy_bucket_bound(tool):
     buckets = tool.get("quota", {}).get("bucket")
     slug = tool.get("tool_ref")
@@ -2175,6 +2248,7 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
         s.pop("gate_fallback", None)  # Only this planner writes it (D-102); a request cannot supply one.
         s.pop("selection", None)  # Likewise for the D-127 selection record.
         s.pop("panel", None)  # And the D-143 panel members.
+        s.pop("image_request", None)  # And the D-149 image tool choice.
         s["skill_paths"] = []
         s["skill_bindings"] = []
         if (s.get("kind") not in ("local", "llm", "gui", "image", "prose")
@@ -2241,6 +2315,40 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
             if bot_allowed(s, fit_policy, now) and "vibe-bot" not in s.get("skills", []):
                 errors.append("BOT_SKILL_REQUIRED")
         if s["kind"] == "image":
+            choice, source = requested_image_tool(s)
+            s["image_request"] = {"tool": choice, "source": source}
+        if s["kind"] == "image" and choice == CHATGPT_WEB_TRANSPORT:
+            # D-149: no image tool is assessed here, so a blocked web lane cannot slide into Codex.
+            item = chatgpt_web_skill(catalog.get(CHATGPT_ASSET_SKILL))
+            if item is None:
+                errors += ["IMAGE_WEB_SKILL_NOT_FOUND", "IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL"]
+                s["selection"] = selection_record(fit_policy, "situational", "IMAGE_WEB_SKILL_NOT_FOUND")
+                s["selection"]["on_blocked"] = "ask Simon"
+            elif CHATGPT_ASSET_SKILL in ancestor_names or item.get("canonical_name") in ancestor_names:
+                errors += ["RECURSIVE_SKILL", "IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL"]
+            elif errors:
+                errors.append("IMAGE_GENERATION_REQUIRES_VERIFIED_TOOL")
+            else:
+                binding = {k: copy.deepcopy(item[k]) for k in
+                           ("name", "canonical_name", "origin", "path", "resource_uri", "sha256",
+                            "host_ref", "observed_at", "manifest_digest", "evidence") if k in item}
+                if not any(b.get("name") == binding.get("name") for b in s["skill_bindings"]):
+                    s["skill_bindings"].append(binding)
+                if item["path"] not in s["skill_paths"]:
+                    s["skill_paths"].append(item["path"])
+                entries, why = task_ranking(fit_policy, s.get("task_type"), now)
+                rank = next((e["rank"] for e in entries or () if e.get("tool") == CHATGPT_WEB_TRANSPORT), None)
+                s["selection"] = (selection_record(fit_policy, "ranked", rank=rank) if rank is not None
+                                  else selection_record(fit_policy, "situational", why or "TOOL_NOT_RANKED"))
+                s["route"] = chatgpt_web_route(now)
+                s["handoff"] = {"kind": CHATGPT_WEB_TRANSPORT, "skill": copy.deepcopy(binding),
+                                "read_skills": s["skill_paths"],
+                                "runner": "scripts/execute_chatgpt_assets.py",
+                                "max_tabs": MAX_WEB_TABS, "model_check": "GPT-6 Pro before every send",
+                                "completion": "user-confirmed", "auto_fallback": None,
+                                "brief_rules": list(CHATGPT_WEB_BRIEF_RULES),
+                                "states": list(CHATGPT_WEB_STATES), "status_on_dispatch": "waiting_user"}
+        elif s["kind"] == "image":
             image_tools = runtime.get("image_tools", [])
             if not isinstance(image_tools, list):
                 image_tools = []
@@ -2276,6 +2384,9 @@ def make_plan(request, catalog, runtime, now=None, registry=None, task_fit_polic
                                     "read_skills": s["skill_paths"],
                                     "atomic_subscription_only": True,
                                     "idempotent_lookup_required": True}
+            for item in (s.get("selection") or {}).get("skipped", []):
+                if item.get("tool") == CHATGPT_WEB_TRANSPORT:
+                    item["reasons"] = ["CODEX_IMAGE_REQUESTED"]  # Passed over by request, not missing.
         if s["kind"] == "prose":
             prose_tools = runtime.get("prose_tools", [])
             if not isinstance(prose_tools, list):
