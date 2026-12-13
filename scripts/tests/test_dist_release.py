@@ -499,16 +499,17 @@ class PublishWorkflowTests(unittest.TestCase):
         # D-143 (2026-12-13): vibe 2.38.0 screen order (dots, Playwright, Terra, Opus) and Korean prose ranks 2-3 (PR build run 49081375721).
         # D-143 (2026-12-13): vibe 2.39.0 Codex CLI generation probe and canary receipts (PR build run 49083262443).
         # D-143 (2026-12-13): vibe 2.40.0 + ai-debate 0.2.12 --ignore-rules on every codex exec, host research (PR build run 49086396102).
+        # D-147 (2026-12-13): vibe 2.41.0 context diet: SKILL.md 21 KB, orchestration index + 14 topic files (PR build run 49091982471).
         # D-135 follow-up (2026-11-29): vibe 2.30.3 (failed runtime surface on the report's first line; PR build run 46206803157).
         allow = dist.validate_allow(json.loads((ROOT / dist.ALLOW).read_text(encoding="utf-8")))
         self.assertEqual(allow["schema_version"], 2)
         self.assertEqual(allow["scope"], "five-plugin-dist-v1")
-        self.assertEqual(allow["decision"], "D-143")
-        self.assertEqual(allow["source_commit"], "a9e209ddd6d096f116e8a118551fa42807052ef0")
+        self.assertEqual(allow["decision"], "D-147")
+        self.assertEqual(allow["source_commit"], "30a03227e6bed011389d4c54bf4cd56f3e51b5fa")
         self.assertEqual(allow["content_digest"],
-                         "0d15b0ac85e431f5c2610877700ebb400376dc5deb0e659b6a19fe13963bfc6b")
+                         "609ae9c7f30f0dddd5a61b47d82cc0553de0a9c9b3c0a0288b86d8a9e49d1a09")
         self.assertEqual(allow["codex_content_digest"],
-                         "a2ee3296273a38142bfe9e51a6013b093dca35aaae16f647a8d181ac53a85aa2")
+                         "0aff40719bde0ec91ae6e65f0c61616fe06c0518ea2ef6eebfaf6da09468cd22")
 
 
 class StageTests(unittest.TestCase):

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.41.0 — 2026-12-13
+
+- The orchestration contract is split into topic files under `references/orchestration/` (run contract, discovery, Gstack isolation, runtime snapshot, coding principles, durable state, QA completion gate, screen work, prose and image lanes, the Claude, Codex and Grok CLI adapters, the Orca adapter and Orca preparation). `references/orchestration.md` is now an index that keeps every previous section heading, so existing links and anchors still resolve, and states when to read each topic.
+- SKILL.md is reduced from 34,575 to 21,296 bytes. It keeps the entry points, discovery steps (including protected-root exclusions before any scan), planning and routing rules, the D-128 and D-143 coding, panel and escalation rules, the dispatch-time billing and quota rules, the generated task ranking, a short execution summary and the accounting rules, and replaces the blanket instruction to read the whole contract with targeted pointers, including explicit triggers for the Codex generation probe, Gstack isolation on workers, the guarded Bot adapter and durable-state settlement. Detailed gate text, adapter details and the Legacy Orca routing section were moved verbatim into the topic files and `references/legacy-orca-routing.md`.
+- No rule, script or routing behavior changed. A line-level check confirmed that every non-blank line of the previous SKILL.md and orchestration contract is still present; the only rewritten lines are pointer sentences, link targets and the index's Contents list, which is rebuilt as anchor links whose text matches every section heading exactly, including the previously missing CLI adapter and Korean prose entries.
+
 ## 2.40.0 — 2026-12-13
 
 - Every `codex exec` this skill builds (CLI worker, image driver, Terra Computer Use handoff, direct argv) adds `--ignore-rules`. The 2.39.0 probe's rollout showed that without it Codex puts the user's approved command prefixes, 49 local E:\ paths, into the prompt it sends to OpenAI. `~/.codex/AGENTS.md` is still sent; only a separate CODEX_HOME would drop it, and that would also drop the login.

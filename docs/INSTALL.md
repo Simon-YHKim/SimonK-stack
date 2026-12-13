@@ -188,7 +188,7 @@ run-state 67 tests, `.agents` QA 경로 33 tests PASS. 소스 selftest 180,
 Skill-Gen 통합 24, 전체 141 skill 품질 검사도 PASS. 이는 오프라인 계약/경로 검증이며
 모델 생성·비용·제품 E2E·전체 플러그인 설치 준비를 증명하지 않는다.
 
-완료 게이트 사용법은 [QA completion gate](../skills-src/vibe/references/orchestration.md#qa-completion-gate).
+완료 게이트 사용법은 [QA completion gate](../skills-src/vibe/references/orchestration/qa-completion-gate.md#qa-completion-gate).
 열린 변경/coding/qa run은 `bind-qa`가 없으면 완료되지 않는다. 검증할 빌드와 계약
 해시를 독립적으로 고정하고, 명시 QA 경로를 사용한다. 이 PC의 공용 QA 경로는
 `C:/Users/202502/.agents/skills/qa`다. 고위험 검토·독립 벤더 리뷰·배포 권한은 별도다.
@@ -770,7 +770,7 @@ inventory의 scope·충돌·digest를 확인하고 같은 순서의 root를 plan
 **PS `-Root`에는 exclusion 전달이 없습니다.** 읽기 허용된 전용 plugin root에만
 사용하고, 보호 경로 제외가 필요하면 Python `plan --root ... --exclude-root ...`를
 직접 사용하세요. 사전 inventory의 제외가 PS 호출에 자동 적용되지는 않습니다.
-상세는 `vibe/references/orchestration.md`의 split-home 절차를 따릅니다.
+상세는 `vibe/references/orchestration/discovery.md`의 split-home 절차를 따릅니다.
 이는 코디네이터 절차이며 실제 호스트의 자동 수집 adapter·설치 검증 완료가 아닙니다.
 `-RegistryPath`는 신뢰한 중앙 registry 입력만 지정합니다.
 이 경로의 테스트는 synthetic runtime으로 수행하며 실제 모델·과금·설치 증명이

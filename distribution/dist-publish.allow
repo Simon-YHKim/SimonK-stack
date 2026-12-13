@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "scope": "five-plugin-dist-v1",
-  "decision": "D-143",
-  "source_commit": "a9e209ddd6d096f116e8a118551fa42807052ef0",
-  "content_digest": "0d15b0ac85e431f5c2610877700ebb400376dc5deb0e659b6a19fe13963bfc6b",
-  "codex_content_digest": "a2ee3296273a38142bfe9e51a6013b093dca35aaae16f647a8d181ac53a85aa2"
+  "decision": "D-147",
+  "source_commit": "30a03227e6bed011389d4c54bf4cd56f3e51b5fa",
+  "content_digest": "609ae9c7f30f0dddd5a61b47d82cc0553de0a9c9b3c0a0288b86d8a9e49d1a09",
+  "codex_content_digest": "0aff40719bde0ec91ae6e65f0c61616fe06c0518ea2ef6eebfaf6da09468cd22"
 }
