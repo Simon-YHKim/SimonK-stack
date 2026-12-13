@@ -2,7 +2,7 @@
 name: retro
 preamble-tier: 2
 version: 2.1.0
-description: "Use when asked to \"weekly retro\", \"what did we ship\", or \"engineering retrospective\". Proactively suggest at the end of a work week or sprint.. Weekly engineering retrospective. Analyzes commit history, work patterns, and code quality metrics with persistent history and trend tracking. Team-aware: breaks down per-person contributions with praise and growth areas"
+description: "Use when a week or sprint should be reviewed — \"weekly retro\", \"what did we ship\", \"주간 회고\". Produces a commit-history retro with per-person contributions, work patterns and quality trends."
 allowed-tools:
   - Bash
   - Read

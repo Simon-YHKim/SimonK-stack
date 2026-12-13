@@ -1,15 +1,6 @@
 ---
 name: caveman
-description: >
-  Use when the user wants ultra-compressed responses to save tokens — triggers
-  "caveman", "케이브맨", "케이브맨 모드", "원시인 모드", "토큰 아껴",
-  "짧게 말해", "be brief", "less tokens", "compact mode", or "/caveman".
-  Produces terse, fragment-style replies that drop articles, filler, and
-  pleasantries while keeping technical substance, code blocks, and error
-  strings exact. Cuts token usage roughly 75 percent. Stays active every
-  response until the user says "stop caveman" or "normal mode". Auto-disables
-  briefly for security warnings, destructive-action confirmations, and
-  multi-step sequences where fragment ordering risks misreading.
+description: "Use when ultra-terse replies should save tokens — \"caveman\", \"케이브맨 모드\", \"토큰 아껴\". Produces fragment-style replies with code and errors exact until \"stop caveman\"; warnings stay in full prose."
 version: 1.0.0
 author: simon-stack
 ---

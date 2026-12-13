@@ -1,10 +1,6 @@
 ---
 name: vibe-update
-description: >
-  Use when "vibe 업데이트", "스택 업데이트 확인", "모델 카탈로그 확인" or
-  "vibe-update" asks what changed for SimonK-stack, gstack, Orca, vendor CLIs,
-  model catalogs, skill copies or plugins on this PC; apply runs only official installers and link repair.
-  Produces a Korean one-line-per-area summary and vibe-update.json.
+description: "Use when \"vibe 업데이트\", \"스택 업데이트 확인\" or \"vibe-update\" asks what changed on this PC for SimonK-stack, gstack, Orca, CLIs, models or plugins. Produces a Korean per-area summary and vibe-update.json; apply runs official installers only."
 version: 0.1.0
 allowed-tools:
   - Bash

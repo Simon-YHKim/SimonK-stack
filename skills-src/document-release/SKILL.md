@@ -2,7 +2,7 @@
 name: document-release
 preamble-tier: 2
 version: 1.1.0
-description: "Use when asked to \"update the docs\", \"sync documentation\", or \"post-ship docs\". Proactively suggest after a PR is merged or code is shipped.. Post-ship documentation update. Reads all project docs, cross-references the diff, updates README/ARCHITECTURE/CONTRIBUTING/CLAUDE.md to match what shipped, polishes CHANGELOG voice, cleans up TODOS, and optionally bumps VERSION"
+description: "Use when shipped code needs the docs synced — \"update the docs\", \"post-ship docs\", \"문서 최신화\". Produces README, ARCHITECTURE and CLAUDE.md updates matching the diff, CHANGELOG polish and an optional VERSION bump."
 allowed-tools:
   - Bash
   - Read

@@ -1,10 +1,6 @@
 ---
 name: founder-context
-description: >-
-  Use when creating founder docs: "/founder-context", "founder context",
-  "4 파일 만들어". Produces me.md, vision.md, design.md and workingstyle.md at the
-  project root via interviews; supports one-file updates, confirms overwrites.
-  Not CLAUDE.md or a glossary.
+description: "Use when creating founder docs — \"/founder-context\", \"founder context\", \"4 파일 만들어\". Produces me.md, vision.md, design.md and workingstyle.md at the project root via interviews; confirms overwrites. Not CLAUDE.md."
 version: 1.0.2
 allowed-tools:
   - Bash

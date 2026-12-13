@@ -1,6 +1,6 @@
 ---
 name: stitch-design-flow
-description: Google Stitch (stitch.withgoogle.com) 용 디자인 프롬프트 생성기. DESIGN.md 를 읽고 Safe/Bold/Wild 3가지 방향의 붙여넣기 가능한 프롬프트를 출력한다. Use this skill proactively whenever the user says things like "디자인 시안 만들어줘", "UI 초안", "Stitch 프롬프트", "와이어프레임 프롬프트 써줘", "목업 프롬프트", "design mockup prompts", "UI prompt for Stitch"—even without mentioning Stitch by name, if they want AI-generated UI mockups for a product defined in DESIGN.md. This skill produces text only (no API calls, no MCP, no image generation). The user pastes the prompts into Stitch web UI manually. Do NOT trigger for live design feedback, HTML generation, or visual QA (use /design-review, /design-html, /design-shotgun instead).
+description: "Use when Google Stitch prompts for UI mockups are wanted — \"Stitch 프롬프트\", \"목업 프롬프트\", \"design mockup prompts\". Produces Safe, Bold and Wild paste-ready prompts from DESIGN.md, text only."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.1.0
 author: simon

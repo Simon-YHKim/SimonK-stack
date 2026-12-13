@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Use when the user asks to refactor, clean up, simplify, or restructure code—triggers include "refactor", "리팩토링", "clean up", "simplify this", "이거 정리해줘", "extract function", "rename variable". Produces structural improvements that preserve behavior, verified by the existing test suite.
+description: "Use when code should be cleaned up without changing behavior — \"리팩토링\", \"이거 정리해줘\", \"refactor\", \"simplify this\". Produces structural improvements verified by the existing tests."
 version: 1.0.0
 author: general-dev
 ---

@@ -1,6 +1,6 @@
 ---
 name: karpathy-guidelines
-description: "Use when starting any coding task (implement, refactor, debug, review)—triggers \"karpathy 원칙으로\", \"4원칙 적용\", \"think before coding\", \"surgical only\". Produces 4-principle enforcement: Think Before Coding (state assumptions, ask if ambiguous), Simplicity First (no speculative features, 200→50 rewrite test), Surgical Changes (every diff line traces to request, no drive-by refactor), Goal-Driven Execution (imperative→declarative test-first goals). Meta-skill referenced by app-dev-orchestrator, dev-orchestrator, and simon-tdd as base behavioral layer."
+description: "Use when a coding task needs Karpathy-style discipline — \"karpathy 원칙으로\", \"think before coding\". Produces work held to four rules: stated assumptions, simplest code, surgical diffs, goal-driven tests."
 allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 version: 1.0.0
 author: simon-stack

@@ -2,7 +2,7 @@
 name: design-shotgun
 preamble-tier: 2
 version: 1.1.0
-description: "Use when: \"explore designs\", \"show me options\", \"design variants\", \"visual brainstorm\", or \"I don't like how this looks\". Proactively suggest when the user describes a UI feature but hasn't seen what it could look like.. Design shotgun: generate multiple AI design variants, open a comparison board, collect structured feedback, and iterate. Standalone design exploration you can run anytime"
+description: "Use when exploring what a UI could look like — \"design variants\", \"show me options\", \"시안 여러 개 보여줘\". Produces several AI design variants on a comparison board, collects feedback and iterates."
 triggers:
   - explore design variants
   - show me design options

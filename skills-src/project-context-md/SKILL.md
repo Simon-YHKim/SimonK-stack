@@ -1,6 +1,6 @@
 ---
 name: project-context-md
-description: Creates or updates the project-root CLAUDE.md file that Claude Code reads at session start. CLAUDE.md should list the verification tools Claude can use autonomously (dev server command, test command, browser URLs, DB access, lint/typecheck) — this realizes the Boris Cherny "verification loop" principle and is often the single most impactful file a project can add for Claude Code productivity. Use this skill whenever the user says things like "CLAUDE.md 만들어줘", "프로젝트 컨텍스트 정리", "Claude Code 설정", "검증 도구 명시", "project claude md", "bootstrap claude code for this repo", "onboard claude to this codebase"—or when entering a new repo that lacks CLAUDE.md. Also run as step 11 of app-dev-orchestrator.
+description: "Use when a repo needs a project CLAUDE.md — \"CLAUDE.md 만들어줘\", \"프로젝트 컨텍스트 정리\", \"bootstrap claude code for this repo\". Produces a CLAUDE.md listing the dev, test, lint, browser and DB commands Claude can verify with."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon

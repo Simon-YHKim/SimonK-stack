@@ -1,18 +1,6 @@
 ---
 name: design-system-page
-description: >
-  Use when the user wants a full design-system catalog page or a printable
-  brand book from an existing design source — triggers "디자인 시스템 만들어",
-  "브랜드 북 만들어", "스타일 가이드 페이지", "design system page",
-  "brand book pdf", "style guide html", or /design-system-page. Reads
-  design.md / DESIGN.md (or a user-supplied brand reference), extracts tokens
-  (color, type, spacing, radius, shadow), then writes a self-contained
-  design-system.html (palette swatches, type scale, spacing ramp, component
-  gallery, logo/icon grid) with inline CSS + inline SVG and a Google Fonts CDN
-  link — zero build. Finally renders an A4 brand-book PDF via headless chromium
-  (chrome/edge --headless --print-to-pdf). Different from /simon-design-first
-  (intake interview) and /design-html (one-off page) — this produces a
-  reference catalog plus a printable book from tokens that already exist.
+description: "Use when existing design tokens should become a catalog page or brand book — \"브랜드 북 만들어\", \"스타일 가이드 페이지\", \"design system page\". Produces a self-contained design-system.html and an A4 brand-book PDF."
 version: 1.1.0
 allowed-tools:
   - Bash

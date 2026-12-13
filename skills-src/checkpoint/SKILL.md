@@ -2,7 +2,7 @@
 name: checkpoint
 preamble-tier: 2
 version: 1.0.0
-description: "Use when asked to \"checkpoint\", \"save progress\", \"where was I\", \"resume\", \"what was I working on\", or \"pick up where I left off\". Proactively suggest when a session is ending, the user is switching context, or before a long break. Save and resume working state checkpoints. Captures git state, decisions made, and remaining work so you can pick up exactly where you left off — even across Conductor workspace handoffs between branches"
+description: "Use when saving or resuming in-session progress — \"checkpoint\", \"save progress\", \"where was I\", \"체크포인트\". Produces a checkpoint of git state, decisions and remaining work, or a resume summary."
 allowed-tools:
   - Bash
   - Read

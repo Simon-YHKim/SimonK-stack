@@ -2,7 +2,7 @@
 name: pair-agent
 preamble-tier: 2
 version: 0.2.0
-description: "Use when asked to: \"pair agent\", \"connect agent\", \"share browser\", \"remote browser\", \"let another agent use my browser\", or \"give browser access\". Voice triggers (speech-to-text aliases): \"pair agent\", \"connect agent\", \"share my browser\", \"remote browser access\". Pair a remote AI agent with your browser. One command generates a setup key and prints instructions the other agent can follow to connect. Works with OpenClaw, Hermes, Codex, Cursor, or any agent that can make HTTP requests. The remote agent gets its own tab with scoped access (read+write by default, admin on request). Produces a setup key and connection instructions for remote agent pairing."
+description: "Use when another AI agent should share this browser — \"pair agent\", \"share browser\", \"remote browser\", \"브라우저 공유\". Produces a setup key and connect instructions; the remote agent gets its own scoped tab."
 triggers:
   - pair with agent
   - connect remote agent

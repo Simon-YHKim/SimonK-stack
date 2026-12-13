@@ -1,6 +1,6 @@
 ---
 name: wiki-ingest
-description: Use when the user adds new source material to the SimonKWiki personal wiki and wants it compiled in. Triggers on "인제스트해줘", "raw에 저장한 글", "방금 클리퍼로 저장한", "이거 위키에 정리해줘", "wiki에 추가해줘", "ingest this", "add this to the wiki", or whenever the user shares a fresh article, paper, or note and shows intent to keep it. Detects the newest not-yet-ingested files under raw/, reads them without modifying raw/, produces a Key Claims / Entities / Concepts summary, asks the user four reflection questions, then on confirmation creates a wiki/sources/ page, updates related entity and concept pages with [[wikilinks]], runs a backlink audit, and updates wiki/index.md and wiki/log.md. For the SimonKWiki v2 Karpathy raw/wiki/Output model.
+description: "Use when new material should be compiled into SimonKWiki — \"인제스트해줘\", \"이거 위키에 정리해줘\", \"ingest this\". Produces a wiki/sources page from unread raw/ files after reflection questions, plus linked-page, index and log updates."
 version: 0.1.0
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 compatibility:

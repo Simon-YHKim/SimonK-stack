@@ -1,7 +1,7 @@
 ---
 name: session-start-hook
 version: 1.0.0
-description: "Use when the user wants to set up a SessionStart hook for Claude Code on the web — triggers \"SessionStart hook 만들어줘\", \"web 세션 환경 세팅\", \"세션 시작 시 자동 설치\", \"hook 추가해줘\", \"create startup hook\", \"setup web session\", \"hook for cloud claude code\", \"bootstrap on session start\". Creates SessionStart hooks that install dependencies and run initial setup so tests/linters work in remote Claude Code sessions. Produces .claude/hooks/session-start.sh with idempotent install logic, marker-based short-circuit, and environment-aware bootstrap (handles both web and local execution)."
+description: "Use when Claude Code on the web needs a SessionStart hook — \"SessionStart hook 만들어줘\", \"세션 시작 시 자동 설치\". Produces .claude/hooks/session-start.sh with idempotent installs so tests and linters run remotely."
 ---
 
 # Startup Hook Skill for Claude Code on the web

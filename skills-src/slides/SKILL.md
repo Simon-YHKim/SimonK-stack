@@ -1,17 +1,6 @@
 ---
 name: slides
-description: >
-  Use when the user wants to build a presentation deck as a single self-contained
-  HTML file — triggers "슬라이드 만들어", "발표자료 만들어", "피치덱 만들어", "프레젠테이션 만들어",
-  "pitch deck", "slide deck", "presentation slides", "html slides", or /slides.
-  Produces a zero-dependency 16:9 HTML deck (one file, embedded CSS+JS, no build,
-  no npm, no reveal.js) using the 3-visual-style-preview-then-pick flow — generate
-  three single-slide style previews first, the user picks one, then the whole deck
-  is rendered in that tone. Includes keyboard nav (arrows/space/F/Esc), print-to-PDF
-  via CSS @page landscape, Pretendard for Korean, density caps, and anti-slop rules
-  (no emoji bullets, monotone tinted-neutral palette, max 3 colors). Different from
-  /design-html (general one-off pages) and /design-shotgun (design variant
-  exploration) — this is specifically presentation decks.
+description: "Use when a presentation deck is wanted as one HTML file — \"슬라이드 만들어\", \"발표자료 만들어\", \"pitch deck\". Produces a zero-dependency 16:9 deck after three style previews, with keyboard navigation and print-to-PDF."
 version: 1.0.0
 allowed-tools:
   - Bash

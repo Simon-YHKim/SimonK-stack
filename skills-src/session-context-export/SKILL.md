@@ -1,6 +1,6 @@
 ---
 name: session-context-export
-description: "Use when the user invokes \"세션 종료\", \"hand-off\", \"context export\", \"다음 세션 준비\", \"세션 저장\", \"/session-context-export\", or 컨텍스트 80%+ 도달 시. Produces (1) sprint state snapshot (.simonk/session-<timestamp>.md), (2) recent commits 양쪽 repo (git log --oneline -10), (3) pending tasks list (사용자 본인 영역 + 자율 가능), (4) re-entry prompt (다음 세션 첫 메시지 template). Context-guardian와 짝. simonK 자율 하네스 완료 후 자동 권장 가능."
+description: "Use when a session ends and its context should be exported — \"세션 종료\", \"세션 저장\", \"context export\". Produces a sprint snapshot (.simonk/session-*.md), recent commits, pending tasks and a re-entry prompt."
 allowed-tools: Read, Bash, Write
 version: 0.1.1
 author: simon-stack

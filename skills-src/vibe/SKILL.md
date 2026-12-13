@@ -1,6 +1,6 @@
 ---
 name: vibe
-description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan for an orchestration: this session splits the outcome into steps, routes each by Simon''s per-task model ranking to Codex, agy, Claude or Orca workers under measured included usage, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon, then merges and verifies the results; executes only with verified $0 subscription coverage and checks CLI/API/MCP before any screen step or vibe-bot handoff.'
+description: "Use when \"/vibe\" routes SimonKStack work across skills and models, \"바이브로 알아서\", image generation or Play Console GUI work. Produces a verified routing plan: Codex, agy, Claude or Orca workers by per-task rank at $0 included usage, CLI/API/MCP checked before any vibe-bot handoff."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 2.40.0
 author: simon-stack

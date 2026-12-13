@@ -1,6 +1,6 @@
 ---
 name: dev-orchestrator
-description: "Use when the user asks to implement a feature, fix a bug, or refactor code—triggers \"기능 구현해줘\", \"버그 고쳐줘\", \"리팩토링 해줘\", \"implement this\", \"fix this\", \"add feature\". Produces a 7-step pipeline: diagnose → structure check (code-health-guard) → TDD test-first (simon-tdd Guard) → scenario testing (test-gen) → code health reactive scan → pre-merge cleanup (review when available) → conventional commit. Chains the available skills into one flow for day-to-day coding. For NEW apps use app-dev-orchestrator, for security use security-orchestrator."
+description: "Use when a feature, fix or refactor in existing code should run the full dev pipeline — \"기능 구현해줘\", \"implement this\". Produces tested, health-checked code and a conventional commit. New apps: app-dev-orchestrator."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon-stack

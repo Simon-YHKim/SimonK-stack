@@ -1,6 +1,6 @@
 ---
 name: nextjs-optimizer
-description: Audits and optimizes Next.js (13+ App Router) projects across 5 performance areas — images (next/image, CLS prevention), render strategy (SSG/ISR/SSR/CSR per-page labeling), code splitting (dynamic imports, bundle < 200KB), script loading (next/script strategies), and data caching (unstable_cache + revalidateTag). Use this skill whenever the user says things like "Next.js 최적화", "Core Web Vitals 개선", "번들 너무 커", "LCP 개선", "optimize Next app", "improve bundle size", "Lighthouse score bad", "slow page load"—and package.json contains "next". Do NOT trigger for Next.js tutorials, project setup, or non-Next.js React apps. Produces an actionable audit with specific file paths and replacement snippets.
+description: "Use when a Next.js 13+ App Router app is slow — \"Next.js 최적화\", \"번들 너무 커\", \"LCP 개선\", \"optimize Next app\". Produces a file-level audit with fixes for images, rendering, code splitting, scripts and caching."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon

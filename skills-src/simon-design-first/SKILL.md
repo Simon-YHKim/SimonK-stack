@@ -1,6 +1,6 @@
 ---
 name: simon-design-first
-description: "Use when the user asks for design, UI, landing page, or website work—triggers \"디자인 만들어줘\", \"UI 만들어줘\", \"랜딩페이지\", \"design this\", \"build a landing page\". Produces a diagnostic (audience/purpose/tone) + 3-5 reference URLs + font options with Google Fonts links, then gets user's direction choice BEFORE any code. Blocks AI from jumping to HTML/CSS. Prevents AI slop (Inter font, pure black, emoji icons, multi-color). Mandatory proxy before /design-consultation, /design-html, /design-shotgun, stitch-design-flow."
+description: "Use when asked for design, UI, landing page or website work — \"디자인 만들어줘\", \"UI 만들어줘\", \"랜딩페이지\", \"design this\". Produces an audience/tone diagnosis, 3-5 references and font options before code. Precedes design-consultation, design-html, design-shotgun."
 allowed-tools: Read, Write, Edit, WebFetch
 version: 1.0.1
 author: simon-stack

@@ -1,6 +1,6 @@
 ---
 name: design-system-keeper
-description: "Use when the user wants to establish, persist, or enforce a design system across sessions—triggers \"디자인 시스템 만들어\", \"디자인 일관성 유지\", \"design drift 막아줘\", \"토큰 추출해줘\", \"design system\", \"design tokens\", \"audit my UI\", \"interface design\", \"keep the design consistent\". Picks one of 6 design directions, captures decisions (spacing/color/type/depth/motion tokens) into a persistent .design-system/system.md that auto-loads next session, EXTRACTS tokens from existing code, and AUDITS components against the system to flag drift. Folds in an anti-generic distinctiveness layer (intentional aesthetic, not maximalism) reconciled with project AI-slop rules. Different from simon-design-first (intake interview) and consistency-guard (data/config schema)."
+description: "Use when a design system must persist across sessions — \"디자인 일관성 유지\", \"토큰 추출해줘\", \"design drift\". Produces .design-system/system.md from a chosen direction or extracted tokens, and flags component drift."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 version: 1.0.0
 author: simon-stack

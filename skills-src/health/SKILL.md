@@ -2,7 +2,7 @@
 name: health
 preamble-tier: 2
 version: 1.1.0
-description: "Use when: \"health check\", \"code quality\", \"how healthy is the codebase\", \"run all checks\", \"quality score\".. Code quality dashboard. Wraps existing project tools (type checker, linter, test runner, dead code detector, shell linter), computes a weighted composite 0-10 score, and tracks trends over time. Produces a weighted 0-10 code quality score with trend tracking."
+description: "Use when the codebase needs a quality score — \"health check\", \"code quality\", \"코드 품질 점검\". Produces a weighted 0-10 score from the project's type checker, linter, tests and dead-code tools, tracked over time."
 triggers:
   - code health check
   - quality dashboard

@@ -1,6 +1,6 @@
 ---
 name: test-gen
-description: "Use when the user asks to write tests, add test coverage, or create a test scenario—triggers include \"테스트 작성\", \"write tests\", \"add test coverage\", \"test this function\", \"unit tests\", \"regression test\", \"시나리오 테스트\", \"E2E 시나리오\", \"edge case 뽑아줘\", \"exhaustive test cases\", \"integration test scenarios\", \"what could go wrong\". Produces meaningful deterministic tests covering golden path, edge cases, error paths, plus comprehensive scenario planning (Happy/Sad/Bad/Race/Boundary/Permission/State categories) for integration and E2E coverage."
+description: "Use when tests or test scenarios should be written — \"테스트 작성\", \"시나리오 테스트\", \"write tests\", \"edge case 뽑아줘\". Produces deterministic golden, edge and error-path tests plus race, boundary and permission scenarios."
 version: 1.1.0
 author: general-dev
 ---

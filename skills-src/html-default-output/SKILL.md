@@ -1,6 +1,6 @@
 ---
 name: html-default-output
-description: "Use when producing a spec, plan, report, PR explanation, or any artifact a person will read and judge — triggers \"HTML로 만들어줘\", \"스펙 정리해줘\", \"리포트 만들어줘\", \"PR 설명\", \"산출물 포맷\", \"make this HTML\", \"output as HTML\", \"one-off editor\". Produces such artifacts as self-contained HTML instead of markdown, and flags candidates for interactive one-off editors (sliders, drag-sort, copy-as-prompt). Length alone never makes a file: HTML is made only when the output serves re-reading, a decision, structure, comparison, accumulation or sharing, and its format floor is global instruction §6."
+description: "Use when a spec, plan, report or PR explanation will be read and judged — \"HTML로 만들어줘\", \"스펙 정리해줘\", \"make this HTML\". Produces self-contained HTML when it serves re-reading, decisions or sharing."
 allowed-tools: Read, Write, Edit, Grep, Glob
 version: 1.1.0
 author: simon-stack

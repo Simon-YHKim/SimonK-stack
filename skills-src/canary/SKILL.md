@@ -2,7 +2,7 @@
 name: canary
 preamble-tier: 2
 version: 1.1.0
-description: "Use when: \"monitor deploy\", \"canary\", \"post-deploy check\", \"watch production\", \"verify deploy\".. Post-deploy canary monitoring. Watches the live app for console errors, performance regressions, and page failures using the browse daemon. Takes periodic screenshots, compares against pre-deploy baselines, and alerts on anomalies. Produces post-deploy health report with anomaly alerts."
+description: "Use when a fresh deploy needs watching — \"canary\", \"post-deploy check\", \"배포 후 모니터링\". Produces a post-deploy health report of console errors, performance regressions and page failures against baselines."
 allowed-tools:
   - Bash
   - Read

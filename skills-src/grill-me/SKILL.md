@@ -1,17 +1,6 @@
 ---
 name: grill-me
-description: >
-  Use when the user wants their plan, design, or spec interrogated before
-  implementation — triggers "그릴미", "꼬치꼬치 물어봐", "내가 놓친 거 찾아줘",
-  "구멍 메워줘", "이 계획 깨봐", "스트레스 테스트", "grill me", "interrogate
-  this plan", "stress test my design", "find holes", or "/grill-me". Produces
-  a relentless one-question-at-a-time interview that walks every branch of
-  the decision tree, with the agent providing its recommended answer for
-  each question. Inspired by mattpocock/skills grill-me. Different from
-  office-hours (YC partner style) and plan-ceo-review (one-shot reviewer) —
-  this is interactive interview that pauses for each user answer before
-  proceeding. Use proactively before simon-tdd RED phase whenever the spec
-  has unresolved ambiguity.
+description: "Use when a plan or spec should be interrogated before building — \"그릴미\", \"이 계획 깨봐\", \"grill me\". Produces a one-question-at-a-time interview through every decision branch, with a recommended answer each time."
 version: 1.0.0
 author: simon-stack
 ---

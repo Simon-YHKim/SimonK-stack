@@ -2,7 +2,7 @@
 name: pr-review
 preamble-tier: 4
 version: 1.0.0
-description: "Use when a branch or PR needs review before landing: \"PR 리뷰\", \"머지 전 리뷰\", \"pre-landing review\", \"review this PR\", /pr-review. Checks the diff against the base branch for SQL safety, LLM trust boundaries, side effects and missing tests, and produces findings with fixes for approval. Not the repo-only /review."
+description: "Use when a branch or PR needs review before landing — \"PR 리뷰\", \"머지 전 리뷰\", \"review this PR\", \"pre-landing review\". Produces findings with fixes on SQL safety, LLM trust boundaries, side effects and missing tests."
 allowed-tools:
   - Bash
   - Read

@@ -1,6 +1,6 @@
 ---
 name: inclusive-ux
-description: Use when designing or auditing UI for elderly, low-tech-literacy, or low-vision users — triggers "고령 UX", "시니어 앱", "노인도 쓰는", "저시력", "저문해", "큰 글씨 지원", "다이내믹 타입", "어르신 화면", "accessibility for elderly", "senior UX", "low literacy", "dynamic type", "font scaling", "large touch targets". Produces an inclusive-UX checklist plus concrete component patterns — OS dynamic-type / font-scaling support (iOS Dynamic Type, Android sp, web rem+zoom), reading-level reduction to grade 6 or below in plain language, progressive disclosure for low cognitive load, large-target high-contrast senior layouts (≥48px, no time pressure), guardian-assisted onboarding, and error-tolerant flows. Complements accessibility-audit (WCAG conformance) by focusing on age and literacy rather than checkbox compliance.
+description: "Use when UI must work for older, low-literacy or low-vision users — \"고령 UX\", \"시니어 앱\", \"큰 글씨 지원\", \"senior UX\". Produces a checklist and patterns: font scaling, plain language, large targets, forgiving flows."
 version: 0.1.0
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch
 compatibility: [claude-code]

@@ -2,7 +2,7 @@
 name: diagram
 preamble-tier: 1
 version: 1.0.0
-description: "Use when a description or mermaid source should become a diagram: \"다이어그램 그려줘\", \"흐름도 만들어줘\", \"draw a diagram\", \"mermaid to svg\", /diagram. Produces the source, an editable .excalidraw file and rendered SVG and PNG. For slide decks use slides."
+description: "Use when a description or mermaid source should become a diagram — \"다이어그램 그려줘\", \"흐름도 만들어줘\", \"draw a diagram\". Produces the source, an editable .excalidraw file and SVG and PNG renders."
 allowed-tools:
   - Bash
   - Read

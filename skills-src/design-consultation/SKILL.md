@@ -2,7 +2,7 @@
 name: design-consultation
 preamble-tier: 3
 version: 1.1.1
-description: "Use when asked to \"design system\", \"brand guidelines\", or \"create DESIGN.md\". Proactively suggest when starting a new project's UI with no existing design system or DESIGN.md.. Design consultation: understands your product, researches the landscape, proposes a complete design system (aesthetic, typography, color, layout, spacing, motion), and generates font+color preview pages. Creates DESIGN.md as your project's design source of truth. For existing sites, use /plan-design-review to infer the system instead"
+description: "Use when a project needs a design system — \"design system\", \"create DESIGN.md\", \"브랜드 가이드\". Produces DESIGN.md (aesthetic, type, color, layout, spacing, motion) with previews. Existing sites: plan-design-review."
 allowed-tools:
   - Bash
   - Read

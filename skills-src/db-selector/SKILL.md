@@ -1,6 +1,6 @@
 ---
 name: db-selector
-description: "Use when the user needs to choose a database or data storage solution—triggers \"DB 뭐 쓰지\", \"데이터베이스 선택\", \"Supabase vs Firebase\", \"PostgreSQL vs MongoDB\", \"DB 필요해?\", \"choose database\", \"which DB\", \"data storage\". Produces a database choice and migration guide from existing and candidate workloads, with cost estimates only when current official prices and usage assumptions are known."
+description: "Use when choosing a database — \"DB 뭐 쓰지\", \"Supabase vs Firebase\", \"which DB\". Produces a database choice and migration guide from real workloads, with costs only from current official prices."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebFetch
 version: 1.0.1
 author: simon-stack

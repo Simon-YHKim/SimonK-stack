@@ -1,6 +1,6 @@
 ---
 name: security-checklist
-description: "Use when auditing web app security—\"RLS 확인\", \"구독 상태 변조 방지\", \"rate limit 점검\", \"예산 한도\", \"check RLS policies\", or \"API cost cap\". Check RLS/grants, privileged fields/webhooks, user/IP limits, and provider/app/user spending controls. Produces an evidence-labeled checklist and regression test plan without paid calls or production changes."
+description: "Use when checking web-app security controls — \"RLS 확인\", \"rate limit 점검\", \"check RLS policies\". Produces an evidence-labeled checklist (RLS, grants, webhooks, limits, spend caps) and regression tests; no paid calls."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.1
 author: simon

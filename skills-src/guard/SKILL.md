@@ -1,7 +1,7 @@
 ---
 name: guard
 version: 0.2.4
-description: "Use when asked for \"guard mode\", \"full safety\", \"lock it down\", \"maximum safety\", \"가드 모드\", \"풀 세이프티\", or before touching prod or debugging live systems. Combines /careful and /freeze: a PreToolUse Bash hook produces deny for HIGH destructive commands and ask for MEDIUM ones, and an Edit/Write hook produces deny outside the chosen directory, including Windows drive paths."
+description: "Use when maximum safety is wanted — \"guard mode\", \"lock it down\", \"가드 모드\". Combines careful and freeze. Produces session hooks that deny HIGH destructive commands, ask on MEDIUM ones and deny edits outside one folder."
 allowed-tools:
   - Bash
   - Read

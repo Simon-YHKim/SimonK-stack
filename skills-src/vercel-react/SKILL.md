@@ -1,7 +1,6 @@
 ---
 name: vercel-react
-description: >-
-  Use when implementing or debugging React/Next.js in a Vercel deployment context — "React 최적화", "Next.js 안정성", "Vercel 성능", "하이드레이션 에러", "react best practices", or /vercel-react. Produces measured, project-compatible boundary, caching, rendering and deployment changes; excludes RN/Expo, generic platform migration and unapproved production or paid settings.
+description: "Use when implementing or debugging React/Next.js on Vercel — \"React 최적화\", \"하이드레이션 에러\", \"react best practices\". Produces measured boundary, caching, rendering and deploy changes. Not RN/Expo."
 version: 0.1.3
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch
 compatibility: [claude-code]
