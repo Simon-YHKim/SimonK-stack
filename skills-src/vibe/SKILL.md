@@ -1,6 +1,6 @@
 ---
 name: vibe
-description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified orchestration plan: this session splits the outcome into steps, routes each step by Simon''s per-task model ranking to Codex, agy, Claude or Orca workers under measured included usage, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon, then merges and verifies the results; executes only with verified $0 subscription coverage and checks CLI/API/MCP before any screen step.'
+description: 'Use when "/vibe" routes SimonKStack work across skills and models, when asked "바이브로 알아서", or for Play Console GUI work. Produces a verified routing plan for an orchestration: this session splits the outcome into steps, routes each by Simon''s per-task model ranking to Codex, agy, Claude or Orca workers under measured included usage, sends image generation to Codex image_gen and Korean prose drafts to Gemini Neon, then merges and verifies the results; executes only with verified $0 subscription coverage and checks CLI/API/MCP before any screen step or vibe-bot handoff.'
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 2.35.0
 author: simon-stack
@@ -13,10 +13,9 @@ reasoning allocation, execution, verification and reporting until that outcome
 is met. Use Claude, Codex (GPT), Antigravity (Gemini), Grok and Grok Bot as five
 execution surfaces, not five independent model vendors.
 
-/vibe is an orchestration structure (D-143). This session is the coordinator: it splits the outcome into steps,
-sends each step to the vendor worker Simon's ranking picks (Codex CLI, agy, the Claude host, Orca), and merges and
-verifies what comes back. Whether a model runs is decided at plan time from measured included usage and measured
-capability, and every skipped rank is recorded with its reason; never assume a model is usable or unusable.
+/vibe is an orchestration (D-143): this session splits the outcome into steps, sends each to the worker Simon's ranking
+picks (Codex CLI, agy, the Claude host, Orca), then merges and verifies. Measured included usage and capability decide each
+route at plan time and skipped ranks are recorded; never assume a model is usable or unusable.
 
 ## Entry points
 
@@ -170,13 +169,9 @@ run-state. Gates never relax in this mode. Recent X discourse has no task type: 
 browsing, corroborated with primary sources.
 
 Coding nodes carry `principles` (D-128: simple is the best, adapted from the Karpathy guidelines): obey them and pass them
-unchanged to workers. D-143 adds Simon's rules: code a person can read and debug, with no comment that only restates it;
-`CODE_COMPLEX` and `CODE_CLEANUP` ask the `REASONING_ABSTRACT` route for direction before a wide or unclear change;
-`PLAN_ARCHITECTURE` sets direction, intent, purpose and structure only; `CODE_REVIEW`, `RESEARCH` and `DESIGN_UI` work as a
-panel of every admitted ranked vendor, settle disagreements in a debate and end in one conclusion (review: with its
-follow-up steps; research and design: with as many dated references as can be found); `KOREAN_DOC` HTML reports keep a
-history and to-do list, use diagrams and motion, offer easy and expert versions and turn decisions into buttons and one
-copyable prompt. Tangled code or file layout is its own reviewed `CODE_CLEANUP` node that preserves behavior on the
+unchanged to workers. D-143 adds Simon's rules (readable code; ask `REASONING_ABSTRACT` before a wide `CODE_COMPLEX` or
+`CODE_CLEANUP` change; direction-only planning; `CODE_REVIEW`/`RESEARCH`/`DESIGN_UI` panels that end in one conclusion;
+`KOREAN_DOC` reports with history, to-do, easy/expert views and decision buttons), detailed in the reference below. Tangled code or file layout is its own reviewed `CODE_CLEANUP` node that preserves behavior on the
 run's changed files (Anthropic code-simplifier pattern); add one after each `scale: large` coding node. Any rename, move
 or deletion it reports stops automatic merging. See [coding principles](references/orchestration.md#coding-principles-and-cleanup-d-128).
 
@@ -189,14 +184,12 @@ one `codex exec`, PNG from the rollout, a receipt beside it, no retry. Exit 3 is
 paid image API; the D-32 `host-image` adapter stays optional. `KOREAN_PROSE` (D-126) is `kind=prose`: one Neon xhigh (D-143) `agy --print` under the same gate, then a required review step fact-checks it. See
 [orchestration](references/orchestration.md).
 
-At invocation, use the [model-release watch](references/model-release-watch.md)
-to refresh official-release evidence without model calls. A Friday local check
-and subsequent pending checks only create candidates and unreviewed public-post captures; they do not alter a
-route. For a newly released model, require a prospective 24-hour public
-feedback window, exact subscription/effort evidence and same-task host tests
-before updating the routing policy. A `review_ready` watch record is not a
-validated model, installation or merge authorization. Existing work continues
-on verified routes while a new model is pending.
+At invocation, use the [model-release watch](references/model-release-watch.md) to refresh official-release evidence
+without model calls. A Friday local check and subsequent pending checks only create candidates and unreviewed
+public-post captures; they do not alter a route. For a newly released model, require a prospective 24-hour public
+feedback window, exact subscription/effort evidence and same-task host tests before updating the routing policy. A
+`review_ready` watch record is not a validated model, installation or merge authorization. Existing work continues on
+verified routes while a new model is pending.
 
 Validate with:
 ```text
@@ -204,57 +197,44 @@ python -B "<skill>/scripts/orchestrate.py" plan --input request.json --runtime r
 python -B "<skill>/scripts/orchestrate.py" ready --input plan.json --events events.json
 ```
 
-A PROTOCOL §35 decision record must come from `/ai-debate` >= 0.2.0, which
-seats all four vendors (Claude, Codex, Grok, Gemini via Antigravity) and records
-absent seats instead of simulating them; an older `/ai-debate` may simulate
-positions in one host and does not qualify. The planner's five-node `debate`
-graph is an execution contract, not a record: distinct LLM step IDs `proposer`,
-`challenger`, `proposer_rebuttal`, `challenger_rebuttal`, `judge`; rebuttals
-depend on both openings, the judge on both rebuttals. Openings need different
-vendors and the same question, evidence and rubric; each rebuttal keeps its
-opening surface/account; the judge is a separate invocation. Feed verified
-outputs forward; record dispatch identities, minority view and judge verdict.
-Missing subscription-safe execution blocks the node; never relabel a single-host simulation or borrow another vendor's quota.
+A PROTOCOL §35 decision record must come from `/ai-debate` >= 0.2.0, which seats all four vendors (Claude, Codex, Grok,
+Gemini via Antigravity) and records absent seats instead of simulating them; an older `/ai-debate` may simulate
+positions in one host and does not qualify. The planner's five-node `debate` graph is an execution contract, not a
+record: distinct LLM step IDs `proposer`, `challenger`, `proposer_rebuttal`, `challenger_rebuttal`, `judge`; rebuttals
+depend on both openings, the judge on both rebuttals. Openings need different vendors and the same question, evidence
+and rubric; each rebuttal keeps its opening surface/account; the judge is a separate invocation. Feed verified outputs
+forward; record dispatch identities, minority view and judge verdict. Missing subscription-safe execution blocks the
+node; never relabel a single-host simulation or borrow another vendor's quota.
 
 The output is a preflight decision, not proof of dispatch. Refresh runtime and
 budget immediately before external execution. Reserve the entire run's upper
 estimate, including attempts, reviews, coordinator calls and Bot work, before
 starting a paid wave. Only one coordinator may own a run's budget.
 
-Unknown price, billing mode or exhausted/stale quota excludes that route.
-Subscription usage is not free: report included quota separately from extra
-money. Zero incremental spend is valid when the exact resolved LLM model (or
-provider-managed Bot usage) is included in the subscription, API fallback is
-verified disabled, and included usage is fresh and under 85 percent with no
-reached rate limit or spend control. For every vendor, judge by included usage:
-a purchased-credit balance or overage setting never blocks a route or prompts
-the user while usage remains (D-74).
-For Antigravity and xAI, bind quota evidence to the exact surface,
-transport and account. A reset clock or the other surface's quota cannot lift a
-hold; reobserve the selected account and bucket before planning.
-Unknown is blocked. Do not silently fall back to an API key, paid overage or
-a new subscription.
-With the default USD 0 grant, API/metered model routes stay blocked even when
-a quote claims zero cost; this user's route is subscription usage only.
+Unknown price, billing mode or exhausted/stale quota excludes that route. Subscription usage is not free: report
+included quota separately from extra money. Zero incremental spend is valid when the exact resolved LLM model (or
+provider-managed Bot usage) is included in the subscription, API fallback is verified disabled, and included usage is
+fresh and under 85 percent with no reached rate limit or spend control. For every vendor, judge by included usage: a
+purchased-credit balance or overage setting never blocks a route or prompts the user while usage remains (D-74). For
+Antigravity and xAI, bind quota evidence to the exact surface, transport and account. A reset clock or the other
+surface's quota cannot lift a hold; reobserve the selected account and bucket before planning. Unknown is blocked. Do
+not silently fall back to an API key, paid overage or a new subscription. With the default USD 0 grant, API/metered
+model routes stay blocked even when a quote claims zero cost; this user's route is subscription usage only.
 
 Choose among routes that meet the quality/capability floor, then minimize
 incremental cost and quota pressure. Lower unnecessary effort, trim context,
 reuse verified results, limit parallelism and cap retries before dropping
 quality. Never remove required verification to reduce cost.
 
-Before a Codex worker start, run `python -B scripts/check_tooling.py --local-codex`.
-It checks the PATH-selected CLI against its adjacent stable npm package, or
-recognizes the default Windows x64 standalone layout without registry/Orca access.
-The standalone branch discovers metadata before execution, locks the image,
-metadata and path components against writes/replacement, then verifies cached
-OS Authenticode trust and the OpenAI signer before one exact `--version` call.
-Rejected layout/signature or changes detected before invocation request no
-version process; a failed version call remains unknown. Exit 0 proves
-only npm non-staleness or that local signed standalone identity/version; it does
-not prove latest release, fresh revocation, whole-payload integrity, account,
-subscription or model availability. Exit 1 means stale and exit 2 unknown; both
-hold the worker. Unsupported standalone layouts/runtimes stay unknown. Legacy npm version probing
-is unchanged. The full report queries npm/Orca and cannot replace local G11.
+Before a Codex worker start, run `python -B scripts/check_tooling.py --local-codex`. It checks the PATH-selected CLI
+against its adjacent stable npm package, or recognizes the default Windows x64 standalone layout without registry/Orca
+access. The standalone branch discovers metadata before execution, locks the image, metadata and path components
+against writes/replacement, then verifies cached OS Authenticode trust and the OpenAI signer before one exact
+`--version` call. Rejected layout/signature or changes detected before invocation request no version process; a failed
+version call remains unknown. Exit 0 proves only npm non-staleness or that local signed standalone identity/version; it
+does not prove latest release, fresh revocation, whole-payload integrity, account, subscription or model availability.
+Exit 1 means stale and exit 2 unknown; both hold the worker. Unsupported standalone layouts/runtimes stay unknown.
+Legacy npm version probing is unchanged. The full report queries npm/Orca and cannot replace local G11.
 
 The full Orca skills report stores snapshots in external user state
 (`LOCALAPPDATA/SimonKStack/vibe` on Windows), never the receipt-bound skill.
@@ -335,9 +315,8 @@ result_checks_passed is structural evidence only: inspect actual screenshots and
 cost evidence, then observe/settle/verify through the Store. Required reviews still apply. No automatic completion,
 login/payment/Submit authorization, settlement or provider-model selection.
 
-Simon's screen-work order (D-143) is local Playwright headless, then local Computer Use; Grok Bot and Claude in Chrome
-are outside it. When every Bot candidate is blocked (D-129), the planner uses this host's GUI tools in that order,
-observed by `scripts/collect_gui_tools.py` (`--install` adds a missing
+When every Bot candidate is blocked (D-129), the planner uses this host's GUI tools in Simon's order (D-143: Playwright
+headless, then Computer Use; Claude in Chrome is out) observed by `scripts/collect_gui_tools.py` (`--install` adds a missing
 pointer-lock guard or Chromium). Login and payment stay Bot-only; confirm each submit/publish/delete/settings change
 with Simon. See [local GUI fallback](references/orchestration.md#local-gui-fallback-d-129).
 
