@@ -80,6 +80,12 @@ jobs:
       # audited local-cost rules changed while their fixtures did not. Run them on every PR.
       - name: simonK PowerShell entrypoint regressions (fixtures; no provider calls)
         run: python -B -m unittest discover -s scripts/tests -p test_simonk_entrypoint.py -q
+      # These two rotted outside CI (2026-12-13): non-ASCII paths broke under a
+      # non-UTF-8 console code page. Both drive real pwsh against temp fixtures.
+      - name: simonK profile installer regressions (temp clones and profiles only)
+        run: python -B -m unittest discover -s scripts/tests -p test_install_simonk_profile.py -q
+      - name: multi-terminal wave PowerShell entry regressions (offline; no native effects)
+        run: python -B -m unittest discover -s scripts/tests -p test_multi_terminal_entrypoint.py -q
       - name: model-router integration regressions (offline planner; no model calls)
         run: python -B scripts/test_model_router_integration.py
       - name: multi-terminal-dispatcher wave regressions (offline; shell integration stays opt-in)

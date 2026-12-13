@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { pathToFileURL } from 'node:url';
 
 const chromePath = process.env.CHROME_BIN || (process.platform === 'win32'
@@ -52,25 +52,50 @@ const rendered = renderBlock(source, sample);
 if (rendered.includes('{{')) throw new Error('Unrendered template marker remains');
 writeFileSync(fixturePath, rendered);
 
+// fetch/WebSocket refuse the WHATWG Fetch "bad ports". Chrome's port=0 takes an OS
+// ephemeral port, and Windows may hand those out in sequence from a range that
+// includes them (e.g. 1024-15000), so pick an allowed free port up front.
+const BAD_PORTS = new Set([1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566,
+  6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
+const debugPort = await (async () => {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const server = createServer();
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+    const { port } = server.address();
+    await new Promise(resolve => server.close(resolve));
+    if (port >= 1024 && !BAD_PORTS.has(port)) return port;
+  }
+  throw new Error('No fetch-allowed local port');
+})();
+
 const profile = `${outputPrefix}-profile`;
 const chrome = spawn(chromePath, [
   '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
   '--disable-background-networking', '--disable-sync', '--disable-extensions',
-  '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0',
+  '--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${debugPort}`,
   `--user-data-dir=${profile}`, 'about:blank',
 ], { windowsHide: true, stdio: 'ignore' });
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-let socket;
+const exited = () => chrome.exitCode !== null || chrome.signalCode !== null;
+const waitExit = ms => exited() ? Promise.resolve(true) : new Promise(resolve => {
+  const timer = setTimeout(() => resolve(false), ms);
+  chrome.once('exit', () => { clearTimeout(timer); resolve(true); });
+});
+let socket, closing = false;
 try {
-  const marker = join(profile, 'DevToolsActivePort');
-  for (let i = 0; i < 100 && !existsSync(marker); i++) {
-    if (chrome.exitCode !== null) throw new Error(`Chrome exited: ${chrome.exitCode}`);
-    await sleep(100);
+  // Chrome writes no DevToolsActivePort for a fixed port: poll its endpoint instead.
+  let targets;
+  for (let i = 0; i < 100 && !targets; i++) {
+    if (exited()) throw new Error(`Chrome exited: ${chrome.exitCode}`);
+    try {
+      targets = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json();
+    } catch (error) {
+      if (error?.cause?.code !== 'ECONNREFUSED') throw error;
+      await sleep(100);
+    }
   }
-  if (!existsSync(marker)) throw new Error('Chrome CDP port missing');
-  const port = Number(readFileSync(marker, 'utf8').split('\n')[0]);
-  const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+  if (!targets) throw new Error('Chrome CDP endpoint missing');
   const page = targets.find(target => target.type === 'page');
   if (!page) throw new Error('Chrome page target missing');
   socket = new WebSocket(page.webSocketDebuggerUrl);
@@ -184,8 +209,15 @@ try {
   check('no external requests', requests.every(url => url.startsWith('file:') || url.startsWith('about:') || url.startsWith('data:')));
   check('no JavaScript exceptions', exceptions.length === 0);
   writeFileSync(`${outputPrefix}-result.json`, JSON.stringify({ status: 'passed', checks: checkCount, exceptions, request_count: requests.length, screenshots: ['mobile-summary', 'mobile-detail', 'mobile-memo', 'desktop-dark'], pdf_bytes: Buffer.from(pdf.data, 'base64').length, fixture: fixturePath }, null, 2));
+  closing = true;
   await send('Browser.close').catch(() => {});
 } finally {
   if (socket?.readyState === WebSocket.OPEN) socket.close();
-  if (chrome.exitCode === null) chrome.kill();
+  // Browser.close is acknowledged before Chrome has shut down. Killing it then
+  // orphans its utility processes, which keep profile files (Network/Cookies)
+  // locked and break the caller's temp-directory cleanup. Let it exit first.
+  if (!await waitExit(closing ? 10000 : 0)) {
+    chrome.kill();
+    await waitExit(5000);
+  }
 }
