@@ -2,7 +2,7 @@
 name: browse
 preamble-tier: 1
 version: 1.2.0
-description: "Use when you need to test a feature, verify a deployment, dogfood a user flow, or file a bug with evidence. Use when asked to: \"open in browser\", \"test the site\", \"take a screenshot\", or \"dogfood this\".. Fast headless browser for QA testing and site dogfooding. Navigate any URL, interact with elements, verify page state, diff before/after actions, take annotated screenshots, check responsive layouts, test forms and uploads, handle dialogs, and assert element states. ~100ms per command. Produces annotated screenshots, element states, and bug evidence."
+description: "Use when a site must be opened and checked in a headless browser — \"open in browser\", \"take a screenshot\", \"브라우저로 확인해줘\". Produces annotated screenshots, element-state checks, before/after diffs and bug evidence."
 triggers:
   - browse a page
   - open this url

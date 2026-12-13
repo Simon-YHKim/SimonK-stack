@@ -2,7 +2,7 @@
 name: context-save
 preamble-tier: 2
 version: 1.0.0
-description: "Use when work should be saved for another session: \"작업 상태 저장\", \"컨텍스트 저장해줘\", \"save context\", \"save my working context\", /context-save. Produces a saved context with git state, decisions and remaining work under ~/.simonk/state. Resume with context-restore; for committed handoffs use simon-handoff."
+description: "Use when work should be saved for another session — \"컨텍스트 저장해줘\", \"save context\". Produces a saved context (git state, decisions, remaining work) under ~/.simonk/state. Committed handoffs: simon-handoff."
 allowed-tools:
   - Bash
   - Read

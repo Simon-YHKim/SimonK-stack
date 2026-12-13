@@ -2,7 +2,7 @@
 name: autoplan
 preamble-tier: 3
 version: 1.1.0
-description: "Use when asked to \"auto review\", \"autoplan\", \"run all reviews\", \"review this plan automatically\", or \"make the decisions for me\". Proactively suggest when the user has a plan file and wants to run the full review gauntlet without answering 15-30 intermediate questions. Voice triggers (speech-to-text aliases): \"auto plan\", \"automatic review\". Auto-review pipeline — reads the full CEO, design, eng, and DX review skills from disk and runs them sequentially with auto-decisions using 6 decision principles."
+description: "Use when a plan should get every review without the questions — \"autoplan\", \"auto review\", \"리뷰 자동으로\". Produces CEO, design, eng and DX review results in sequence, with open questions auto-decided by six principles."
 triggers:
   - run all reviews
   - automatic review pipeline

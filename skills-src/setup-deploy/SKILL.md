@@ -2,7 +2,7 @@
 name: setup-deploy
 preamble-tier: 2
 version: 1.1.0
-description: "Use when: \"setup deploy\", \"configure deployment\", \"set up land-and-deploy\", \"add deploy config\". Configure deployment settings for /land-and-deploy. Detects your deploy platform (Fly.io, Render, Vercel, Netlify, Heroku, GitHub Actions, custom), production URL, health check endpoints, and deploy status commands. Writes the configuration to CLAUDE.md so all future deploys are automatic"
+description: "Use when land-and-deploy needs its settings — \"setup deploy\", \"land-and-deploy 설정\". Produces a CLAUDE.md deploy block: platform, production URL, health checks, status commands. Hosting and CI: deploy-configurator."
 triggers:
   - configure deploy
   - setup deployment

@@ -2,7 +2,7 @@
 name: qa
 preamble-tier: 4
 version: 2.1.0
-description: "Use when asked to \"qa\", \"QA 돌려줘\", \"test this site\", \"find bugs\", \"test and fix\", or \"does this work?\". Test and fix web applications in Quick, Standard or Exhaustive mode. Produces requirement-linked checks, fix evidence, health scores and a scoped acceptance verdict. Fails closed on missing, unexecuted or stale evidence; high-risk boundaries need negative tests and a separate human review record. For report-only mode use /qa-only. Workflow with a SimonK acceptance gate."
+description: "Use when a web app needs QA and fixes — \"QA 돌려줘\", \"test and fix\". Produces requirement-linked checks, fix evidence, health scores and a scoped verdict; missing, unrun or stale evidence fails acceptance; high-risk boundaries need negative tests and a separate human review record."
 allowed-tools:
   - Bash
   - Read

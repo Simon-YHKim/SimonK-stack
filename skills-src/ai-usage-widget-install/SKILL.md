@@ -1,6 +1,6 @@
 ---
 name: ai-usage-widget-install
-description: "Use when the user wants the AI Usage Widget (the Windows taskbar widget in apps/ai-usage-widget that shows Claude, Codex, Grok and Antigravity subscription usage) installed, updated, checked or removed - triggers \"AI 사용량 위젯 설치\", \"사용량 위젯 깔아줘\", \"위젯 업데이트\", \"위젯 재설치\", \"위젯 상태 확인\", \"위젯 제거\", \"install the usage widget\", \"update the usage widget\", \"/ai-usage-widget-install\". Produces a verified per-user install built from source (pnpm install, verify gate, silent NSIS install, launch check), a status report (installed exe, processes, autostart target, Claude bridge, provider CLIs), and a guarded uninstall that refuses while the Claude statusline bridge is still installed. NOT for changing the widget's code (work in apps/ai-usage-widget and read its CLAUDE.md first) and NOT for signing in - browser sign-in and device codes stay with the user."
+description: "Use when installing, updating, checking or removing the Windows AI Usage Widget — \"사용량 위젯 설치\", \"위젯 업데이트\". Produces a verified source install, a status report, or an uninstall that refuses while the Claude statusline bridge is installed. Sign-in stays with the user."
 allowed-tools: Read, Bash, PowerShell
 version: 1.0.1
 author: simon-stack

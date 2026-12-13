@@ -1,18 +1,6 @@
 ---
 name: simon-handoff
-description: >
-  Use when the user wants to hand off the current session so a fresh session
-  can resume — triggers "/simon-handoff", "/handoff", "핸드오프 해줘",
-  "인수인계", "다음 세션 준비", "이 작업 인수인계", "session handoff".
-  Produces a git-persistent, main-merged docs/HANDOFF.md plus the exact
-  shell command the next session should paste to wake up at full context.
-  Different from /checkpoint and /context-save (those are ephemeral in
-  ~/.simonk/state/...) and from /document-release (README/CHANGELOG, not handoff).
-  Two invariants the skill MUST satisfy: (1) file lives in the repo on
-  disk (no /root, /tmp, ~/.simonk/state paths), (2) it gets merged to main
-  (commit+push alone is not enough — the next session's `git pull origin
-  main` won't see it until merge). Includes fallback URLs (PR URL, raw
-  URL, branch checkout) for the case where merge can't complete.
+description: "Use when a fresh session should resume this work — \"/simon-handoff\", \"/handoff\", \"핸드오프 해줘\", \"인수인계\". Produces docs/HANDOFF.md merged to main plus the exact wake-up command, with PR and branch fallbacks."
 version: 1.0.1
 allowed-tools:
   - Bash

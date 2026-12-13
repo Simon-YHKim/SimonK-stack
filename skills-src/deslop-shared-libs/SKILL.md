@@ -1,7 +1,7 @@
 ---
 name: deslop-shared-libs
 version: 1.0.0
-description: "Use when recent work may repeat logic worth sharing: \"공통 코드 추출\", \"중복 코드 정리\", \"extract shared code\", \"deslop\", /deslop-shared-libs. Scans recent changes for worthwhile shared-library extractions and produces a ranked proposal list. For general restructuring use refactor."
+description: "Use when recent work may repeat logic worth sharing — \"공통 코드 추출\", \"중복 코드 정리\", \"deslop\". Produces a ranked list of shared-library extractions from recent changes. General restructuring: refactor."
 allowed-tools:
   - Bash
   - Read

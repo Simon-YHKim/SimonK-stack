@@ -1,10 +1,6 @@
 ---
 name: web-publisher
-description: >-
-  Use when automating repeated website form publishing: "publish to website",
-  "웹사이트에 올려", "/web-publisher". Produces a reusable site-schema JSON and
-  verified results; prefer usable APIs, keep secrets out of files, confirm
-  public/paid submits. Not app deployment.
+description: "Use when automating repeated website form publishing — \"publish to website\", \"웹사이트에 올려\". Produces a reusable site-schema JSON and verified results; prefers APIs, keeps secrets out, confirms public or paid submits."
 version: 0.1.1
 allowed-tools:
   - Bash

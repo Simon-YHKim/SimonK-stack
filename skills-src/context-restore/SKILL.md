@@ -2,7 +2,7 @@
 name: context-restore
 preamble-tier: 2
 version: 1.0.0
-description: "Use when resuming work saved by /context-save: \"저장한 작업 불러와\", \"이어서 하자\", \"restore context\", \"load my saved context\", /context-restore. Produces the list of saved contexts for this repo, loads the chosen one and states the next step before changing anything."
+description: "Use when resuming work saved by context-save — \"저장한 작업 불러와\", \"이어서 하자\", \"restore context\". Produces this repo's saved-context list, loads the chosen one and states the next step before any change."
 allowed-tools:
   - Bash
   - Read

@@ -2,7 +2,7 @@
 name: office-hours
 preamble-tier: 3
 version: 2.1.0
-description: "Use when asked to \"brainstorm this\", \"아이디어 있어\", \"help me think through this\", \"office hours\", or \"is this worth building\". Proactively invoke this skill when the user describes a new product idea, asks whether something is worth building, or wants to think through design decisions before any code. Produces a design doc via YC-style forcing questions (Startup mode) or design thinking brainstorm (Builder mode)."
+description: "Use when an idea needs thinking through before code — \"아이디어 있어\", \"brainstorm this\", \"is this worth building\". Produces a design doc from YC-style forcing questions or a design-thinking brainstorm."
 allowed-tools:
   - Bash
   - Read

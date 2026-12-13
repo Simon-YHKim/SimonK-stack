@@ -1,6 +1,6 @@
 ---
 name: human-voice-guard
-description: "Use when the user wants to check or rewrite text to sound human instead of LLM-generated—triggers \"어투 검사\", \"AI 티 나는데 고쳐줘\", \"자연스럽게 다시\", \"GPT 어투 빼줘\", \"진짜 사람처럼\", \"문체 일관성\", \"human voice\", \"de-AI this\", \"sound less robotic\", \"remove LLM tone\", \"natural rewrite\". Different from consistency-guard (which is data/schema consistency): this guards voice/tone. Detects LLM tells (excessive em-dashes, '~을 도와드립니다', 'In conclusion', 'leverage', 'robust', emoji overload, 3-bullet syndrome, list-of-3 closures, '저는 ... 입니다' formality drift, English-translation Korean) and rewrites in plain human voice. Produces a diff with each change tagged by reason, plus a per-project STYLE.md so subsequent text stays consistent."
+description: "Use when text sounds LLM-written or its voice drifts — \"어투 검사\", \"문체 일관성\", \"de-AI this\", \"sound less robotic\". Produces a reason-tagged rewrite diff and a project STYLE.md. Korean AI-tell rewriting: humanize-korean."
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 version: 1.0.0
 author: simon-stack

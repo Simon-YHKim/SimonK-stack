@@ -1,7 +1,6 @@
 ---
 name: find-skill
-description: >
-  Use when the user wants to find an existing skill for a task instead of writing one — triggers "스킬 찾아", "스킬 검색", "이런 거 하는 스킬 있어?", "X 하는 스킬", "find a skill", "search skills", "is there a skill for", or /find-skill. Searches two catalogs in parallel — the local simon-stack INDEX.md (~/.claude/skills/INDEX.md) and the external ComposioHQ/awesome-claude-skills GitHub README (64k★, 1000+ skills) — ranks hits by trigger-phrase overlap, and produces a ranked recommendation list (skill name, why it matched, how to invoke). Prefers an already-installed local skill; only surfaces external skills when no local equivalent exists. Different from manual INDEX.md browsing (this is keyword-ranked) and from /skill-gen-agent (which creates new skills — this finds existing ones).
+description: "Use when looking for an existing skill instead of writing one — \"스킬 찾아\", \"이런 거 하는 스킬 있어?\", \"find a skill\". Produces a ranked list with match reason and invocation, preferring local INDEX.md skills; external ones only when none fits."
 version: 1.1.2
 allowed-tools:
   - Read
