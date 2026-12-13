@@ -79,14 +79,25 @@ INCLUDED_MODELS: dict[str, dict] = {
                          "source": "https://support.claude.com/en/articles/15424964",
                          "weekly_share_pct": 50, "entrypoints": ATTENDED},
 }
+# Subagent-only inclusion (D-150): sub-agents "send their own requests, which count toward the same usage limits
+# as your main conversation", and the built-in claude-code-guide and web-fetch subagents run on Haiku (sub-agents).
+# No page states plan inclusion for Haiku as the main model, so the host transport still has no fact for it.
+SUBAGENT_INCLUDED_MODELS: dict[str, dict] = {
+    "claude-haiku-5-5": {"plans": ["pro", "max", "ultra", "team", "enterprise"],
+                         "checked_at": "2026-12-13T23:05:00+09:00",
+                         "source": "https://code.claude.com/docs/en/sub-agents"},
+}
 # Known gaps, shown in the evidence instead of a bare "no fact".
 NOT_INCLUDED = {
-    "claude-haiku-5-5": "no published per-plan inclusion statement found on 2026-12-05",
+    "claude-haiku-5-5": "no published per-plan inclusion statement for Haiku as the main model (checked 2026-12-13)",
 }
-# D-143: models this session may run as subagents (Agent tool `model` alias) and the efforts it can pass.
-SUBAGENT_ALIASES = {"claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet", "claude-fable-5-2": "fable"}
+# D-143/D-150: models this session may run as subagents (Agent tool `model` alias) and the efforts it can pass.
+SUBAGENT_ALIASES = {"claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet", "claude-fable-5-2": "fable",
+                    "claude-haiku-5-5": "haiku"}
 AGENT_EFFORTS = ("low", "medium", "high", "xhigh", "max")
-SUBAGENT_EFFORT = "xhigh"  # D-143: Simon ranks every Claude seat at xhigh.
+# The effort a subagent candidate offers by default. D-150: the planner adds one copy per effort a ranked seat
+# asks for (orchestrate.ranked_subagent_variants), so a high or medium seat runs at that effort.
+SUBAGENT_EFFORT = "xhigh"
 
 
 class HostError(Exception):
@@ -241,8 +252,8 @@ def observe(env, auth, transcript_lines, bridge_records, settings, now):
                       "seven_day_pct": seven_day}}
 
 
-def inclusion(model, plan, plan_tier, now, entrypoint=None, seven_day=None):
-    fact = INCLUDED_MODELS.get(model)
+def inclusion(model, plan, plan_tier, now, entrypoint=None, seven_day=None, transport="host"):
+    fact = INCLUDED_MODELS.get(model) or (SUBAGENT_INCLUDED_MODELS.get(model) if transport == "host-subagent" else None)
     if not fact:
         return False, NOT_INCLUDED.get(model, "no published inclusion fact for " + model)
     if not 0 <= age_seconds(fact["checked_at"], now) <= FACT_TTL_DAYS * 86400:
@@ -293,7 +304,7 @@ def subagent_candidates(observation, registry):
 
 def build(observation, model, fact, transport, transport_efforts, effort, effective, extra_evidence):
     included, why = inclusion(model, observation["plan"], observation["plan_tier"], observation["observed_at"],
-                              observation.get("entrypoint"), observation["quota"].get("seven_day_pct"))
+                              observation.get("entrypoint"), observation["quota"].get("seven_day_pct"), transport)
     no_fallback = not observation["api_env"] and not observation["api_key_helper"]
     account = observation["account_ref"]
     evidence = ["claude auth status --json: claude.ai firstParty, plan %s" % (observation["plan_tier"] or observation["plan"]),

@@ -7,7 +7,8 @@ its file, including sections that this text calls "above" or "below".
 
 Screen work follows Simon's D-143 order, observed by `scripts/collect_gui_tools.py` (`--codex-computer-use` adds the Terra
 lane): GPT dots for a public or connected-app screen (a card Simon pastes; the step waits on Simon), local Playwright headless,
-GPT-6.1 Terra @xhigh through Codex Computer Use (attended, once), then this session's Computer Use on Opus 5.5 @xhigh. Grok
+GPT-6.1 Terra @medium through Codex Computer Use (attended, once), then this session's Computer Use on Opus 5.5 at
+medium or above (D-150). Grok
 Bot runs only when Simon names it. Login and payment never run on this PC; confirm each submit/publish/delete/settings
 change with Simon. See [screen work order](#screen-work-order-d-129-d-143).
 
@@ -79,8 +80,8 @@ D-129 (Simon, 2026-11-16) let the host's own GUI tools take screen work when Gro
 | --- | --- | --- | --- |
 | 0 | `dots` | Simon, in ChatGPT dots on its own cloud computer | `kind: dots-card` |
 | 1 | `playwright` | this host, headless and isolated | `kind: host-gui` |
-| 2 | `codex-computer-use` | GPT-6.1 Terra @xhigh through Codex Computer Use on this PC | `kind: codex-computer-use` |
-| 3 | `computer-use` | this Claude session on Opus 5.5 @xhigh | `kind: host-gui` |
+| 2 | `codex-computer-use` | GPT-6.1 Terra @medium through Codex Computer Use on this PC (D-150) | `kind: codex-computer-use` |
+| 3 | `computer-use` | this Claude session on Opus 5.5 at medium or above (D-150) | `kind: host-gui` |
 
 Without a usable table the D-129 order applies in `situational` mode (`playwright`, `claude-in-chrome`,
 `computer-use`); dots and Terra need the table.
@@ -101,7 +102,7 @@ the bundled `computer-use@openai-bundled` plugin and a `node_repl` MCP server th
 `collect_gui_tools.py --codex-computer-use` checks that chain read-only: `codex features list`, those keys in
 `~/.codex/config.toml` (never `auth.json`), that the pipe exists (the app is running), that the configured `node.exe`
 exists, and the Codex account's model list and usage through the app-server (no model turn). The handoff is one
-attended `codex exec ... --enable computer_use -m gpt-6.1-terra -c model_reasoning_effort="xhigh" -` that keeps the
+attended `codex exec ... --enable computer_use -m gpt-6.1-terra -c model_reasoning_effort="medium" -` that keeps the
 user config (Computer Use lives there, so `--ignore-user-config` would remove it) but adds `--ignore-rules`, so
 approved command prefixes (local paths) stay out of the prompt. Computer Use sends real input:
 Simon stays at the PC, prefer the second monitor, stop on Esc, and do not let it drive the ChatGPT or Codex apps.
@@ -109,7 +110,8 @@ The handoff says `verified_end_to_end: false`: the read-only probe proves the pa
 `codex exec` session drives them.
 
 **Opus (rank 3).** The Claude session's own Computer Use, paid by its `transport: host` candidate, which must be
-`claude-opus-5-5` at `effective_effort: xhigh` on this `host_ref` (`GUI_HOST_MODEL_NOT_RANKED` otherwise). A Codex
+`claude-opus-5-5` at `effective_effort` medium or above on this `host_ref` (`GUI_HOST_MODEL_NOT_RANKED` otherwise;
+D-150 ranks medium, and the session cannot lower its own effort, so a higher setting runs as it is). A Codex
 session's own Computer Use is the Terra lane, so `computer-use` on a Codex host is `GUI_TOOL_HOST_UNSUPPORTED`; this
 replaces the D-131/D-142 Astra seat. The route names the Opus seat (`model`, `requested_effort`).
 
@@ -121,13 +123,13 @@ and the Store treat them like any other route. The host performs the step with i
 | tool is a known screen tool, `available`, fresh `observed_at` with evidence | `GUI_TOOL_UNSUPPORTED`, `GUI_TOOL_UNAVAILABLE`, `GUI_TOOL_STALE` |
 | `host_ref` equals the runtime `host_ref`; `host_surface` is claude/codex (Chrome and Computer Use: claude) | `GUI_TOOL_HOST_MISMATCH`, `GUI_TOOL_HOST_UNSUPPORTED` |
 | dots: Simon at this session (`interactive`), a `public-web` or `connected-app` screen, a producer other than OpenAI | `GUI_DOTS_NEEDS_SIMON`, `GUI_DOTS_SCOPE_LOCAL`, `SAME_VENDOR_REVIEW` |
-| Terra: every probe fact true; `gpt-6.1-terra` with `xhigh` in the Codex model list; ChatGPT subscription with no API fallback, no reached limit, fresh `codex-computer-use` usage under 85% on the same account | `GUI_CODEX_COMPUTER_USE_UNREACHABLE`, `GUI_CODEX_TERRA_UNVERIFIED`, `GUI_CODEX_SUBSCRIPTION_UNVERIFIED`, `GUI_USAGE_LIMIT_REACHED`, `GUI_CODEX_QUOTA_UNVERIFIED` |
+| Terra: every probe fact true; `gpt-6.1-terra` with `medium` in the Codex model list; ChatGPT subscription with no API fallback, no reached limit, fresh `codex-computer-use` usage under 85% on the same account | `GUI_CODEX_COMPUTER_USE_UNREACHABLE`, `GUI_CODEX_TERRA_UNVERIFIED`, `GUI_CODEX_SUBSCRIPTION_UNVERIFIED`, `GUI_USAGE_LIMIT_REACHED`, `GUI_CODEX_QUOTA_UNVERIFIED` |
 | a node pinned to a `surface` stays on it | `SURFACE_MISMATCH` |
 | a verifier (`verify_of`) never shares the producer's vendor | `SAME_VENDOR_REVIEW` |
 | node `screen_actions` has no `login` or `payment` (the host never types credentials or payment details) | `GUI_ACTION_NEEDS_BOT` |
 | Playwright: headless and isolated, pointer-lock guard present, node not `signed_in` | `GUI_PLAYWRIGHT_NOT_HEADLESS_ISOLATED`, `GUI_POINTER_LOCK_UNGUARDED`, `GUI_NEEDS_SIGNED_IN_BROWSER` |
 | Chrome and Computer Use: `interactive` (Simon at this session) | `GUI_REQUIRES_INTERACTIVE_HOST` |
-| the host session's own `transport: host` candidate (same surface and `host_ref`; for Computer Use, Opus 5.5 at xhigh) passes `assess_candidate` for the node, capability and effort aside: availability, registry deadlines, verified billing that includes its exact model, usage under 85% (D-74), the node's quality floor, its surface pin and reviewer vendor, at $0; the route copies its `billing`, `quota` and `valid_until` | `GUI_HOST_USAGE_UNVERIFIED`, `GUI_HOST_QUALITY_FLOOR`, `GUI_HOST_MODEL_NOT_RANKED` |
+| the host session's own `transport: host` candidate (same surface and `host_ref`; for Computer Use, Opus 5.5 at medium or above) passes `assess_candidate` for the node, capability and effort aside: availability, registry deadlines, verified billing that includes its exact model, usage under 85% (D-74), the node's quality floor, its surface pin and reviewer vendor, at $0; the route copies its `billing`, `quota` and `valid_until` | `GUI_HOST_USAGE_UNVERIFIED`, `GUI_HOST_QUALITY_FLOOR`, `GUI_HOST_MODEL_NOT_RANKED` |
 
 Node fields: `screen_actions` (distinct values from read, input, submit, publish, delete, settings, login, payment;
 default `["read"]`), `signed_in` (boolean, default false) and `screen_scope` (`public-web`, `connected-app` or

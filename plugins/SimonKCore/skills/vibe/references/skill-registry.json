@@ -31,7 +31,7 @@
     "simon-tdd/vibe.json": "f5efe85784e256d0baa450eca1cf5eea9f28059edcfcc636c1c12a66514e68d3",
     "simon-worktree/vibe.json": "528bb2d2a968ba8083b0da847f92b1ffcdccb8ce03ebab2e02a690f669646b0d",
     "simonk/vibe.json": "a30722e0298d152245f3954b4c90fb22d33e2333007bdcb16d66858ff4639a03",
-    "vibe/vibe.json": "c677d90c35fd6a1c2f2af753429c1627a2a62b1d7694951663ff30b0cc9aa5ef",
+    "vibe/vibe.json": "e34f69891ea551006a28117ecc2014788736f4bf4d46ee22c342bf1bea1a7b15",
     "vibe/references/external-skill-cards.json": "c5588dbb0d413160203dfba3a33175a3639de7e86cbf8a79cbfc9a3592569c76"
   },
   "skills": {
@@ -588,7 +588,7 @@
       "portable": false,
       "digest": "",
       "visibility": "entry",
-      "source_sha256": "e0c9cae13b4a6b7e051b93b12fcddce7c2b5c35d8be28b7f9d496ca4682a3916",
+      "source_sha256": "277e02e8f37ef810387665d5cdb1fb4892d30ed947926d663cdf226c844cebdf",
       "origin": "repo"
     }
   }

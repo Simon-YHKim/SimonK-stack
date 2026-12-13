@@ -135,6 +135,15 @@ Recheck sources and actual host transport after releases; never turn public
 model/API facts into exact-account subscription or effective-effort proof.
 An unsupported host capability is reported, not silently replaced by a
 lower-quality or paid path.
+On 2026-12-13, D-150 (Simon's picks from the D-147 assignment report, task ranking
+`2026-12-13-rank.5`) lowered several efforts: Sonnet 5.5 and Sol to medium or low for
+simple code and bulk work, Astra to high or medium for cleanup, design and writing, Opus
+5.5 to high or medium for fixes, research, design, vision and Korean prose, and Terra and
+local Computer Use to medium. That is an owner directive, like D-101, not new benchmark
+evidence; the report's cost view was a proxy (published price and benchmark effort
+curves), not measured subscription usage. The same-task comparison above still applies:
+a measured high-versus-xhigh (or medium-versus-high) run on the actual tasks may move a
+row back, and Simon decides.
 
 ## Route optimization and merge on invocation
 

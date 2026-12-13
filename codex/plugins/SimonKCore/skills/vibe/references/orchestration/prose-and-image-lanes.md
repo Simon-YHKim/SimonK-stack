@@ -12,25 +12,28 @@ to `kind=image`, never text-model `VISION`. D-149 (Simon, 2026-12-13): by defaul
 the D-74 usage gate only (ChatGPT login, verified account, fresh `codex` usage under 85 percent, no reached limit).
 Run `python scripts/execute_codex_image.py --prompt-file <brief> --out <absolute .png>` (`--transparent` for alpha):
 one `codex exec`, PNG from the rollout, a receipt beside it, no retry. Exit 3 is a usage refusal; never switch to a
-paid image API; the D-32 `host-image` adapter stays optional. `KOREAN_PROSE` (D-126) is `kind=prose`: one Neon xhigh `agy --print` under the same gate; when it is blocked, GPT-6.3 Astra @high through the Codex CLI runner, then Sonnet 5.5 @xhigh as a subagent (D-143; the ranked effort is the ceiling, two steps lower up to 300 `length_chars`, one up to 1500). A required review step fact-checks every draft. See
+paid image API; the D-32 `host-image` adapter stays optional. `KOREAN_PROSE` (D-126) is `kind=prose`: one Neon medium `agy --print` under the same gate; when it is blocked, Carbon medium through the same runner, then Opus 5.5 @medium as a subagent (D-150; the ranked effort is the ceiling, two steps lower up to 300 `length_chars`, one up to 1500). A required review step fact-checks every draft. See
 the sections below.
 
-## Korean prose ranks (D-143)
+## Korean prose ranks (D-143, D-150)
 
-Simon's `KOREAN_PROSE` order is Neon xhigh through `agy --print` (the tool row), then GPT-6.3 Astra @high through
-the Codex CLI runner, then Sonnet 5.5 @xhigh as a subagent of this Claude session (model rows). The planner ranks the
-tool and the model rows together; inside one rank the least-used route wins. A model row runs only on its ranked
-route: Astra on `(codex, cli)` with `scripts/execute_codex_cli.py`, Sonnet on `(claude, host-subagent)` with the
-handoff's `agent: {model, effort}`. Each goes through `assess_candidate` (availability, registry, inclusion, usage
+Simon's `KOREAN_PROSE` order (D-150, rank.5) is Neon medium through `agy --print`, then Carbon medium through the same
+runner (the tool rows, `agy_lanes.PROSE_MODELS`), then Opus 5.5 @medium as a subagent of this Claude session (a model
+row). D-143 had Neon xhigh, then GPT-6.3 Astra @high, then Sonnet 5.5 @xhigh. The planner ranks the tool and the model
+rows together; inside one rank the least-used route wins. A model row runs only on its ranked route: Astra on
+`(codex, cli)` with `scripts/execute_codex_cli.py`, a Claude model on `(claude, host-subagent)` with the handoff's
+`agent: {model, effort}`. Each goes through `assess_candidate` (availability, registry, inclusion, usage
 under 85%, quality, surface pin, reviewer vendor and, for the CLI, the tool-free one-send contract: no `skills`, the
 exact `cli` binding, no dependencies). The humanize-korean rules travel as `PROSE_RULES` principles; the host runs its
 polish on the draft and a review step from another vendor checks numbers, names and facts (D-107, D-144).
 
 The row's effort is the ceiling. The node's `length_chars` (a positive integer, the expected length of the text)
 steps it down on the ladder low, medium, high, xhigh: up to 300 characters two steps, up to 1500 one, longer or
-unknown none. So Astra runs at low, medium or high and Sonnet at medium, high or xhigh. The handoff records
-`effort_by_length`. Astra keeps its D-101 xhigh pin everywhere else; `OWNER_EFFORT_EXCEPTIONS` admits low to high
-for `KOREAN_PROSE` only, in the policy check, the planner and the Codex CLI runner.
+unknown none. So the Opus row runs at low or medium (Sonnet at xhigh would run at medium, high or xhigh). The handoff
+records `effort_by_length`. Astra keeps its D-101 xhigh pin except where `OWNER_EFFORT_EXCEPTIONS` names one task
+type: low to high for `KOREAN_PROSE` (D-143), and the efforts Simon ranked in D-150 (`CODE_CLEANUP` high, `WRITING`
+medium, `DESIGN_UI` high). Each exception replaces the pin for that type only, in the policy check, the planner and
+the Codex CLI runner.
 
 ## ChatGPT web image lane (D-149)
 
@@ -192,15 +195,16 @@ or a credit deduction while included usage remains.
 
 Read-only coding/design opinions and Korean drafts use a single `agy --print` in plan mode and a private
 temporary directory. The host supplies a nonconfidential brief, including any source excerpts needed.
-Use `KOREAN_PROSE` for notices and short copy. Neon xhigh drafts first (D-143); Carbon medium no longer drafts
-(D-133 had made it the alternative when Antigravity removed Argon on 2026-11-30).
+Use `KOREAN_PROSE` for notices and short copy. Neon medium drafts first and Carbon medium second (D-150); D-143 had
+Neon xhigh alone (D-133 had made Carbon medium the alternative when Antigravity removed Argon on 2026-11-30).
 A reviewer from another vendor checks names, numbers, dates and logical consistency. The earlier
 D-126 blind comparison favored Argon 2:1. It did not compare Neon. In the D-133 run Neon medium, Carbon medium
 and Argon high all kept 13 of 13 brief facts in the same notice task.
 
-For analysis of supplied text, `agy-brief` competes in the task ranking. Neon high assists design and code,
-Hydrogen low handles bulk work and first reviews, and Carbon high contributes a reasoning-heavy second opinion
-and final review (Argon high until D-133). Carbon is about twice as slow as Neon, so use it only for those roles.
+For analysis of supplied text, `agy-brief` competes in the task ranking. The lanes in `agy_lanes.ADVISORY_MODELS`
+follow the ranked Gemini rows exactly (D-150): Neon high assists planning, reasoning, design, complex code, fixes and
+review; Neon medium drafts `WRITING`; Hydrogen medium handles simple code, cleanup, first reviews and bulk work; and
+Carbon high contributes a reasoning-heavy second opinion, planning and final review (Argon high until D-133). Carbon is about twice as slow as Neon, so use it only for those roles.
 Only read-only, supported task types without skill/software dependencies qualify. A selected handoff contains
 the runner, model, task type and expected profile. Pass those fields unchanged:
 
@@ -212,8 +216,9 @@ The collector reads the exact names from `agy models` and verifies zero turns an
 It checks applicable model and shared subscription windows before each send. Missing, stale, unknown or
 85%-used windows block the call. There is one attempt per handoff. A provider error after sending is recorded
 without retry. The requested model/effort and usage receipt do not attest provider-internal model identity.
-The print limit is 600 s, except Carbon high at 1800 s (D-140): a 29 KB review brief took 612 s of agy time
-and 45,847 thinking tokens, so every 20-32 KB final review timed out at 600 s. The process limit is the
+The print limit is 1800 s for every advice lane in `agy_lanes.ADVISORY_MODELS` (D-140 set it for Carbon high: a
+29 KB review brief took 612 s of agy time and 45,847 thinking tokens, so every 20-32 KB final review timed out at
+600 s; D-150 keeps all advice lanes on it) and 600 s for the prose-only Carbon medium lane and any other slug. The process limit is the
 `--print-timeout` in the argv plus 60 s, and the receipt records `print_timeout_s`.
 
 ## Conditional host image adapter (D-32)

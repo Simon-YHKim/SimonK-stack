@@ -29,16 +29,17 @@ USAGE = ("usage: sync_task_ranking.py [--check | --help]\n"
          "  (no option)  rewrite the TASK-RANKING table in SKILL.md from references/task-fit-policy.json\n"
          "  --check      only compare; exit 1 when the table differs, 2 when the markers are missing\n"
          "  --help, -h   print this and exit; nothing is read or written")
-TOOL_LABELS = {"agy-prose": "agy prose", "gemini-4-neon-xhigh": "Neon @xhigh via agy",
+TOOL_LABELS = {"agy-prose": "agy prose",
                "gemini-4-neon-medium": "Neon @medium via agy",
                "gemini-4-carbon-medium": "Carbon @medium via agy",
                "chatgpt-web": "ChatGPT web, GPT-6 Pro (`chatgpt-asset-chats`)",
                "codex-image": "Codex `image_gen` (only when named)",
                "host-image": "host image adapter", "bot": "Grok Bot (vibe-bot)",
                "playwright": "local Playwright headless", "claude-in-chrome": "local Claude in Chrome",
-               "computer-use": "local Computer Use (Opus @xhigh)",
+               # D-150: the screen efforts come from the planner gates, so the table cannot drift from them.
+               "computer-use": "local Computer Use (Opus @%s or above)" % orchestrate.HOST_COMPUTER_EFFORT,
                "dots": "GPT dots (card Simon pastes)",
-               "codex-computer-use": "Terra @xhigh via Codex Computer Use"}
+               "codex-computer-use": "Terra @%s via Codex Computer Use" % orchestrate.CODEX_COMPUTER_EFFORT}
 
 
 def label(entry):

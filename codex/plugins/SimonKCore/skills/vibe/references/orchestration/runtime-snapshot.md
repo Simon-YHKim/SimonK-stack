@@ -221,11 +221,15 @@ the planner has no Claude route and reports `NOT_OFFERED`. Nothing is generated 
   all models) on Pro, Max, Ultra, Team and Enterprise. Fable 5.2 on Max and Ultra (support article 15424964:
   included up to 50% of the weekly limit, usage credits past that): the bridge's `seven_day` counts every
   model, so Fable counts as included only while `seven_day` is below 50 and only in an attended session
-  (`cli`, `claude-desktop`); an unobserved `seven_day` or an Orca tab leaves it out. Haiku 5.5 has no fact.
-- Subagents (D-143): `subagent_candidates()` offers Opus, Sonnet and Fable as `transport=host-subagent`
-  (`claude:subagent:<model>`), same `host_ref`, account and usage evidence as the host (subagent requests
-  count toward the same limits, code.claude.com sub-agents), efforts from the Agent tool (`low` to `max`),
-  every demand at `xhigh` as Simon ranks them. The planner orders them right after the host for small
+  (`cli`, `claude-desktop`); an unobserved `seven_day` or an Orca tab leaves it out. Haiku 5.5 has no fact as this
+  session's main model; as a subagent it is included (`SUBAGENT_INCLUDED_MODELS`, D-150: the sub-agents page lists
+  `haiku` among the Agent tool's models, and subagent requests count toward the same plan limits).
+- Subagents (D-143, D-150): `subagent_candidates()` offers Opus, Sonnet, Fable and Haiku as
+  `transport=host-subagent` (`claude:subagent:<model>`), same `host_ref`, account and usage evidence as the host
+  (subagent requests count toward the same limits, code.claude.com sub-agents), efforts from the Agent tool (`low` to
+  `max`), every demand at `xhigh`. At plan time `ranked_subagent_variants()` adds one copy per other effort the
+  task's ranked row names for that model (`claude:subagent:<model>@<effort>`, quality tier from that effort), so a
+  row such as Sonnet @medium or Haiku @low matches the Agent tool call at that effort. The planner orders them right after the host for small
   steps. Its handoff carries `agent: {model, effort}`: this session runs the node through its Agent tool
   with exactly that `model` alias and `effort`, and records the model from the subagent transcript as proof.
 - Errors such as `host-not-interactive`, `host-turn-stale` or `host-effort-mismatch` give no candidate

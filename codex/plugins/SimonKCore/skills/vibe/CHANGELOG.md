@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.44.0 — 2026-12-13 (D-150)
+
+- Task ranking `2026-12-13-rank.5`: Simon's picks Q-261213-01 to 18 from the D-147 assignment report. Every row is in the generated table in SKILL.md; the main moves are Astra first for new code and fixes, Opus first for complex code, research, agent work, design and image reading, Sonnet or Sol at medium or low for simple code, Hydrogen medium with Haiku low for bulk work, and efforts lowered where Simon chose it (WRITING Neon and Astra at medium, KOREAN_DOC Opus at high). This is an owner directive; the report's cost view used published prices and benchmark effort curves, not measured subscription usage.
+- `KOREAN_PROSE` is Neon medium through agy, then Carbon medium through agy, then Opus 5.5 at medium as a subagent (the length ladder still lowers it for short text). `agy_lanes.PROSE_MODELS` lists both prose slugs in rank order and `execute_agy_prose.py` drafts with the first.
+- agy advice lanes follow the ranked Gemini rows exactly: Neon high (planning, reasoning, complex code, fixes, review, design), Neon medium (writing), Hydrogen medium (simple code, cleanup, review, bulk work) and Carbon high (planning, reasoning, final review). A test now fails when a ranked Gemini seat has no lane or a lane serves no ranked seat. Every advice lane keeps the 1,800 s print limit; the prose-only Carbon medium lane keeps 600 s.
+- Claude subagent seats run at the ranked effort: `ranked_subagent_variants()` adds a `claude:subagent:<model>@<effort>` copy for each other effort the task's row names for that model, with the quality tier of that effort, so a row such as Sonnet @medium or Haiku @low matches and the handoff's `agent` carries that effort. Before this, subagents were offered at xhigh only, so every non-xhigh Claude seat in the table was skipped.
+- Haiku 5.5 is offered as a subagent (`agent_model: haiku`). `SUBAGENT_INCLUDED_MODELS` holds its inclusion fact (the sub-agents page lists `haiku` among the Agent tool's models and subagent requests count toward the same plan limits); as this session's main model it still has no fact.
+- Astra keeps its D-101 xhigh pin except where `OWNER_EFFORT_EXCEPTIONS` names the task type: `CODE_CLEANUP` high, `WRITING` medium and `DESIGN_UI` high join `KOREAN_PROSE` low to high. Each exception replaces the pin for that type only.
+- Screen work: Terra runs at medium through Codex Computer Use (`collect_gui_tools.TERRA_EFFORT`, `CODEX_COMPUTER_EFFORT`), and local Computer Use accepts this Claude session on Opus 5.5 at medium or above (`HOST_COMPUTER_EFFORT`; the session cannot lower its own effort). The ranking table's screen labels now come from those constants.
+- The vibe card is re-pinned for this SKILL.md.
+
 ## 2.43.0 — 2026-12-13 (D-149)
 
 - `IMAGE_GENERATION` defaults to the ChatGPT web lane: the new `chatgpt-asset-chats` skill opens visible ChatGPT tabs (at most five; the sixth area waits for a closed tab) and checks GPT-6 Pro before every send, and Simon revises, approves and downloads in those tabs. The planner binds the skill (name, path, SHA-256) and routes `chatgpt-web` (surface `chatgpt`, model `gpt-6-pro`, attended subscription, API fallback off, USD 0 reserved). Without the skill the node is blocked with `IMAGE_WEB_SKILL_NOT_FOUND` and asks Simon; it never takes an eligible Codex tool or a paid API.

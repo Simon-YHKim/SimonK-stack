@@ -1,19 +1,21 @@
-"""D-131/D-133/D-143 subscription-only, brief-in/text-out Antigravity lanes.
+"""D-131/D-133/D-143/D-150 subscription-only, brief-in/text-out Antigravity lanes.
 
-D-143 (2026-12-13, Simon's ranking): one lane per model at the effort the ranking asks for.
-Neon runs at xhigh, Carbon at high, Hydrogen at xhigh. Korean prose drafts on Neon xhigh.
+D-150 (2026-12-13, Simon's rank.5): one lane per model and effort the ranking asks for, each an
+`agy models` slug. Neon runs at high (advice) and medium (WRITING), Hydrogen at medium, Carbon at
+high. Korean prose drafts on Neon medium, then Carbon medium.
 """
 import re
 
 NEON = "gemini-4-neon"
 HYDROGEN = "gemini-4-hydrogen"
 CARBON = "gemini-4-carbon"
-PROSE_MODELS = (NEON + "-xhigh",)
+PROSE_MODELS = (NEON + "-medium", CARBON + "-medium")
 ADVISORY_MODELS = {
-    NEON + "-xhigh": ("PLAN_ARCHITECTURE", "REASONING_ABSTRACT", "CODE_COMPLEX", "CODE_NEW", "CODE_FIX",
-                      "CODE_CLEANUP", "CODE_REVIEW", "RESEARCH", "WRITING", "VISION"),
-    HYDROGEN + "-xhigh": ("CODE_SIMPLE", "BULK_LIGHT"),
-    CARBON + "-high": ("PLAN_ARCHITECTURE", "REASONING_ABSTRACT", "DESIGN_UI", "CODE_REVIEW_FINAL"),
+    NEON + "-high": ("PLAN_ARCHITECTURE", "REASONING_ABSTRACT", "CODE_COMPLEX", "CODE_FIX", "CODE_REVIEW",
+                     "DESIGN_UI"),
+    NEON + "-medium": ("WRITING",),
+    HYDROGEN + "-medium": ("CODE_CLEANUP", "CODE_SIMPLE", "CODE_REVIEW", "BULK_LIGHT"),
+    CARBON + "-high": ("PLAN_ARCHITECTURE", "REASONING_ABSTRACT", "CODE_REVIEW_FINAL"),
 }
 MODELS = frozenset((*PROSE_MODELS, *ADVISORY_MODELS))
 

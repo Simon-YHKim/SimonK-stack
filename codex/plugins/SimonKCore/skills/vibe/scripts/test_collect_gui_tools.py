@@ -199,12 +199,13 @@ class CollectGuiToolsTests(unittest.TestCase):
         raw = codex_raw(used=20)
         raw["limits"]["rateLimitsByLimitId"]["codex"]["primary"]["resetsAt"] = 1800000000  # After NOW.
         raw["models"] = {"data": [{"model": "gpt-6.1-terra", "supportedReasoningEfforts": [
-            {"reasoningEffort": "high"}, {"reasoningEffort": "xhigh"}]}]}
+            {"reasoningEffort": "medium"}, {"reasoningEffort": "high"}, {"reasoningEffort": "xhigh"}]}]}
         observation = runtime_collect.normalize("codex", raw, NOW, "/fixture/profile")
         facts = dict.fromkeys(m.CODEX_COMPUTER_FACTS, True)
         tool = m.codex_computer_tool(observation, facts, "fixture-host", True, NOW)
         self.assertTrue(tool["available"])
-        self.assertEqual((tool["transport"], tool["model"], tool["effort"]), ("codex-computer-use", "gpt-6.1-terra", "xhigh"))
+        # D-150: Simon ranks Terra screen work at medium.
+        self.assertEqual((tool["transport"], tool["model"], tool["effort"]), ("codex-computer-use", "gpt-6.1-terra", "medium"))
         self.assertEqual((tool["quota"]["transport"], tool["quota"]["used_pct"]), ("codex-computer-use", 20))
         self.assertEqual(tool["quota"]["account_ref"], tool["billing"]["account_ref"])
         step = {"kind": "gui", "target": "Example Console"}
@@ -214,7 +215,8 @@ class CollectGuiToolsTests(unittest.TestCase):
         terra = next(t for t in result["gui_tools"] if t["transport"] == "codex-computer-use")
         self.assertFalse(terra["available"])
         self.assertTrue(any("pipe" in note for note in result["notes"]))
-        raw["models"] = {"data": [{"model": "gpt-6.1-terra", "supportedReasoningEfforts": [{"reasoningEffort": "high"}]}]}
+        raw["models"] = {"data": [{"model": "gpt-6.1-terra", "supportedReasoningEfforts": [
+            {"reasoningEffort": "high"}, {"reasoningEffort": "xhigh"}]}]}  # Listed, but not at the ranked medium.
         unlisted = m.codex_computer_tool(runtime_collect.normalize("codex", raw, NOW, "/fixture/profile"), facts,
                                          "fixture-host", True, NOW)
         self.assertFalse(unlisted["available"] or unlisted["model_listed"])
