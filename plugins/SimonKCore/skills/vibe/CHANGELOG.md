@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.46.1 — 2026-12-20 (D-152)
+
+- The `agy usage --help` check accepts the name in any case and with its folder (`agy.EXE`, `C:\...\agy.exe`). agy echoes the name it was started with, and `shutil.which` returns the PATHEXT case `agy.EXE`. The collector passed only because it resolves the path, which restores the on-disk case; the first scheduled vibe-update run on 2026-12-20 read agy 1.6.1 as having no `usage` command.
+- The vibe card is re-pinned for this SKILL.md.
+
 ## 2.46.0 — 2026-12-20 (D-152)
 
 - Antigravity quota comes from `agy usage --json`, agy's own quota subcommand, not from `-p /usage`, and no agy version list gates it. Simon asked whether the version match was needed: the collector refused every agy version missing from `AGY_USAGE_VERSIONS` (`usage-contract-unverified`), so each agy update (1.5.18, 1.5.19, 1.5.25, 1.5.30 and 1.6.1) took every Gemini route away until a release added the version. The collector now checks that `agy usage --help` describes the subcommand (agy prints help on stderr, which the probe now reads for that call only) and stops with `usage-command-missing` otherwise; then the answer must still be a successful `usage` command with zero turns, zero tokens and no conversation. `AGY_USAGE_VERSIONS` and `usage-contract-unverified` are gone. On 1.6.1 (2026-12-20) `agy usage --json` returned `num_turns` 0, zero tokens and the same `command.data.groups` shape, and no agy conversation was created.

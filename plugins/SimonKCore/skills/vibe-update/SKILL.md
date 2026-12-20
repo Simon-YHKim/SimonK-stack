@@ -1,7 +1,7 @@
 ---
 name: vibe-update
 description: "Use when \"vibe 업데이트\", \"스택 업데이트 확인\" or \"vibe-update\" asks what changed on this PC for SimonK-stack, gstack, Orca, CLIs, models or plugins. Produces a Korean per-area summary and vibe-update.json; apply is limited to official installers and link repair; update-clis runs the Claude, Codex and agy updaters."
-version: 0.2.0
+version: 0.2.1
 allowed-tools:
   - Bash
   - Read

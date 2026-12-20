@@ -616,6 +616,13 @@ class RuntimeCollectionTests(unittest.TestCase):
                              "Usage: agy usage [flags]")
             self.assertEqual(self.m.run_text([sys.executable, "-c", script], cwd, env)[0], "")
 
+    def test_agy_help_names_itself_in_any_case_or_with_its_folder(self):
+        # shutil.which returns "agy.EXE" (PATHEXT case); agy echoes the name it was started with (12-20).
+        for name in ("agy", "agy.exe", "agy.EXE", "AGY.Exe", "C:\\Users\\x\\AppData\\Local\\agy\\bin\\agy.EXE"):
+            with self.subTest(name=name):
+                observed, calls = self.collect_agy(("Usage: %s usage [flags]\n" % name, 0), ("[]", 0))
+                self.assertEqual(calls[1:2], [["fixture", "usage", "--json"]], observed)
+
     def test_agy_without_the_usage_subcommand_is_never_asked_for_usage(self):
         general = ("Usage of agy.exe:\n  --add-dir   Add a directory\n", 0)
         for output in (general, ("Usage: agy.exe usage [flags]", 1), ("", 0)):

@@ -66,7 +66,9 @@ CLI_UPDATE_TIMEOUT = 900
 CLI_STATE = "vibe-cli-update.json"
 CLI_HISTORY = 50
 # agy prints its help on stderr; an agy without the subcommand prints its general help instead.
-AGY_USAGE_HELP = re.compile(r"Usage: agy(?:\.exe)? usage\b")
+# agy names itself as it was started: "agy", "agy.exe" or "agy.EXE" (shutil.which takes the PATHEXT case),
+# sometimes with its folder, so the name, extension and case are free.
+AGY_USAGE_HELP = re.compile(r"Usage:\s+(?:\S*[\\/])?agy(?:\.exe)?\s+usage\b", re.IGNORECASE)
 CONTROL = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f]")
 EFFORT_SUFFIX = re.compile(r"-(?:minimal|low|medium|high|xhigh|max)$")
 SLUG = re.compile(r"[a-z0-9][a-z0-9._-]{0,120}$")

@@ -398,6 +398,14 @@ class VendorTests(unittest.TestCase):
         area, _ = self.run_vendor(self.VERSIONS, agy_help=vu.Result(None, b"", b"timeout"))
         self.assertIn("agy usage 명령 확인 불가", area["unknown"])
 
+    def test_agy_help_with_the_pathext_case_is_the_usage_command(self):
+        # shutil.which returns "agy.EXE"; the scheduled run read that as "no usage command" (12-20).
+        for name in (b"agy.EXE", b"AGY.exe", b"C:\\Users\\x\\AppData\\Local\\agy\\bin\\agy.EXE"):
+            with self.subTest(name=name):
+                area, _ = self.run_vendor(self.VERSIONS, agy_help=vu.Result(0, b"", b"Usage: " + name + b" usage [flags]\n"))
+                self.assertFalse([c for c in area["changes"] if "agy usage" in c], area)
+                self.assertNotIn("agy usage 명령 확인 불가", area["unknown"])
+
     def test_version_moved_since_last_run(self):
         area, _ = self.run_vendor(self.VERSIONS, previous={"snapshot": {"vendor_versions": {"claude": "2.1.300"}}})
         self.assertIn("claude 2.1.300 → 2.1.346", area["changes"])
