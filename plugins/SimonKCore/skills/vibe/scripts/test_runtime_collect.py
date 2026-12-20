@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 import sys
+import tempfile
 import time
 import unittest
 from datetime import datetime, timedelta
@@ -74,6 +75,12 @@ class RuntimeCollectionTests(unittest.TestCase):
 
     def parse(self, surface, raw):
         return self.m.normalize(surface, raw, NOW, "fixture-profile")
+
+    def collect_agy(self, *outputs):
+        with mock.patch.object(self.m, "resolve_command", return_value=["fixture"]), \
+             mock.patch.object(self.m, "run_text", side_effect=list(outputs)) as run:
+            result = self.m.collect_all(["antigravity"], now=NOW)
+        return result["observations"][0], [c.args[0] for c in run.call_args_list]
 
     def test_codex_observations_preserve_efforts_but_do_not_authorize(self):
         out = self.parse("codex", codex_raw())
@@ -580,34 +587,156 @@ class RuntimeCollectionTests(unittest.TestCase):
             self.assertEqual(run.call_args.args[0], ["fixture", "--no-auto-update", "models"])
             self.assertEqual(result["observations"][0]["state"], state)
 
-    def test_agy_unverified_version_never_gets_a_prompt_argument(self):
-        with mock.patch.object(self.m, "resolve_command", return_value=["fixture"]), \
-             mock.patch.object(self.m, "run_text", return_value=("agy 99.0.0", 0)) as run:
-            result = self.m.collect_all(["antigravity"], now=NOW)
-        self.assertEqual(result["observations"][0]["error_code"], "usage-contract-unverified")
-        self.assertEqual(run.call_count, 1)
-        self.assertEqual(run.call_args.args[0], ["fixture", "--version"])
+    USAGE_HELP = ("Usage: agy.exe usage [flags]\n\nShow account quota usage\n", 0)
 
-    def test_agy_measured_zero_turn_usage_versions_are_metadata_only(self):
-        # 1.5.9 measured 2026-11-16 (hub D-126), 1.5.18 on 2026-11-28 (D-133), 1.5.19 on
-        # 2026-11-29 (D-135), 1.5.25 on 2026-12-05 (D-136), 1.5.30 on 2026-12-13 (D-142): /usage returns num_turns 0
-        # and zero tokens.
-        for version in ("1.2.12", "1.2.13", "1.2.14", "1.5.9", "1.5.15", "1.5.18", "1.5.19", "1.5.25", "1.5.30"):
-            with self.subTest(version=version), \
-                 mock.patch.object(self.m, "resolve_command", return_value=["fixture"]), \
-                 mock.patch.object(self.m, "run_text", side_effect=[
-                     (version, 0), (json.dumps(agy_raw()), 0), ("gemini-4-neon-medium\tNeon", 0)]) as run:
-                result = self.m.collect_all(["antigravity"], now=NOW)
-            self.assertEqual(run.call_count, 3)
-            self.assertEqual(run.call_args_list[2].args[0], ["fixture", "models"])
-            self.assertEqual(run.call_args_list[1].args[0],
-                             ["fixture", "-p", "/usage", "--output-format", "json",
-                              "--print-timeout", "30s"])
-            observed = result["observations"][0]
-            self.assertEqual(observed["state"], "ok")
-            self.assertTrue(observed["collection"]["zero_token_verified"])
-            self.assertFalse(observed["generation_verified"])
-            self.assertFalse(observed["billing"]["verified"])
+    def test_agy_usage_is_read_with_its_own_subcommand_never_a_prompt(self):
+        # D-152: agy 1.6.1 measured 2026-12-20: `agy usage --json` answers with conversation_id "",
+        # num_turns 0 and zero tokens; no version list and no prompt argument.
+        observed, calls = self.collect_agy(self.USAGE_HELP, (json.dumps(agy_raw()), 0),
+                                           ("gemini-4-neon-medium\tNeon", 0))
+        self.assertEqual(observed["state"], "ok")
+        self.assertTrue(observed["collection"]["zero_token_verified"])
+        self.assertFalse(observed["generation_verified"])
+        self.assertFalse(observed["billing"]["verified"])
+        self.assertEqual(calls, [["fixture", "usage", "--help"], ["fixture", "usage", "--json"],
+                                 ["fixture", "models"]])
+        self.assertFalse(any("-p" in c or "--print" in c or "/usage" in c for c in calls))
+
+    def test_agy_help_check_reads_stderr_where_agy_prints_its_help(self):
+        # agy 1.6.1 writes `usage --help` to stderr (measured 2026-12-20); stdout alone is empty.
+        with mock.patch.object(self.m, "resolve_command", return_value=["fixture"]), \
+             mock.patch.object(self.m, "run_text", side_effect=[self.USAGE_HELP, ("[]", 0)]) as run:
+            self.m.collect_all(["antigravity"], now=NOW)
+        self.assertIs(run.call_args_list[0].kwargs.get("merge_stderr"), True)
+        self.assertFalse(run.call_args_list[1].kwargs.get("merge_stderr", False))
+        script = "import sys; sys.stderr.write('Usage: agy usage [flags]')"
+        env = self.m.child_env(os.environ, "antigravity")
+        with tempfile.TemporaryDirectory() as cwd:
+            self.assertEqual(self.m.run_text([sys.executable, "-c", script], cwd, env, merge_stderr=True)[0],
+                             "Usage: agy usage [flags]")
+            self.assertEqual(self.m.run_text([sys.executable, "-c", script], cwd, env)[0], "")
+
+    def test_agy_without_the_usage_subcommand_is_never_asked_for_usage(self):
+        general = ("Usage of agy.exe:\n  --add-dir   Add a directory\n", 0)
+        for output in (general, ("Usage: agy.exe usage [flags]", 1), ("", 0)):
+            with self.subTest(output=output):
+                observed, calls = self.collect_agy(output)
+                self.assertEqual(observed["error_code"], "usage-command-missing")
+                self.assertEqual(calls, [["fixture", "usage", "--help"]])
+
+    def test_agy_usage_answers_that_spent_or_opened_anything_are_refused(self):
+        turn = agy_raw()
+        turn["num_turns"] = 1
+        tokens = agy_raw()
+        tokens["usage"]["output_tokens"] = 7
+        conversation = agy_raw()
+        conversation["conversation_id"] = "c0ffee"
+        other = agy_raw()
+        other["command"]["name"] = "help"
+        for label, output, code in (("turn", (json.dumps(turn), 0), "unsafe-usage-response"),
+                                    ("tokens", (json.dumps(tokens), 0), "unsafe-usage-response"),
+                                    ("conversation", (json.dumps(conversation), 0), "unsafe-usage-response"),
+                                    ("command", (json.dumps(other), 0), "unsafe-usage-response"),
+                                    ("text", ("not json", 0), "invalid-json"),
+                                    ("list", ("[]", 0), "unsafe-usage-response"),
+                                    ("exit", (json.dumps(agy_raw()), 1), "cli-failed")):
+            with self.subTest(label=label):
+                observed, _ = self.collect_agy(self.USAGE_HELP, output, ("", 0))
+                self.assertEqual(observed["error_code"], code)
+
+    def test_agy_disabled_window_is_neither_a_limit_nor_a_reading(self):
+        # 2026-12-20: weekly hit, so agy switched the 5-hour limit off (remaining 0.99998, disabled).
+        raw = self.agy_prose_raw(gemini=0.0, family_bucket=False)
+        five = next(b for g in raw["command"]["data"]["groups"] for b in g["buckets"] if b["id"] == "gemini-5h")
+        five.update(disabled=True, remaining_fraction=0.9999866485595703)
+        obs = self.parse("antigravity", raw)
+        found = next(w for w in obs["quota_windows"] if w["bucket"] == "gemini-5h")
+        self.assertEqual((found["state"], found["used_pct"]), ("disabled", None))
+        tool = self.m.agy_prose_tool(obs)
+        self.assertEqual(tool["quota"]["used_pct"], 100)  # The weekly window still binds.
+        self.assertEqual(tool["quota"]["bucket"], "gemini-weekly")
+        self.assertEqual(tool["quota"]["disabled_buckets"], ["gemini-5h"])
+        # A switched-off window never blocks: an exhausted-but-disabled 5h leaves the weekly reading.
+        raw = self.agy_prose_raw(gemini=0.3, family_bucket=False)
+        five = next(b for g in raw["command"]["data"]["groups"] for b in g["buckets"] if b["id"] == "gemini-5h")
+        five.update(disabled=True, remaining_fraction=0)
+        self.assertAlmostEqual(self.m.agy_prose_tool(self.parse("antigravity", raw))["quota"]["used_pct"], 70,
+                               places=3)
+        # Only disabled windows left: no reading, no tool.
+        raw = self.agy_prose_raw(family_bucket=False)
+        for group in raw["command"]["data"]["groups"]:
+            for bucket in group["buckets"]:
+                bucket["disabled"] = True
+        self.assertIsNone(self.m.agy_prose_tool(self.parse("antigravity", raw)))
+
+    def test_agy_windows_bind_through_their_named_group(self):
+        # The real 1.6.1 shape: two groups with model lists. The Claude/GPT group's windows never
+        # limit a Gemini lane, and an unfamiliar bucket ID in another named group cannot block it.
+        raw = agy_raw()
+        groups = raw["command"]["data"]["groups"]
+        groups[0]["description"] = ("Models within this group: Gemini Neon, Gemini Carbon, Gemini Helium, "
+                                    "Gemini Hydrogen, Orchestrator (Neon), Orchestrator (Carbon)")
+        groups[0]["buckets"].append({"id": "gemini-5h", "window": "5h", "remaining_fraction": 0.5})
+        groups[1]["description"] = "Models within this group: Claude Opus 5.5, Claude Sonnet 5.5"
+        groups[1]["buckets"][0]["remaining_fraction"] = 0.0
+        groups.append({"name": "Gemini Helium", "description": "Models within this group: Gemini Helium",
+                       "buckets": [{"id": "gemini-new-pool", "window": "weekly", "remaining_fraction": 0.0}]})
+        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-carbon-high"]
+        obs = self.parse("antigravity", raw)
+        self.assertEqual([g["name"] for g in obs["quota_groups"]],
+                         ["Gemini Models", "Claude and GPT models", "Gemini Helium"])
+        self.assertEqual(obs["quota_groups"][1]["models"], ["claude opus 5.5", "claude sonnet 5.5"])
+        self.assertEqual(obs["quota_groups"][0]["buckets"], ["gemini-weekly", "gemini-5h"])
+        for slug in ("gemini-4-neon-medium", "gemini-4-carbon-high"):
+            with self.subTest(slug=slug):
+                tool = self.m.agy_prose_tool(obs, slug)
+                self.assertEqual(tool["quota"]["used_pct"], 50)  # max(25, 50); 3p 100% and Helium ignored
+                self.assertEqual(tool["quota"]["bucket"], "gemini-5h,gemini-weekly")
+                self.assertEqual(tool["quota"]["groups"], ["Gemini Models"])
+        # Without model lists the bucket-ID rule still applies, so the unknown pool stays unknown.
+        for group in raw["command"]["data"]["groups"]:
+            group.pop("description")
+        self.assertIsNone(self.m.agy_prose_tool(self.parse("antigravity", raw))["quota"]["used_pct"])
+
+    def test_agy_group_list_decides_over_the_bucket_id(self):
+        # The two rules disagree here: an unfamiliar bucket ID in the group that lists Neon binds to the
+        # Neon lane, and a shared-looking "gemini-weekly" in a group that lists only Hydrogen does not.
+        raw = agy_raw()
+        raw["command"]["data"]["groups"] = [
+            {"name": "Gemini Models", "description": "Models within this group: Gemini Neon",
+             "buckets": [{"id": "pool-weekly", "window": "weekly", "remaining_fraction": 0.2}]},
+            {"name": "Gemini Hydrogen", "description": "Models within this group: Gemini Hydrogen",
+             "buckets": [{"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.0}]}]
+        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-hydrogen-medium"]
+        obs = self.parse("antigravity", raw)
+        neon = self.m.agy_prose_tool(obs, "gemini-4-neon-medium")["quota"]
+        self.assertEqual((neon["used_pct"], neon["bucket"], neon["groups"]), (80, "pool-weekly", ["Gemini Models"]))
+        hydrogen = self.m.agy_prose_tool(obs, "gemini-4-hydrogen-medium")["quota"]
+        self.assertEqual((hydrogen["used_pct"], hydrogen["bucket"]), (100, "gemini-weekly"))
+
+    def test_agy_disabled_unfamiliar_bucket_does_not_make_the_lane_unknown(self):
+        raw = agy_raw()
+        raw["command"]["data"]["groups"] = [
+            {"name": "Gemini Models", "buckets": [
+                {"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.6},
+                {"id": "gemini-new-pool", "window": "5h", "disabled": True, "remaining_fraction": 0.1}]}]
+        raw["_agy_models"] = ["gemini-4-neon-medium"]
+        quota = self.m.agy_prose_tool(self.parse("antigravity", raw), "gemini-4-neon-medium")["quota"]
+        self.assertEqual((quota["used_pct"], quota["bucket"]), (40, "gemini-weekly"))
+        # Enabled, the same unfamiliar bucket may limit the lane, so it stays unknown.
+        raw["command"]["data"]["groups"][0]["buckets"][1].pop("disabled")
+        quota = self.m.agy_prose_tool(self.parse("antigravity", raw), "gemini-4-neon-medium")["quota"]
+        self.assertIsNone(quota["used_pct"])
+
+    def test_agy_group_text_is_bounded_and_cleaned(self):
+        name, models = self.m.agy_group({"name": "Gemini\x1b Models" + "x" * 200,
+                                         "description": "Models within this group: Gemini Neon,\u202e Evil, , "
+                                         + ", ".join("m%d" % i for i in range(50))})
+        self.assertTrue(name.startswith("Gemini Models") and len(name) <= 80)
+        self.assertIn("gemini neon", models)
+        self.assertEqual(len(models), 32)
+        self.assertTrue(all("\u202e" not in m and m for m in models))
+        self.assertEqual(self.m.agy_group({"name": 5, "description": None}), (None, []))
 
     def test_expired_deadline_cannot_consume_already_queued_response(self):
         with self.m.Rpc([sys.executable, "-c", "import time; time.sleep(3)"], timeout=1) as rpc:

@@ -29,6 +29,7 @@ $RunValueName  = 'AIUsageWidgetV2'
 $UserData      = Join-Path $env:APPDATA 'AIUsageWidgetV2'
 $RepoUrl       = 'https://github.com/Simon-YHKim/SimonK-stack.git'
 $RepoSubdir    = 'apps\ai-usage-widget'
+$ShortcutName  = 'AI Usage Widget.lnk'
 
 function Say([string]$text) { Write-Output ('[aiuw] ' + $text) }
 function Fail([int]$code, [string]$text) { Write-Output ('[aiuw] FAILED: ' + $text); exit $code }
@@ -48,6 +49,10 @@ function Test-ClaudeBridgeInstalled {
 
 function Show-Status {
   Say ('installed exe : ' + $(if (Test-Path -LiteralPath $InstalledExe) { $InstalledExe } else { '(not installed)' }))
+  $menu = Join-Path $env:APPDATA ('Microsoft\Windows\Start Menu\Programs\' + $ShortcutName)
+  $desk = Join-Path ([Environment]::GetFolderPath('Desktop')) $ShortcutName
+  Say ('start menu    : ' + $(if (Test-Path -LiteralPath $menu) { $menu } else { '(none)' }))
+  Say ('desktop       : ' + $(if (Test-Path -LiteralPath $desk) { $desk } else { '(none; a fresh install creates it, an update does not)' }))
   $procs = Get-WidgetProcesses
   $paths = @($procs | ForEach-Object { $_.Path } | Where-Object { $_ } | Sort-Object -Unique)
   Say ('running       : ' + $procs.Count + ' process(es) ' + ($paths -join '; '))

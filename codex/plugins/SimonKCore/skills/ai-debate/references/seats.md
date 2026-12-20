@@ -144,7 +144,8 @@ Carbon has no `xhigh`; a measured Carbon high answer took up to 465 s, so raise 
   - The probe must report `num_turns: 0`.
   - `command.data.groups[name="Gemini Models"]` must hold both the `weekly` and the `5h` bucket.
   - agy omits `remaining_fraction` when it is 0 (Go `omitempty`), so a bucket without the field counts as spent.
-  - Minimum fraction > 0 → READY; 0 → ABSENT until the latest exhausted `reset_time`.
+  - A bucket with `disabled: true` (agy's "Disabled", as the five-hour bucket was on 2026-12-20) is left out: it is neither spent nor free (D-152). The other bucket decides; when every bucket is disabled → UNKNOWN.
+  - Minimum fraction over the remaining buckets > 0 → READY; 0 → ABSENT until the latest exhausted `reset_time`.
   - A missing bucket, `num_turns != 0`, a probe failure or `--no-probe` → UNKNOWN.
 - Answer: `response` of the JSON envelope; `conversation_id` is the session id.
 - Failure:

@@ -41,3 +41,22 @@ def unknown_bucket(bucket):
         return True
     return bucket.startswith("gemini") and not (bucket in {"gemini-weekly", "gemini-5h"}
                                                 or any(family_bucket(bucket, f) for f in KNOWN_FAMILIES))
+
+
+def group_lists(window, slug):
+    """D-152: True/False when the window's quota group names its models, None when agy named none."""
+    models = window.get("group_models") if isinstance(window, dict) else None
+    if not isinstance(models, list) or not models:
+        return None
+    return "gemini " + slug.split("-")[2] in models
+
+
+def window_applies(window, slug):
+    """A window limits a lane when its group lists the lane's model (or, unnamed, by bucket ID)."""
+    listed = group_lists(window, slug)
+    return applicable_bucket(window.get("bucket"), slug) if listed is None else listed
+
+
+def window_unknown(window, slug):
+    """Only a window of an unnamed group can be an unknown pool; a named group says whom it limits."""
+    return group_lists(window, slug) is None and unknown_bucket(window.get("bucket"))

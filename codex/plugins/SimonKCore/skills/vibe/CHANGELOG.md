@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.46.0 — 2026-12-20 (D-152)
+
+- Antigravity quota comes from `agy usage --json`, agy's own quota subcommand, not from `-p /usage`, and no agy version list gates it. Simon asked whether the version match was needed: the collector refused every agy version missing from `AGY_USAGE_VERSIONS` (`usage-contract-unverified`), so each agy update (1.5.18, 1.5.19, 1.5.25, 1.5.30 and 1.6.1) took every Gemini route away until a release added the version. The collector now checks that `agy usage --help` describes the subcommand (agy prints help on stderr, which the probe now reads for that call only) and stops with `usage-command-missing` otherwise; then the answer must still be a successful `usage` command with zero turns, zero tokens and no conversation. `AGY_USAGE_VERSIONS` and `usage-contract-unverified` are gone. On 1.6.1 (2026-12-20) `agy usage --json` returned `num_turns` 0, zero tokens and the same `command.data.groups` shape, and no agy conversation was created.
+- Usage is read per group and bucket (Simon: usage has model, weekly and five-hour dimensions; never conclude "no usage" from one). Each window carries its group name and the models the group lists; a lane counts only windows whose group lists its model (bucket-ID rule as a fallback). A `disabled` bucket is neither a limit nor a reading: it never counts as used or as free and is reported in `quota.disabled_buckets`; `quota.groups` lists each group's models and buckets. On 2026-12-20 the Gemini five-hour bucket was disabled and the weekly bucket spent, while the Claude and GPT group was untouched.
+- The vibe card is re-pinned for this SKILL.md.
+
 ## 2.45.0 — 2026-12-14 (D-151)
 
 - Task ranking `2026-12-14-rank.6`: GPT-6.2 Sol moves from low to medium on `CODE_SIMPLE` (rank 0, beside Sonnet 5.5 medium) and `CODE_FIX` (rank 1). Low effort is quality tier 1, under the tier-2 floor of both tasks, so the planner skipped those seats every time. Simon told the session to take the recommended option. `CODE_CLEANUP` keeps its Codex seats: that step writes files, which the read-only Codex CLI lane cannot do, and the ranking stays Simon's.

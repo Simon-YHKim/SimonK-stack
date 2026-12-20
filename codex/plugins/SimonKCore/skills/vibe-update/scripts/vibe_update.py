@@ -16,9 +16,16 @@ apply runs the same check, then only these actions:
     a real folder is never deleted or replaced.
 It never re-pins gstack, hand-copies a skill, installs a vendor CLI or plugin, or edits routing.
 
+update-clis (D-152) runs only the vendors' own updaters: `claude update`, `codex update`,
+`agy update` (Grok is out, D-151). After a Codex version change it re-runs /vibe's
+codex_probe.py, whose receipts are bound to the CLI version; after agy it checks that the
+`agy usage` command /vibe reads quota with is there. The scheduled task SimonK-VendorCliUpdate-<user>
+that update-local.ps1 -Apply registers runs it every six hours with no window. It writes
+vibe-cli-update.json beside vibe-update.json.
+
 Every child process gets AGY_CLI_DISABLE_AUTO_UPDATE=true. Unknown stays unknown.
 Exit: 0 nothing changed, 1 something changed, 2 something could not be checked,
-3 an apply action failed.
+3 an apply action (or a vendor updater) failed.
 """
 from __future__ import annotations
 
@@ -53,6 +60,14 @@ CHILD_ENV = {"AGY_CLI_DISABLE_AUTO_UPDATE": "true", "PYTHONDONTWRITEBYTECODE": "
 VENDORS = ("claude", "codex", "agy", "grok")
 CATALOG_SURFACES = ("codex", "antigravity", "grok")  # Claude Code has no model-list command.
 COLLECT_SURFACES = ("codex", "grok")  # agy's raw `agy models` list is read directly (no /usage call).
+# D-152: the vendors' own updaters; nothing else is installed. Grok is out (D-151).
+CLI_UPDATERS = (("claude", ("update",)), ("codex", ("update",)), ("agy", ("update",)))
+CLI_UPDATE_TIMEOUT = 900
+CLI_STATE = "vibe-cli-update.json"
+CLI_HISTORY = 50
+# agy prints its help on stderr; an agy without the subcommand prints its general help instead.
+AGY_USAGE_HELP = re.compile(r"Usage: agy(?:\.exe)? usage\b")
+CONTROL = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f]")
 EFFORT_SUFFIX = re.compile(r"-(?:minimal|low|medium|high|xhigh|max)$")
 SLUG = re.compile(r"[a-z0-9][a-z0-9._-]{0,120}$")
 # agy's built-in planner+executor modes (a Carbon/Neon/Argon planner with Hydrogen executing), not models.
@@ -95,6 +110,28 @@ class Result:
         return self.out.decode("utf-8", "replace")
 
 
+def hidden_console():
+    """Popen options that keep every window hidden when this process has no console (D-152).
+
+    The scheduled update-clis run starts from pythonw. A console child started with CREATE_NO_WINDOW
+    would still open a visible window for each console grandchild (npm, the agy installer), so each
+    child gets its own hidden console instead, which its children inherit (as tools\\run-hidden.vbs
+    does for the agy update task). With a console of our own, children simply share it.
+    """
+    if os.name != "nt":
+        return {}
+    try:
+        import ctypes
+        if ctypes.windll.kernel32.GetConsoleWindow():
+            return {}
+    except (AttributeError, OSError):
+        pass
+    info = subprocess.STARTUPINFO()
+    info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    info.wShowWindow = 0  # SW_HIDE
+    return {"creationflags": subprocess.CREATE_NEW_CONSOLE, "startupinfo": info}
+
+
 class Runner:
     """The only door to child processes, so tests can replace it."""
 
@@ -112,7 +149,7 @@ class Runner:
             argv = ["cmd", "/c"] + argv  # npm shims; argv stays a list, no shell string.
         try:
             p = subprocess.run(argv, cwd=cwd, env=self.env, capture_output=True,
-                               stdin=subprocess.DEVNULL, timeout=timeout, check=False)
+                               stdin=subprocess.DEVNULL, timeout=timeout, check=False, **hidden_console())
         except FileNotFoundError:
             return Result(None, b"", b"not found")
         except subprocess.TimeoutExpired:
@@ -637,11 +674,12 @@ def check_orca(ctx):
 
 # ------------------------------------------------------------------ area: vendor CLIs
 
-def agy_allowlist(ctx):
-    try:
-        return set(load_module(ctx.scripts(), "runtime_collect").AGY_USAGE_VERSIONS)
-    except Exception:  # noqa: BLE001 - any import failure leaves the contract unknown
+def agy_usage_command(ctx, exe):
+    """True when this agy has the `usage` subcommand /vibe reads quota with (D-152); None if unknown."""
+    r = ctx.runner.run([exe, "usage", "--help"], timeout=60)
+    if r.rc is None:
         return None
+    return r.rc == 0 and AGY_USAGE_HELP.search(r.text() + "\n" + r.err.decode("utf-8", "replace")) is not None
 
 
 def check_vendor_cli(ctx):
@@ -667,16 +705,104 @@ def check_vendor_cli(ctx):
     codex = rows.get("codex") or {}
     d["codex_latest"] = codex.get("latest")
     if codex.get("state") == "뒤처짐":
-        area["changes"].append("codex %s < 최신 %s (전역 설치는 사람이: %s)"
-                               % (codex.get("installed"), codex.get("latest"), codex.get("fix") or "npm"))
+        area["changes"].append("codex %s < 최신 %s (update-clis 가 `codex update` 로 갱신)"
+                               % (codex.get("installed"), codex.get("latest")))
     if versions.get("agy"):
-        allowed = agy_allowlist(ctx)
-        if allowed is None:
-            area["unknown"].append("/vibe agy 사용량 계약 목록 확인 불가")
-        elif versions["agy"] not in allowed:
-            area["changes"].append("agy %s 가 /vibe 사용량 계약 목록 밖 → agy 레인 막힘(0턴 /usage 확인 뒤 PR)"
-                                   % versions["agy"])
+        found = agy_usage_command(ctx, ctx.tool("agy"))
+        if found is None:
+            area["unknown"].append("agy usage 명령 확인 불가")
+        elif not found:
+            area["changes"].append("agy %s 에 `agy usage` 명령 없음 → /vibe agy 레인 막힘(D-152)" % versions["agy"])
     return settle(area)
+
+
+# ------------------------------------------------------------------ update-clis (D-152)
+
+def cli_version(ctx, exe):
+    r = ctx.runner.run([exe, "--version"], timeout=60)
+    return first_version(r.text() or r.err.decode("utf-8", "replace")) if r.rc == 0 else None
+
+
+def last_line(r):
+    text = r.text() + "\n" + r.err.decode("utf-8", "replace")
+    lines = [CONTROL.sub("", line).strip() for line in text.splitlines()]
+    lines = [line for line in lines if line]
+    return lines[-1][:200] if lines else ""
+
+
+def update_clis(ctx, previous=None):
+    """Run each installed vendor's own updater once; record versions before and after."""
+    started = ctx.now
+    rows = []
+    for name, args in CLI_UPDATERS:
+        exe = ctx.tool(name)
+        row = {"cli": name, "before": None, "after": None, "ok": None, "rc": None, "detail": "설치 안 됨"}
+        if exe:
+            row["before"] = cli_version(ctx, exe)
+            r = ctx.runner.run([exe, *args], timeout=CLI_UPDATE_TIMEOUT)
+            row.update(ok=r.rc == 0, rc=r.rc, detail=last_line(r), after=cli_version(ctx, exe))
+        rows.append(row)
+    by = {row["cli"]: row for row in rows}
+    followups = []
+    codex = by["codex"]
+    pending = (previous or {}).get("codex_probe_pending")
+    pending = pending if isinstance(pending, str) else None
+    changed = bool(codex["before"] and codex["after"] and codex["after"] != codex["before"])
+    if codex["after"] and (changed or pending):
+        # /vibe binds Codex routes to probe receipts of the exact CLI version; renew them now
+        # instead of leaving every Codex route MODEL_UNAVAILABLE until someone notices. A changed
+        # version counts even when the updater exited nonzero. The probe runs its own D-74 usage
+        # gate (exit 3 = refused, nothing sent); until it passes, every run tries again.
+        r = ctx.runner.run([ctx.python, "-B", str(ctx.scripts() / "codex_probe.py")], timeout=1800)
+        followups.append({"id": "codex-probe", "ok": r.rc == 0, "rc": r.rc, "detail": last_line(r)})
+        pending = None if r.rc == 0 else codex["after"]
+    if by["agy"]["ok"] is not None:
+        found = agy_usage_command(ctx, ctx.tool("agy"))
+        followups.append({"id": "agy-usage-command", "ok": found, "rc": None,
+                          "detail": {True: "있음", False: "없음 → /vibe agy 레인 막힘", None: "확인 불가"}[found]})
+    return {"schema_version": SCHEMA, "tool": "vibe-update", "mode": "update-clis",
+            "started_at": started.isoformat(), "finished_at": now_kst().isoformat(),
+            "clis": rows, "followups": followups, "codex_probe_pending": pending}
+
+
+def cli_changes(doc):
+    return ["%s %s → %s" % (r["cli"], r["before"], r["after"]) for r in doc["clis"]
+            if r["before"] and r["after"] and r["before"] != r["after"]]
+
+
+def cli_exit_code(doc):
+    if any(r["ok"] is False for r in doc["clis"]):
+        return 3
+    if any(f["ok"] is not True for f in doc["followups"]):
+        return 2
+    if any(r["ok"] is not None and not r["after"] for r in doc["clis"]):
+        return 2  # installed, but its version could not be read after the update
+    return 1 if cli_changes(doc) else 0
+
+
+def cli_summary(doc, path):
+    lines = ["vibe-update update-clis · %s KST" % doc["finished_at"][:16].replace("T", " ")]
+    for r in doc["clis"]:
+        if r["ok"] is None:
+            lines.append("%s: %s" % (r["cli"], r["detail"]))
+        elif not r["ok"]:
+            lines.append("%s: 업데이트 실패(rc %s) %s · %s" % (r["cli"], r["rc"], r["before"], r["detail"]))
+        elif r["before"] != r["after"]:
+            lines.append("%s: %s → %s" % (r["cli"], r["before"], r["after"]))
+        else:
+            lines.append("%s: %s 그대로" % (r["cli"], r["after"] or "버전 확인 불가"))
+    for f in doc["followups"]:
+        lines.append("%s: %s%s" % (f["id"], "통과" if f["ok"] else "확인 필요",
+                                   " · " + str(f["detail"]) if f["detail"] else ""))
+    lines.append("상태 파일: %s" % path)
+    return "\n".join(lines)
+
+
+def with_history(doc, previous):
+    entry = {"at": doc["finished_at"], "changes": cli_changes(doc),
+             "failed": [r["cli"] for r in doc["clis"] if r["ok"] is False]}
+    history = [h for h in (previous.get("history") or []) if isinstance(h, dict)]
+    return dict(doc, history=(history + [entry])[-CLI_HISTORY:])
 
 
 # ------------------------------------------------------------------ area: models
@@ -1609,11 +1735,12 @@ def run(ctx, only=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("mode", nargs="?", choices=("check", "apply"), default="check")
+    parser.add_argument("mode", nargs="?", choices=("check", "apply", "update-clis"), default="check")
     parser.add_argument("--repo", help="Persistent SimonK-stack clone (fetch only); remembered in the state file")
     parser.add_argument("--plugin-pins", help="Plugin pins folder for update-local.ps1; remembered")
     parser.add_argument("--vibe-dir", help="Installed /vibe skill folder (default: sibling 'vibe')")
-    parser.add_argument("--state", help="State file (default %%LOCALAPPDATA%%/SimonK/vibe/vibe-update.json)")
+    parser.add_argument("--state", help="State file (default %%LOCALAPPDATA%%/SimonK/vibe/vibe-update.json; "
+                        "update-clis: vibe-cli-update.json)")
     parser.add_argument("--only", action="append", choices=AREA_IDS, help="Check only this area (repeatable)")
     parser.add_argument("--json", action="store_true", help="Print the state document instead of the summary")
     args = parser.parse_args(argv)
@@ -1622,6 +1749,17 @@ def main(argv=None):
             stream.reconfigure(encoding="utf-8")
         except (AttributeError, ValueError):
             pass
+    if args.mode == "update-clis":
+        path = Path(args.state) if args.state else state_path().with_name(CLI_STATE)
+        ctx = Context(Runner(), mode=args.mode, vibe_dir=args.vibe_dir)
+        try:
+            previous = read_state(path)
+            doc = with_history(update_clis(ctx, previous), previous)
+        finally:
+            ctx.close()
+        write_state(path, doc)
+        print(json.dumps(doc, ensure_ascii=False, indent=2, default=str) if args.json else cli_summary(doc, path))
+        return cli_exit_code(doc)
     path = state_path(args.state)
     previous = read_state(path)
     config = previous.get("config") or {}

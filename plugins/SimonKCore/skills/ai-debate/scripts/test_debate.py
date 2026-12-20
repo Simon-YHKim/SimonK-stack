@@ -572,6 +572,27 @@ class DebateTests(unittest.TestCase):
         self.assertEqual(seat["status"], "UNKNOWN")
         self.assertIn("weekly", seat["reason"])
 
+    def test_gemini_probe_ignores_a_disabled_bucket(self):
+        # D-152 (agy 1.6.1, 2026-12-20): once the weekly limit is hit agy disables the 5-hour one.
+        def usage(buckets):
+            return json.dumps({"status": "SUCCESS", "num_turns": 0, "command": {"data": {"groups": [
+                {"name": "Gemini Models", "buckets": buckets}]}}})
+        weekly = {"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.6,
+                  "reset_time": "2026-10-08T09:46:30Z"}
+        five_off = {"id": "gemini-5h", "window": "5h", "disabled": True}  # fraction omitted = 0
+        self.setting("usage-json", usage([weekly, five_off]))
+        seat = debate.seat_for("google", "anthropic")
+        self.assertEqual(seat["status"], "READY")
+        self.assertIn("60%", seat["reason"])
+        self.setting("usage-json", usage([dict(weekly, remaining_fraction=0),
+                                          dict(five_off, remaining_fraction=0.9999866485595703)]))
+        seat = debate.seat_for("google", "anthropic")
+        self.assertEqual(seat["status"], "ABSENT")
+        self.assertIn("gemini-weekly", seat["reason"])
+        self.assertNotIn("gemini-5h", seat["reason"])
+        self.setting("usage-json", usage([dict(weekly, disabled=True), five_off]))
+        self.assertEqual(debate.seat_for("google", "anthropic")["status"], "UNKNOWN")
+
     def test_anthropic_seat_in_session_and_spent(self):
         seat = debate.seat_for("anthropic", "anthropic")
         self.assertEqual(seat["status"], "READY")
