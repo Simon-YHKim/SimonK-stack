@@ -714,6 +714,20 @@ class RuntimeCollectionTests(unittest.TestCase):
         hydrogen = self.m.agy_prose_tool(obs, "gemini-4-hydrogen-medium")["quota"]
         self.assertEqual((hydrogen["used_pct"], hydrogen["bucket"]), (100, "gemini-weekly"))
 
+    def test_agy_disabled_unfamiliar_bucket_does_not_make_the_lane_unknown(self):
+        raw = agy_raw()
+        raw["command"]["data"]["groups"] = [
+            {"name": "Gemini Models", "buckets": [
+                {"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.6},
+                {"id": "gemini-new-pool", "window": "5h", "disabled": True, "remaining_fraction": 0.1}]}]
+        raw["_agy_models"] = ["gemini-4-neon-medium"]
+        quota = self.m.agy_prose_tool(self.parse("antigravity", raw), "gemini-4-neon-medium")["quota"]
+        self.assertEqual((quota["used_pct"], quota["bucket"]), (40, "gemini-weekly"))
+        # Enabled, the same unfamiliar bucket may limit the lane, so it stays unknown.
+        raw["command"]["data"]["groups"][0]["buckets"][1].pop("disabled")
+        quota = self.m.agy_prose_tool(self.parse("antigravity", raw), "gemini-4-neon-medium")["quota"]
+        self.assertIsNone(quota["used_pct"])
+
     def test_agy_group_text_is_bounded_and_cleaned(self):
         name, models = self.m.agy_group({"name": "Gemini\x1b Models" + "x" * 200,
                                          "description": "Models within this group: Gemini Neon,\u202e Evil, , "

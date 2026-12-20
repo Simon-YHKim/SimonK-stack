@@ -403,11 +403,15 @@ class VendorTests(unittest.TestCase):
         self.assertIn("claude 2.1.300 → 2.1.346", area["changes"])
 
 
+NO_AGY = TOOLS - {"agy", "claude"}
+
+
 class UpdateClisTests(unittest.TestCase):
     """D-152: update-clis runs only the vendors' own updaters (Grok is out, D-151)."""
 
     def fake(self, before, after, fail=(), tools=TOOLS, probe_rc=0, agy_help=AGY_HELP):
         state = {name: before.get(name) for name in ("claude", "codex", "agy")}
+        self.state = state
 
         def version(argv):
             name = argv[0].rsplit("/", 1)[-1]
@@ -416,6 +420,7 @@ class UpdateClisTests(unittest.TestCase):
         def update(argv):
             name = argv[0].rsplit("/", 1)[-1]
             if name in fail:
+                state[name] = after.get(name, state[name])  # a cleanup failure after the new version landed
                 return vu.Result(1, b"", b"\x1b[31mnpm ERR! EBUSY: resource busy\x1b[0m\n")
             state[name] = after.get(name, state[name])
             return ok("Checking for updates...\nUpdated.\n")
@@ -426,9 +431,9 @@ class UpdateClisTests(unittest.TestCase):
                     (has("codex_probe.py"), vu.Result(probe_rc, b"probe done\n", b""))]
         return FakeRunner(handlers, tools=tools)
 
-    def run_update(self, runner):
+    def run_update(self, runner, previous=None):
         with tempfile.TemporaryDirectory() as tmp:
-            return vu.update_clis(context(runner, tmp))
+            return vu.update_clis(context(runner, tmp), previous)
 
     def test_updates_each_vendor_once_and_renews_codex_receipts_after_a_codex_change(self):
         runner = self.fake({"claude": "2.1.346", "codex": "0.177.4", "agy": "1.6.1"},
@@ -475,6 +480,31 @@ class UpdateClisTests(unittest.TestCase):
         general = vu.Result(0, b"", b"Usage of agy:\n")
         doc = self.run_update(self.fake({"agy": "1.6.1"}, {"agy": "1.7.0"}, agy_help=general))
         self.assertEqual(doc["followups"][-1]["ok"], False)
+        self.assertEqual(vu.cli_exit_code(doc), 2)
+
+    def test_a_codex_version_change_renews_receipts_even_when_its_updater_failed(self):
+        runner = self.fake({"codex": "0.177.4"}, {"codex": "0.178.0"}, fail=("codex",), tools=NO_AGY)
+        doc = self.run_update(runner)
+        self.assertEqual([f["id"] for f in doc["followups"]], ["codex-probe"])
+        self.assertIsNone(doc["codex_probe_pending"])
+        self.assertEqual(vu.cli_exit_code(doc), 3)
+
+    def test_a_refused_probe_is_retried_on_later_runs_until_it_passes(self):
+        doc = self.run_update(self.fake({"codex": "0.177.4"}, {"codex": "0.178.0"}, probe_rc=3, tools=NO_AGY))
+        self.assertEqual((doc["codex_probe_pending"], vu.cli_exit_code(doc)), ("0.178.0", 2))
+        again = self.run_update(self.fake({"codex": "0.178.0"}, {}, probe_rc=3, tools=NO_AGY), previous=doc)
+        self.assertEqual([f["id"] for f in again["followups"]], ["codex-probe"])
+        self.assertEqual(again["codex_probe_pending"], "0.178.0")
+        done = self.run_update(self.fake({"codex": "0.178.0"}, {}, tools=NO_AGY), previous=again)
+        self.assertEqual((done["codex_probe_pending"], vu.cli_exit_code(done)), (None, 0))
+        quiet = self.run_update(self.fake({"codex": "0.178.0"}, {}, tools=NO_AGY), previous=done)
+        self.assertEqual(quiet["followups"], [])
+
+    def test_an_unreadable_version_after_an_update_still_checks_agy_and_needs_a_look(self):
+        runner = self.fake({"agy": "1.6.1"}, {"agy": None})
+        doc = self.run_update(runner)
+        self.assertEqual((doc["clis"][2]["ok"], doc["clis"][2]["after"]), (True, None))
+        self.assertEqual([f["id"] for f in doc["followups"]], ["agy-usage-command"])
         self.assertEqual(vu.cli_exit_code(doc), 2)
 
     def test_history_keeps_the_last_runs_only(self):

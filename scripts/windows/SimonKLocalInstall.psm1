@@ -692,15 +692,21 @@ function Sync-SkAgy {
 
 # ---------------------------------------------------------------- vendor CLI updates (D-152)
 
-$script:CliUpdateTaskName = 'SimonK-VendorCliUpdate'
+$script:CliUpdateTaskPrefix = 'SimonK-VendorCliUpdate'
 # Bump when the task definition changes; a task with another marker is re-registered.
-$script:CliUpdateTaskMarker = 'SimonK D-152 vendor CLI updaters v1'
+$script:CliUpdateTaskMarker = 'SimonK D-152 vendor CLI updaters v2'
+
+function Get-SkCliUpdateUser {
+    if ($env:USERDOMAIN) { "$env:USERDOMAIN\$env:USERNAME" } else { [string] $env:USERNAME }
+}
 
 function Get-SkCliUpdateTaskSpec([string] $UserHome, [string] $Pythonw) {
     # vibe-update's update-clis runs claude/codex/agy's own updaters; pythonw keeps every window hidden.
+    # Task names share one machine-wide folder, so the account name keeps two accounts' tasks apart.
     $script = Join-Path $UserHome '.claude\skills\vibe-update\scripts\vibe_update.py'
-    [ordered]@{ name = $script:CliUpdateTaskName; execute = $Pythonw; arguments = "-B `"$script`" update-clis"
-        script = $script; working_directory = (Split-Path -Parent $script)
+    [ordered]@{ name = "$($script:CliUpdateTaskPrefix)-$($env:USERNAME -replace '[^\w.-]', '_')"
+        execute = $Pythonw; arguments = "-B `"$script`" update-clis"
+        script = $script; working_directory = (Split-Path -Parent $script); user = (Get-SkCliUpdateUser)
         description = "$($script:CliUpdateTaskMarker): claude update, codex update, agy update every 6 hours and 10 minutes after logon (no window). Log: %LOCALAPPDATA%\SimonK\vibe\vibe-cli-update.json" }
 }
 
@@ -716,33 +722,66 @@ function Resolve-SkPythonw {
     $null
 }
 
+function Get-SkAccountName([string] $Name) { ([string] $Name -split '\\')[-1] }
+
+function Compare-SkCliUpdateTask($Task, $Spec) {
+    # 'ok' only when every part the installer sets matches: one action, both triggers, principal, settings.
+    $same = { param($a, $b) [string]::Equals([string] $a, [string] $b, [StringComparison]::OrdinalIgnoreCase) }
+    $actions = @($Task.Actions)
+    $triggers = @($Task.Triggers)
+    $a = $actions[0]
+    $checks = @(
+        ($actions.Count -eq 1),
+        (& $same $a.Execute $Spec.execute), ([string] $a.Arguments -ceq $Spec.arguments),
+        (& $same ([string] $a.WorkingDirectory).TrimEnd('\') $Spec.working_directory.TrimEnd('\')),
+        ([string] $Task.Description -ceq $Spec.description),
+        ($triggers.Count -eq 2),
+        ([string] $triggers[0].CimClass.CimClassName -eq 'MSFT_TaskLogonTrigger'), ([string] $triggers[0].Delay -eq 'PT10M'),
+        ([string] $triggers[1].CimClass.CimClassName -eq 'MSFT_TaskDailyTrigger'),
+        ([string] $triggers[1].Repetition.Interval -eq 'PT6H'),
+        ([string] $Task.Settings.MultipleInstances -eq 'IgnoreNew'), ([string] $Task.Settings.ExecutionTimeLimit -eq 'PT2H'),
+        ([string] $Task.Principal.LogonType -eq 'Interactive'), ([string] $Task.Principal.RunLevel -eq 'Limited'))
+    if ($checks -contains $false) { 'differs' } else { 'ok' }
+}
+
 function Get-SkCliUpdateTaskState([string] $UserHome, [string] $ProfileDir = [Environment]::GetFolderPath('UserProfile'),
                                   [string] $Pythonw) {
-    $result = [ordered]@{ name = $script:CliUpdateTaskName; state = 'skip'; reason = ''; pending = $false; actions = @() }
+    $result = [ordered]@{ name = $null; state = 'skip'; reason = ''; pending = $false; actions = @() }
     # A scheduled task belongs to the signed-in account, not to a folder: only that account's own home gets one.
     $profileDir = $ProfileDir.TrimEnd('\')
     $homeDir = [IO.Path]::GetFullPath($UserHome).TrimEnd('\')
     if (-not [string]::Equals($homeDir, $profileDir, [StringComparison]::OrdinalIgnoreCase)) {
         $result.reason = "user home is not this account's profile"; return $result
     }
-    if (-not (Get-Command 'Get-ScheduledTask' -ErrorAction SilentlyContinue)) {
-        $result.reason = 'ScheduledTasks module unavailable'; return $result
-    }
     $pythonw = if ($Pythonw) { $Pythonw } else { Resolve-SkPythonw }
-    if (-not $pythonw) { $result.reason = 'pythonw.exe not found'; return $result }
-    $spec = Get-SkCliUpdateTaskSpec $UserHome $pythonw
+    $spec = Get-SkCliUpdateTaskSpec $UserHome ([string] $pythonw)
+    $result.name = $spec.name
     $result.spec = $spec
     if (-not (Test-Path -LiteralPath $spec.script -PathType Leaf)) {
         $result.state = 'waiting'; $result.reason = 'vibe-update is not installed yet'; return $result
     }
-    $task = Get-ScheduledTask -TaskName $spec.name -ErrorAction SilentlyContinue | Select-Object -First 1
+    # From here this home should have the task; a missing prerequisite is an error, not a quiet skip.
+    $blocked = if (-not (Get-Command 'Get-ScheduledTask' -ErrorAction SilentlyContinue)) { 'ScheduledTasks module unavailable' }
+        elseif (-not $pythonw -or -not (Test-Path -LiteralPath $pythonw -PathType Leaf)) { 'pythonw.exe not found' }
+    if ($blocked) {
+        $result.state = 'blocked'; $result.reason = $blocked; $result.pending = $true
+        $result.actions = @("schedule: cannot register $($spec.name) ($blocked)")
+        return $result
+    }
+    $task = Get-ScheduledTask -TaskName $spec.name -TaskPath '\' -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $task) {
         $result.state = 'missing'
+    } elseif ((Get-SkAccountName $task.Principal.UserId) -ne (Get-SkAccountName $spec.user)) {
+        # Someone else's task under this name is never replaced.
+        $result.state = 'foreign'; $result.reason = "the task runs as $($task.Principal.UserId)"; $result.pending = $true
+        $result.actions = @("schedule: leave $($spec.name) alone (it runs as another account)")
+        return $result
+    } elseif ([string] $task.State -eq 'Disabled') {
+        # Turned off by hand: the user's choice stands.
+        $result.state = 'disabled'; $result.reason = 'disabled in Task Scheduler; enable it or delete it to re-register'
+        return $result
     } else {
-        $action = @($task.Actions)[0]
-        $same = $action -and [string]::Equals([string] $action.Execute, $spec.execute, [StringComparison]::OrdinalIgnoreCase) -and
-            [string] $action.Arguments -ceq $spec.arguments -and [string] $task.Description -ceq $spec.description
-        $result.state = if ($same) { 'ok' } else { 'differs' }
+        $result.state = Compare-SkCliUpdateTask $task $spec
     }
     if ($result.state -ne 'ok') {
         $verb = if ($result.state -eq 'missing') { 'register' } else { 'update' }
@@ -757,17 +796,19 @@ function Sync-SkCliUpdateTask {
           [string] $Pythonw, [switch] $Apply)
     $state = Get-SkCliUpdateTaskState $UserHome $ProfileDir $Pythonw
     if (-not $Apply -or -not $state.pending) { return $state }
+    if ($state.state -eq 'blocked') { throw "CLI_UPDATE_TASK_BLOCKED: $($state.reason)" }
+    if ($state.state -eq 'foreign') { throw "CLI_UPDATE_TASK_FOREIGN: $($state.name) $($state.reason); not replaced" }
     $spec = $state.spec
-    $user = if ($env:USERDOMAIN) { "$env:USERDOMAIN\$env:USERNAME" } else { $env:USERNAME }
     $action = New-ScheduledTaskAction -Execute $spec.execute -Argument $spec.arguments -WorkingDirectory $spec.working_directory
-    $logon = New-ScheduledTaskTrigger -AtLogOn -User $user
+    $logon = New-ScheduledTaskTrigger -AtLogOn -User $spec.user
     $logon.Delay = 'PT10M'
     $daily = New-ScheduledTaskTrigger -Daily -At '05:00'
     $daily.Repetition = (New-ScheduledTaskTrigger -Once -At '05:00' -RepetitionInterval (New-TimeSpan -Hours 6) `
         -RepetitionDuration (New-TimeSpan -Days 1)).Repetition
+    # Three updaters (15 min each), the version reads and a Codex probe (30 min) fit in two hours.
     $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries `
-        -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
-    $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+        -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2)
+    $principal = New-ScheduledTaskPrincipal -UserId $spec.user -LogonType Interactive -RunLevel Limited
     try {
         $null = Register-ScheduledTask -TaskName $spec.name -TaskPath '\' -Action $action -Trigger @($logon, $daily) `
             -Settings $settings -Principal $principal -Description $spec.description -Force -ErrorAction Stop

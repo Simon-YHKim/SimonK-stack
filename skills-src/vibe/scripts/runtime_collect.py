@@ -710,7 +710,8 @@ def agy_prose_tool(observation, slug=AGY_PROSE_MODEL):
         return None
     known = all(w.get("state") == "observed" and type(w.get("used_pct")) in (int, float)
                 for w in counted)
-    known = known and not any(agy_lanes.window_unknown(w, slug) for w in windows)
+    # A disabled window constrains nothing, so an unfamiliar disabled one cannot make the lane unknown.
+    known = known and not any(agy_lanes.window_unknown(w, slug) for w in windows if w.get("state") != "disabled")
     used = max(w["used_pct"] for w in counted) if known else None
     now, account = observation["observed_at"], observation["profile_ref"]
     evidence = [observation["source"] + ":agy usage num_turns=0 tokens=0",

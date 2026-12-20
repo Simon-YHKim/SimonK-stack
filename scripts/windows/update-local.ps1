@@ -5,7 +5,7 @@
 # companions) whose bytes differ from main, verify
 # (selftests, config, versions) and roll everything back if verification fails. Then, when agy
 # is installed, give it the same skills as Claude Code (symlinks + ~/.gemini/config/skills.json),
-# and (D-152) register the SimonK-VendorCliUpdate task that runs claude/codex/agy's own updaters
+# and (D-152) register the SimonK-VendorCliUpdate-<user> task that runs claude/codex/agy's own updaters
 # every 6 hours with no window (vibe-update update-clis; only for this account's own home).
 # Prints one JSON report. Exit 0 = preview/current/installed, 2 = blocked, rolled back or agy
 # setup failed (the verified install stays; see agy.error), 3 = rollback incomplete (inspect the

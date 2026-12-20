@@ -19,7 +19,7 @@ It never re-pins gstack, hand-copies a skill, installs a vendor CLI or plugin, o
 update-clis (D-152) runs only the vendors' own updaters: `claude update`, `codex update`,
 `agy update` (Grok is out, D-151). After a Codex version change it re-runs /vibe's
 codex_probe.py, whose receipts are bound to the CLI version; after agy it checks that the
-`agy usage` command /vibe reads quota with is there. The scheduled task SimonK-VendorCliUpdate
+`agy usage` command /vibe reads quota with is there. The scheduled task SimonK-VendorCliUpdate-<user>
 that update-local.ps1 -Apply registers runs it every six hours with no window. It writes
 vibe-cli-update.json beside vibe-update.json.
 
@@ -730,7 +730,7 @@ def last_line(r):
     return lines[-1][:200] if lines else ""
 
 
-def update_clis(ctx):
+def update_clis(ctx, previous=None):
     """Run each installed vendor's own updater once; record versions before and after."""
     started = ctx.now
     rows = []
@@ -745,19 +745,24 @@ def update_clis(ctx):
     by = {row["cli"]: row for row in rows}
     followups = []
     codex = by["codex"]
-    if codex["ok"] and codex["before"] and codex["after"] and codex["after"] != codex["before"]:
+    pending = (previous or {}).get("codex_probe_pending")
+    pending = pending if isinstance(pending, str) else None
+    changed = bool(codex["before"] and codex["after"] and codex["after"] != codex["before"])
+    if codex["after"] and (changed or pending):
         # /vibe binds Codex routes to probe receipts of the exact CLI version; renew them now
-        # instead of leaving every Codex route MODEL_UNAVAILABLE until someone notices. The
-        # probe runs its own D-74 usage gate (exit 3 = refused, nothing sent).
+        # instead of leaving every Codex route MODEL_UNAVAILABLE until someone notices. A changed
+        # version counts even when the updater exited nonzero. The probe runs its own D-74 usage
+        # gate (exit 3 = refused, nothing sent); until it passes, every run tries again.
         r = ctx.runner.run([ctx.python, "-B", str(ctx.scripts() / "codex_probe.py")], timeout=1800)
         followups.append({"id": "codex-probe", "ok": r.rc == 0, "rc": r.rc, "detail": last_line(r)})
-    if by["agy"]["after"]:
+        pending = None if r.rc == 0 else codex["after"]
+    if by["agy"]["ok"] is not None:
         found = agy_usage_command(ctx, ctx.tool("agy"))
         followups.append({"id": "agy-usage-command", "ok": found, "rc": None,
                           "detail": {True: "있음", False: "없음 → /vibe agy 레인 막힘", None: "확인 불가"}[found]})
     return {"schema_version": SCHEMA, "tool": "vibe-update", "mode": "update-clis",
             "started_at": started.isoformat(), "finished_at": now_kst().isoformat(),
-            "clis": rows, "followups": followups}
+            "clis": rows, "followups": followups, "codex_probe_pending": pending}
 
 
 def cli_changes(doc):
@@ -770,6 +775,8 @@ def cli_exit_code(doc):
         return 3
     if any(f["ok"] is not True for f in doc["followups"]):
         return 2
+    if any(r["ok"] is not None and not r["after"] for r in doc["clis"]):
+        return 2  # installed, but its version could not be read after the update
     return 1 if cli_changes(doc) else 0
 
 
@@ -1746,7 +1753,8 @@ def main(argv=None):
         path = Path(args.state) if args.state else state_path().with_name(CLI_STATE)
         ctx = Context(Runner(), mode=args.mode, vibe_dir=args.vibe_dir)
         try:
-            doc = with_history(update_clis(ctx), read_state(path))
+            previous = read_state(path)
+            doc = with_history(update_clis(ctx, previous), previous)
         finally:
             ctx.close()
         write_state(path, doc)
