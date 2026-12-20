@@ -1,7 +1,7 @@
 ---
 name: ai-debate
 description: "Use when \"/ai-debate\", \"토론 붙여\" or \"겐세이\": a decision needs debate or an agent stalls; required for PROTOCOL §35.1 triggers. Seats Claude, Codex, Grok and Gemini at $0 extra cost; absent seats are logged with evidence for catch-up, never substituted. Produces a D-code or 겐세이 card."
-version: 0.2.12
+version: 0.2.13
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Agent
 compatibility:
   - claude-code
@@ -73,7 +73,7 @@ compatibility:
 | Claude | 호스트가 아니면 `claude -p` (safe-mode, 도구 끔). 기본 UNKNOWN, `--accept-unknown`일 때만. 또는 살아 있는 Claude Code 세션이 `--host-session`으로 | AI Usage Widget 브리지의 5시간·7일 사용률(6시간 안 기록). 사용률이 기준 이상이면 ABSENT |
 | Codex | `codex exec --sandbox read-only --ignore-user-config --ignore-rules`, 프롬프트는 stdin | 실시간 조회 `codex app-server --stdio` → `account/rateLimits/read`(모델 턴 없음, usedPercent·resetsAt·hasCredits). 실패할 때만 최신 rollout의 `token_count.rate_limits`, 10분이 지난 기록은 여유 근거로 쓰지 않음(UNKNOWN) |
 | Grok | `grok --prompt-file ... --sandbox read-only --tools ""` | 실시간 ACP billing 조회 `grok agent --no-leader stdio` → `_x.ai/billing`(모델 턴 없음, creditUsagePercent·주기 종료). 실패할 때만 `~/.grok/logs/unified.jsonl`의 billing 기록, 10분이 지난 기록은 여유 근거로 쓰지 않음(UNKNOWN) |
-| Gemini | `agy --print ... --mode plan --sandbox --output-format json` | 무턴 `/usage` 조회의 Gemini 그룹 주간·5시간 버킷 remaining_fraction |
+| Gemini | `agy --print ... --mode plan --sandbox --output-format json` | 무턴 `/usage` 조회의 Gemini 그룹 주간·5시간 버킷 remaining_fraction. 꺼진(`disabled`) 버킷은 빼고 본다 |
 
 호스트 벤더 좌석은 위 표와 관계없이 세션 안에서 답한다. 호출 형식·실패 문구·결석 처리·`--host-session` 증거 경로·환경변수 제거 목록은 `references/seats.md`. 쿼터가 리셋되면 같은 명령이 자동으로 착석시킨다(통로는 항상 열어 둔다).
 

@@ -9,7 +9,6 @@ fields and bucket IDs which its display-only DTO intentionally drops.
 from __future__ import annotations
 
 import argparse
-import contextlib
 import copy
 import hashlib
 import json
@@ -48,11 +47,14 @@ MAX_BYTES = 1024 * 1024  # Catalogs fit well below 1 MiB; stop unsolicited flood
 RPC_METHODS = {"initialize", "model/list", "account/read", "account/rateLimits/read",
                "_x.ai/billing", "x.ai/billing"}
 TOKEN_FIELDS = {"input_tokens", "output_tokens", "thinking_tokens", "cache_read_tokens", "total_tokens"}
-# D-152: agy's /usage answer proves itself (zero turns, zero tokens); there is no list of measured
-# versions any more. That list blocked every Gemini route after each agy update (1.5.18, 1.5.19,
-# 1.5.25, 1.5.30, 1.6.1) although each one measured zero turns. A version whose /usage spends a
-# model turn is remembered on this PC, so it costs at most one stray turn.
-AGY_REJECTED_FILE = "agy-usage-rejected.json"
+# D-152: `agy usage --json` is agy's own quota command. It takes no prompt, opens no conversation and
+# makes no model call, so it replaced `agy -p /usage` and the list of measured agy versions, which
+# blocked every Gemini route after each agy update (1.5.18, 1.5.19, 1.5.25, 1.5.30, 1.6.1). The answer
+# is still checked for zero turns, zero tokens and no conversation.
+AGY_USAGE_HELP = re.compile(r"Usage: agy(?:\.exe)? usage\b")
+# agy names each quota group's models ("Models within this group: Gemini Neon, ..."); a window binds
+# to a lane only through its own group, so another group's limit never blocks it.
+AGY_GROUP_MODELS = re.compile(r"Models within this group:\s*([^\n]+)")
 BASE_ENV = {"SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATH", "PATHEXT", "TEMP", "TMP", "TMPDIR",
             "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA",
             "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMW6432", "COMMONPROGRAMFILES", "COMMONPROGRAMFILES(X86)",
@@ -262,6 +264,7 @@ def normalize(surface, raw, now, profile):
     else:
         usage, command = obj(raw.get("usage")), obj(raw.get("command"))
         if (raw.get("status") != "SUCCESS" or type(raw.get("num_turns")) is not int or raw["num_turns"] != 0
+                or raw.get("conversation_id") not in (None, "")
                 or command.get("name") != "usage" or not TOKEN_FIELDS <= usage.keys()
                 or any(type(v) not in (int, float) or v != 0 for k, v in usage.items() if k.endswith("tokens"))):
             raise CollectorError("unsafe-usage-response")
@@ -271,18 +274,39 @@ def normalize(surface, raw, now, profile):
         result["agy_model_slugs"] = sorted(set(raw.get("_agy_models", ())) & agy_lanes.MODELS)
         result["collection"]["zero_token_verified"] = True
         result["auth"] = {"logged_in": True, "plan": None}
+        result["quota_groups"] = []
         for group in groups:
-            for bucket in obj(group).get("buckets", []):
+            group = obj(group)
+            name, models = agy_group(group)
+            buckets = []
+            for bucket in group.get("buckets", []):
                 bucket = obj(bucket)
                 remaining = bucket.get("remaining_fraction")
                 used = ((1 - remaining) * 100 if type(remaining) in (int, float)
                         and math.isfinite(remaining) and 0 <= remaining <= 1 else None)
-                result["quota_windows"].append(window(bucket.get("id"), bucket.get("window"), used,
-                                                     bucket.get("reset_time"), now))
+                found = window(bucket.get("id"), bucket.get("window"), used, bucket.get("reset_time"), now,
+                               group=name, group_models=models)
+                if bucket.get("disabled") is True:
+                    # agy switches a limit off (the 5-hour one once the weekly one is hit); its
+                    # leftover fraction is not a limit and not a measurement.
+                    found.update(used_pct=None, state="disabled")
+                result["quota_windows"].append(found)
+                buckets.append(found["bucket"])
+            result["quota_groups"].append({"name": name, "models": models, "buckets": buckets})
     if isinstance(identity, str) and identity.strip():
         result["account_ref"] = opaque(surface, result["profile_ref"], identity.strip())
         result["account_verified"] = True
     return result
+
+
+def agy_group(group):
+    """(display name, lowercased model names) of one agy quota group; missing parts stay None/[]."""
+    name = group.get("name")
+    name = (re.sub(r"[^\w .()&+-]", "", name)[:80].strip() or None) if isinstance(name, str) else None
+    description = group.get("description")
+    found = AGY_GROUP_MODELS.search(description) if isinstance(description, str) else None
+    models = {re.sub(r"[^\w .()+-]", "", m).strip().lower()[:60] for m in found[1].split(",")} if found else set()
+    return name, sorted(models - {""})[:32]
 
 
 def strict_json(text):
@@ -380,7 +404,7 @@ class WindowsJob:
 
 class Probe:
     """Bounded stdout, discarded stderr, finite lifetime; owns only this child."""
-    def __init__(self, argv, timeout=30, max_bytes=MAX_BYTES, cwd=None, env=None):
+    def __init__(self, argv, timeout=30, max_bytes=MAX_BYTES, cwd=None, env=None, stderr=subprocess.DEVNULL):
         self.deadline = time.monotonic() + timeout
         self.max_bytes, self.read_bytes = max_bytes, 0
         self.messages, self.stop = queue.Queue(maxsize=32), threading.Event()
@@ -388,7 +412,7 @@ class Probe:
         self.job = WindowsJob() if os.name == "nt" else None
         kwargs = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP | 0x4} if self.job else {"start_new_session": True}
         try:
-            self.process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            self.process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr,
                                             bufsize=0, shell=False, cwd=cwd, env=env, **kwargs)
             if self.job:
                 self.job.contain_and_resume(self.process)
@@ -506,8 +530,9 @@ class Rpc(Probe):
             return response["result"]
 
 
-def run_text(argv, cwd, env):
-    with Probe(argv, cwd=cwd, env=env) as probe:
+def run_text(argv, cwd, env, merge_stderr=False):
+    # agy prints its help to stderr (Go flag usage); only that check merges it.
+    with Probe(argv, cwd=cwd, env=env, stderr=subprocess.STDOUT if merge_stderr else subprocess.DEVNULL) as probe:
         output = bytearray()
         while True:
             line = probe.line()
@@ -552,50 +577,6 @@ def child_env(parent, surface):
     return result
 
 
-def agy_memo_path():
-    """%LOCALAPPDATA%/SimonK/vibe/agy-usage-rejected.json, beside the Codex probe receipts."""
-    return codex_receipts.state_dir().parent / AGY_REJECTED_FILE
-
-
-def agy_rejected_versions():
-    """agy versions whose /usage spent a model turn on this PC; a missing or unreadable memo means none."""
-    try:
-        data = json.loads(agy_memo_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    rejected = obj(data).get("rejected")
-    return {k: v for k, v in rejected.items() if isinstance(k, str)} if isinstance(rejected, dict) else {}
-
-
-def agy_spent_turn(raw):
-    """True when /usage ran a model turn or used tokens: that version breaks the zero-turn contract."""
-    turns, usage = raw.get("num_turns"), obj(raw.get("usage"))
-    return ((type(turns) is int and turns != 0)
-            or any(type(v) in (int, float) and v != 0 for k, v in usage.items() if k.endswith("tokens")))
-
-
-def remember_agy_rejected(version, raw):
-    """Best effort: a failed or lost write costs at most one more stray turn on the next collection."""
-    temp = None
-    try:
-        path = agy_memo_path()
-        rejected = agy_rejected_versions()
-        turns = raw.get("num_turns")
-        rejected[version] = {"seen_at": utc_now(), "num_turns": turns if type(turns) is int else None}
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, temp = tempfile.mkstemp(prefix=".agy-usage-", suffix=".json", dir=path.parent)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump({"schema_version": 1, "rejected": rejected}, handle, sort_keys=True)
-        os.replace(temp, path)
-        temp = None
-    except (OSError, ValueError, TypeError):
-        pass
-    finally:
-        if temp:
-            with contextlib.suppress(OSError):
-                os.unlink(temp)
-
-
 class LocalBackend:
     def collect(self, surface):
         command = resolve_command(surface)
@@ -638,25 +619,16 @@ class LocalBackend:
                 text, _ = run_text([*command, "auth", "status", "--json"], cwd, env)
                 raw = strict_json(text)
             else:
-                version, rc = run_text([*command, "--version"], cwd, env)
-                match = re.search(r"\b(\d+\.\d+\.\d+)\b", version)
-                if rc != 0 or not match:
-                    raise CollectorError("usage-contract-unverified")
-                if match[1] in agy_rejected_versions():
-                    raise CollectorError("usage-contract-broken")
-                text, rc = run_text([*command, "-p", "/usage", "--output-format", "json", "--print-timeout", "30s"], cwd, env)
-                try:
-                    raw = strict_json(text)
-                except CollectorError:
-                    raw = None
-                # Judge the answer itself; normalize() repeats the full zero-turn check.
-                if isinstance(raw, dict) and agy_spent_turn(raw):
-                    remember_agy_rejected(match[1], raw)
-                    raise CollectorError("unsafe-usage-response")
+                # D-152: never a prompt. An agy without the `usage` subcommand prints its general help.
+                text, rc = run_text([*command, "usage", "--help"], cwd, env, merge_stderr=True)
+                if rc != 0 or not AGY_USAGE_HELP.match(text.lstrip()):
+                    raise CollectorError("usage-command-missing")
+                text, rc = run_text([*command, "usage", "--json"], cwd, env)
                 if rc != 0:
                     raise CollectorError("cli-failed")
+                raw = strict_json(text)
                 if not isinstance(raw, dict):
-                    raise CollectorError("invalid-json" if raw is None else "unsafe-usage-response")
+                    raise CollectorError("unsafe-usage-response")
                 catalog, rc = run_text([*command, "models"], cwd, env)
                 if rc == 0:
                     raw["_agy_models"] = [line.split()[0] for line in catalog.splitlines() if line.strip()]
@@ -732,15 +704,16 @@ def agy_prose_tool(observation, slug=AGY_PROSE_MODEL):
             or not observation.get("profile_ref")):
         return None
     windows = observation.get("quota_windows", [])
-    counted = [w for w in windows if agy_lanes.applicable_bucket(w.get("bucket"), slug)]
+    applies = [w for w in windows if agy_lanes.window_applies(w, slug)]
+    counted = [w for w in applies if w.get("state") != "disabled"]
     if not counted:
         return None
     known = all(w.get("state") == "observed" and type(w.get("used_pct")) in (int, float)
                 for w in counted)
-    known = known and not any(agy_lanes.unknown_bucket(w.get("bucket")) for w in windows)
+    known = known and not any(agy_lanes.window_unknown(w, slug) for w in windows)
     used = max(w["used_pct"] for w in counted) if known else None
     now, account = observation["observed_at"], observation["profile_ref"]
-    evidence = [observation["source"] + ":/usage num_turns=0 tokens=0",
+    evidence = [observation["source"] + ":agy usage num_turns=0 tokens=0",
                 "subscription tier quota (weekly/5h); child_env passes no API key (D-74, D-126)"]
     return {"id": "agy:" + slug, "surface": "antigravity", "transport": AGY_PROSE_TRANSPORT,
             "tool_ref": slug, "model": slug.rsplit("-", 1)[0], "available": True,
@@ -749,6 +722,8 @@ def agy_prose_tool(observation, slug=AGY_PROSE_MODEL):
                         "account_ref": account, "api_fallback_disabled": True,
                         "observed_at": now, "evidence": evidence},
             "quota": {"used_pct": used, "bucket": ",".join(sorted({str(w.get("bucket")) for w in counted})),
+                      "groups": sorted({w["group"] for w in counted if isinstance(w.get("group"), str)}),
+                      "disabled_buckets": sorted({str(w.get("bucket")) for w in applies if w not in counted}),
                       "observed_at": now, "account_ref": account, "surface": "antigravity",
                       "transport": AGY_PROSE_TRANSPORT, "evidence": evidence}}
 

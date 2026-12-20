@@ -268,8 +268,8 @@ def write_vibe(tmp, valid_until="2026-12-20T11:14:40+09:00", checked="2026-12-13
     (vibe / "references" / "task-fit-policy.json").write_text(json.dumps(policy), encoding="utf-8")
     (vibe / "scripts" / "claude_host.py").write_text(
         "FACT_TTL_DAYS = 7\nINCLUDED_MODELS = {'opus': {'checked_at': %r}}\n" % checked, encoding="utf-8")
-    (vibe / "scripts" / "runtime_collect.py").write_text(
-        "def agy_rejected_versions():\n    return {'1.5.31': {'num_turns': 1}}\n", encoding="utf-8")
+    (vibe / "scripts" / "runtime_collect.py").write_text("# fixture: the collector runs as a faked child\n",
+                                                          encoding="utf-8")
     return vibe
 
 
@@ -362,12 +362,16 @@ class ModelTests(unittest.TestCase):
         self.assertIn("grok:grok-4.6", " ".join(area["changes"]))
 
 
+AGY_HELP = vu.Result(0, b"", b"Usage: agy usage [flags]\n\nShow account quota usage\n")  # agy prints help on stderr
+
+
 class VendorTests(unittest.TestCase):
-    def run_vendor(self, versions, previous=None):
+    def run_vendor(self, versions, previous=None, agy_help=AGY_HELP):
         with tempfile.TemporaryDirectory() as tmp:
             vibe = write_vibe(tmp)
             handlers = [(lambda a, n=n: a[0].endswith("/" + n) and a[-1] == "--version", ok("%s %s\n" % (n, v)))
                         for n, v in versions.items()]
+            handlers.append((has("usage", "--help"), agy_help))
             handlers.append((has("check_tooling.py"), ok({"clis": [{"tool": "codex", "state": "최신"}]})))
             runner = FakeRunner(handlers)
             (vibe / "scripts" / "check_tooling.py").write_text("", encoding="utf-8")
@@ -381,23 +385,131 @@ class VendorTests(unittest.TestCase):
         grok = [c for c in runner.calls if c[0].endswith("/grok")][0]
         self.assertIn("--no-auto-update", grok)
 
-    def test_agy_version_that_spent_a_turn_is_flagged(self):
-        area, _ = self.run_vendor(dict(self.VERSIONS, agy="1.5.31"))
-        self.assertIn("agy 1.5.31 의 /usage 가 모델 턴을 씀", " ".join(area["changes"]))
-
-    def test_new_agy_version_needs_no_release(self):
-        # D-152: an unlisted version is judged by its own /usage answer, so it is not a change.
-        area, _ = self.run_vendor(dict(self.VERSIONS, agy="1.6.1"))
+    def test_any_agy_version_with_the_usage_command_is_same(self):
+        # D-152: no version list; a new agy is fine while `agy usage` exists.
+        area, runner = self.run_vendor(dict(self.VERSIONS, agy="9.9.9"))
         self.assertEqual(area["status"], "same", area)
+        self.assertIn(["/fake/bin/agy", "usage", "--help"], runner.calls)
 
-    def test_unreadable_agy_memo_is_unknown(self):
-        with mock.patch.object(vu, "load_module", side_effect=ImportError("gone")):
-            area, _ = self.run_vendor(self.VERSIONS)
-        self.assertIn("/vibe agy 0턴 확인 기록 읽기 불가", area["unknown"])
+    def test_agy_without_the_usage_command_is_changed(self):
+        general = vu.Result(0, b"", b"Usage of agy:\n  --add-dir  Add a directory\n")
+        area, _ = self.run_vendor(self.VERSIONS, agy_help=general)
+        self.assertIn("agy 1.5.30 에 `agy usage` 명령 없음", " ".join(area["changes"]))
+        area, _ = self.run_vendor(self.VERSIONS, agy_help=vu.Result(None, b"", b"timeout"))
+        self.assertIn("agy usage 명령 확인 불가", area["unknown"])
 
     def test_version_moved_since_last_run(self):
         area, _ = self.run_vendor(self.VERSIONS, previous={"snapshot": {"vendor_versions": {"claude": "2.1.300"}}})
         self.assertIn("claude 2.1.300 → 2.1.346", area["changes"])
+
+
+class UpdateClisTests(unittest.TestCase):
+    """D-152: update-clis runs only the vendors' own updaters (Grok is out, D-151)."""
+
+    def fake(self, before, after, fail=(), tools=TOOLS, probe_rc=0, agy_help=AGY_HELP):
+        state = {name: before.get(name) for name in ("claude", "codex", "agy")}
+
+        def version(argv):
+            name = argv[0].rsplit("/", 1)[-1]
+            return ok("%s %s\n" % (name, state[name])) if state.get(name) else vu.Result(1, b"", b"x")
+
+        def update(argv):
+            name = argv[0].rsplit("/", 1)[-1]
+            if name in fail:
+                return vu.Result(1, b"", b"\x1b[31mnpm ERR! EBUSY: resource busy\x1b[0m\n")
+            state[name] = after.get(name, state[name])
+            return ok("Checking for updates...\nUpdated.\n")
+
+        handlers = [(lambda a: a[-1] == "--version", version),
+                    (lambda a: a[1:] == ["update"], update),
+                    (has("usage", "--help"), agy_help),
+                    (has("codex_probe.py"), vu.Result(probe_rc, b"probe done\n", b""))]
+        return FakeRunner(handlers, tools=tools)
+
+    def run_update(self, runner):
+        with tempfile.TemporaryDirectory() as tmp:
+            return vu.update_clis(context(runner, tmp))
+
+    def test_updates_each_vendor_once_and_renews_codex_receipts_after_a_codex_change(self):
+        runner = self.fake({"claude": "2.1.346", "codex": "0.177.4", "agy": "1.6.1"},
+                           {"claude": "2.1.350", "codex": "0.178.0"})
+        doc = self.run_update(runner)
+        updates = [c for c in runner.calls if c[1:] == ["update"]]
+        self.assertEqual([c[0] for c in updates], ["/fake/bin/claude", "/fake/bin/codex", "/fake/bin/agy"])
+        self.assertFalse(any(c[0].endswith("/grok") for c in runner.calls))
+        self.assertEqual(vu.cli_changes(doc), ["claude 2.1.346 → 2.1.350", "codex 0.177.4 → 0.178.0"])
+        self.assertEqual([f["id"] for f in doc["followups"]], ["codex-probe", "agy-usage-command"])
+        probe = [c for c in runner.calls if any("codex_probe.py" in a for a in c)][0]
+        self.assertEqual(probe[1], "-B")
+        self.assertEqual(vu.cli_exit_code(doc), 1)
+        self.assertIn("codex: 0.177.4 → 0.178.0", vu.cli_summary(doc, "s.json"))
+
+    def test_nothing_new_runs_no_probe_and_exits_zero(self):
+        versions = {"claude": "2.1.346", "codex": "0.177.4", "agy": "1.6.1"}
+        runner = self.fake(versions, {})
+        doc = self.run_update(runner)
+        self.assertFalse(any("codex_probe.py" in a for c in runner.calls for a in c))
+        self.assertEqual(vu.cli_exit_code(doc), 0)
+        self.assertIn("agy: 1.6.1 그대로", vu.cli_summary(doc, "s.json"))
+
+    def test_a_failed_updater_is_reported_and_the_rest_still_run(self):
+        runner = self.fake({"claude": "2.1.346", "codex": "0.177.4", "agy": "1.6.1"}, {"agy": "1.6.2"},
+                           fail=("codex",))
+        doc = self.run_update(runner)
+        codex = doc["clis"][1]
+        self.assertEqual((codex["ok"], codex["rc"], codex["after"]), (False, 1, "0.177.4"))
+        self.assertEqual(codex["detail"], "npm ERR! EBUSY: resource busy")  # control codes removed
+        self.assertEqual(doc["clis"][2]["after"], "1.6.2")
+        self.assertEqual(vu.cli_exit_code(doc), 3)
+        self.assertIn("codex: 업데이트 실패(rc 1)", vu.cli_summary(doc, "s.json"))
+
+    def test_missing_vendor_is_skipped_and_a_probe_refusal_needs_a_look(self):
+        runner = self.fake({"claude": "2.1.346", "codex": "0.177.4"}, {"codex": "0.178.0"},
+                           tools=TOOLS - {"agy"}, probe_rc=3)
+        doc = self.run_update(runner)
+        self.assertEqual((doc["clis"][2]["ok"], doc["clis"][2]["detail"]), (None, "설치 안 됨"))
+        self.assertEqual([f["id"] for f in doc["followups"]], ["codex-probe"])
+        self.assertEqual(vu.cli_exit_code(doc), 2)
+
+    def test_agy_without_usage_command_after_update_needs_a_look(self):
+        general = vu.Result(0, b"", b"Usage of agy:\n")
+        doc = self.run_update(self.fake({"agy": "1.6.1"}, {"agy": "1.7.0"}, agy_help=general))
+        self.assertEqual(doc["followups"][-1]["ok"], False)
+        self.assertEqual(vu.cli_exit_code(doc), 2)
+
+    def test_history_keeps_the_last_runs_only(self):
+        doc = self.run_update(self.fake({"claude": "1.0.0"}, {"claude": "1.0.1"}))
+        old = {"history": [{"at": str(i), "changes": [], "failed": []} for i in range(60)] + ["junk"]}
+        merged = vu.with_history(doc, old)
+        self.assertEqual(len(merged["history"]), vu.CLI_HISTORY)
+        self.assertEqual(merged["history"][-1]["changes"], ["claude 1.0.0 → 1.0.1"])
+
+    def test_main_update_clis_writes_its_own_state_file(self):
+        runner = self.fake({"claude": "2.1.346", "codex": "0.177.4", "agy": "1.6.1"}, {"agy": "1.6.2"})
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(vu, "Runner", return_value=runner):
+            state = Path(tmp) / "cli.json"
+            rc = vu.main(["update-clis", "--state", str(state), "--vibe-dir", str(write_vibe(tmp))])
+            data = json.loads(state.read_text(encoding="utf-8"))
+        self.assertEqual(rc, 1)
+        self.assertEqual((data["mode"], len(data["history"])), ("update-clis", 1))
+
+    @unittest.skipUnless(os.name == "nt", "Windows console flags")
+    def test_without_a_console_children_get_a_hidden_one_their_children_inherit(self):
+        import ctypes
+        for window, hidden in ((0, True), (1234, False)):
+            with mock.patch.object(ctypes.windll.kernel32, "GetConsoleWindow", return_value=window), \
+                    mock.patch.object(vu.subprocess, "run") as run:
+                run.return_value = mock.Mock(returncode=0, stdout=b"", stderr=b"")
+                vu.Runner().run(["git", "--version"])
+            kwargs = run.call_args.kwargs
+            if hidden:  # pythonw (the scheduled task): a hidden console, never CREATE_NO_WINDOW
+                self.assertEqual(kwargs["creationflags"], vu.subprocess.CREATE_NEW_CONSOLE)
+                self.assertEqual((kwargs["startupinfo"].wShowWindow,
+                                  kwargs["startupinfo"].dwFlags & vu.subprocess.STARTF_USESHOWWINDOW),
+                                 (0, vu.subprocess.STARTF_USESHOWWINDOW))
+            else:  # a terminal: children share it
+                self.assertNotIn("creationflags", kwargs)
+                self.assertNotIn("startupinfo", kwargs)
 
 
 class OrcaTests(unittest.TestCase):

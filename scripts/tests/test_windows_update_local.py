@@ -679,5 +679,89 @@ class WindowsUpdateLocalTests(unittest.TestCase):
                          (0, "current", False, False), data)
         self.assertFalse((self.home / ".gemini").exists())
 
+    # ------------------------------------------------------------ vendor CLI update task (D-152)
+
+    def cli_task(self, steps, task=None, script=True):
+        """Runs the task functions with Get/Register-ScheduledTask replaced; the real scheduler is never touched."""
+        updater = self.home / ".claude" / "skills" / "vibe-update" / "scripts" / "vibe_update.py"
+        if script:
+            updater.parent.mkdir(parents=True, exist_ok=True)
+            updater.write_text("# fixture\n", encoding="utf-8")
+        module = str(SCRIPTS / "SimonKLocalInstall.psm1").replace("'", "''")
+        fake = json.dumps(task).replace("'", "''") if task else ""
+        home = str(self.home).replace("'", "''")
+        pythonw = str(self.root / "py" / "pythonw.exe").replace("'", "''")
+        # The fakes live in the module's own scope: a global function would lose to the ScheduledTasks module
+        # once it autoloads, and the real scheduler would be written (seen 12-20). The guard stops the script
+        # before any Sync call when a fake does not resolve inside the module.
+        lines = [
+            "$ErrorActionPreference = 'Stop'",
+            f"$global:FakeTask = $(if ('{fake}') {{ '{fake}' | ConvertFrom-Json }} else {{ $null }})",
+            "$global:Registered = [Collections.Generic.List[object]]::new()",
+            f"$m = Import-Module '{module}' -Force -PassThru",
+            "& $m {",
+            "  $null = New-ScheduledTaskTrigger -AtLogOn  # autoload ScheduledTasks before the fakes shadow it",
+            "  function script:Get-ScheduledTask { [CmdletBinding()] param($TaskName, $TaskPath) $global:FakeTask }",
+            "  function script:Register-ScheduledTask { [CmdletBinding()] param($TaskName, $TaskPath, $Action, $Trigger,"
+            " $Settings, $Principal, $Description, [switch] $Force)",
+            "    $global:Registered.Add([pscustomobject]@{ name = $TaskName; execute = $Action.Execute;"
+            " arguments = $Action.Arguments; cwd = $Action.WorkingDirectory;"
+            " triggers = @($Trigger | ForEach-Object { $_.CimClass.CimClassName }); delay = @($Trigger)[0].Delay;"
+            " every = @($Trigger)[1].Repetition.Interval; hidden_limit = $Settings.ExecutionTimeLimit;"
+            " multiple = [string] $Settings.MultipleInstances; logon = [string] $Principal.LogonType;"
+            " run = [string] $Principal.RunLevel })",
+            "    $global:FakeTask = [pscustomobject]@{ Actions = @([pscustomobject]@{ Execute = $Action.Execute;"
+            " Arguments = $Action.Arguments }); Description = $Description } }",
+            "  foreach ($n in 'Get-ScheduledTask', 'Register-ScheduledTask') {",
+            "    if ((Get-Command $n).Source -ne 'SimonKLocalInstall') { throw \"FAKE_NOT_ACTIVE: $n\" } }",
+            "}",
+            "$out = [ordered]@{}",
+        ]
+        for i, apply in enumerate(steps):
+            flag = " -Apply" if apply else ""
+            lines.append(f"$out['s{i}'] = Sync-SkCliUpdateTask -UserHome '{home}' -ProfileDir '{home}' -Pythonw '{pythonw}'{flag}")
+        lines.append("$out.registered = @($global:Registered.ToArray())")
+        lines.append("$out | ConvertTo-Json -Depth 8 -Compress")
+        path = self.root / "cli-task.ps1"
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        r = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(path)], capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout.strip().splitlines()[-1]), str(updater), pythonw.replace("''", "'")
+
+    def test_cli_update_task_registers_hidden_update_clis_runs_once_then_stays_put(self):
+        out, updater, pythonw = self.cli_task([False, True, True])
+        self.assertEqual((out["s0"]["state"], out["s0"]["pending"]), ("missing", True))
+        self.assertIn("schedule: register SimonK-VendorCliUpdate", out["s0"]["actions"][0])
+        self.assertEqual(out["s1"]["state"], "ok")
+        self.assertEqual(out["s1"]["applied"], ["missing -> registered SimonK-VendorCliUpdate"])
+        self.assertEqual((out["s2"]["state"], out["s2"]["pending"]), ("ok", False))
+        self.assertEqual(len(out["registered"]), 1, out["registered"])  # the third run registers nothing
+        task = out["registered"][0]
+        self.assertEqual(task["execute"], pythonw)  # pythonw: no console window
+        self.assertEqual(task["arguments"], f'-B "{updater}" update-clis')
+        self.assertEqual(task["cwd"], str(Path(updater).parent))
+        self.assertEqual(task["triggers"], ["MSFT_TaskLogonTrigger", "MSFT_TaskDailyTrigger"])
+        self.assertEqual((task["delay"], task["every"], task["hidden_limit"]), ("PT10M", "PT6H", "PT1H"))
+        self.assertEqual((task["multiple"], task["logon"], task["run"]), ("IgnoreNew", "Interactive", "Limited"))
+
+    def test_cli_update_task_with_another_definition_is_replaced(self):
+        old = {"Actions": [{"Execute": "python.exe", "Arguments": "old"}], "Description": "SimonK D-152 old"}
+        out, _, _ = self.cli_task([False, True], task=old)
+        self.assertEqual(out["s0"]["state"], "differs")
+        self.assertIn("schedule: update SimonK-VendorCliUpdate", out["s0"]["actions"][0])
+        self.assertEqual((out["s1"]["state"], len(out["registered"])), ("ok", 1))
+
+    def test_cli_update_task_waits_until_vibe_update_is_installed(self):
+        out, _, _ = self.cli_task([True], script=False)
+        self.assertEqual((out["s0"]["state"], out["s0"]["pending"], out["registered"]), ("waiting", False, []))
+
+    def test_cli_update_task_is_left_alone_for_a_home_that_is_not_this_account(self):
+        rc, data = self.update()
+        self.assertEqual((data["cli_update_task"]["state"], data["cli_update_task"]["pending"]), ("skip", False), data)
+        self.assertFalse([w for w in data.get("would") or [] if w.startswith("schedule:")], data)
+        rc, data = self.update("-Apply")
+        self.assertEqual((rc, data["cli_update_task"]["state"]), (0, "skip"), data)
+
 if __name__ == "__main__":
     unittest.main()

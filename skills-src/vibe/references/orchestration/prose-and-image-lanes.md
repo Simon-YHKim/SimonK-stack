@@ -212,7 +212,8 @@ the runner, model, task type and expected profile. Pass those fields unchanged:
 python -B scripts/execute_agy_prose.py --model MODEL --task-type TYPE --expected-profile PROFILE --brief-file BRIEF --out ABSOLUTE_NEW_FILE --not-confidential
 ```
 
-The collector reads the exact names from `agy models` and verifies zero turns and zero tokens on `/usage`.
+The collector reads the exact names from `agy models` and the quota from `agy usage --json` (zero turns, zero tokens, D-152).
+A lane counts only the windows of the quota group that lists its model; a disabled bucket counts for nothing.
 It checks applicable model and shared subscription windows before each send. Missing, stale, unknown or
 85%-used windows block the call. There is one attempt per handoff. A provider error after sending is recorded
 without retry. The requested model/effort and usage receipt do not attest provider-internal model identity.

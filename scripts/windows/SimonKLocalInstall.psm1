@@ -690,6 +690,94 @@ function Sync-SkAgy {
     $after
 }
 
+# ---------------------------------------------------------------- vendor CLI updates (D-152)
+
+$script:CliUpdateTaskName = 'SimonK-VendorCliUpdate'
+# Bump when the task definition changes; a task with another marker is re-registered.
+$script:CliUpdateTaskMarker = 'SimonK D-152 vendor CLI updaters v1'
+
+function Get-SkCliUpdateTaskSpec([string] $UserHome, [string] $Pythonw) {
+    # vibe-update's update-clis runs claude/codex/agy's own updaters; pythonw keeps every window hidden.
+    $script = Join-Path $UserHome '.claude\skills\vibe-update\scripts\vibe_update.py'
+    [ordered]@{ name = $script:CliUpdateTaskName; execute = $Pythonw; arguments = "-B `"$script`" update-clis"
+        script = $script; working_directory = (Split-Path -Parent $script)
+        description = "$($script:CliUpdateTaskMarker): claude update, codex update, agy update every 6 hours and 10 minutes after logon (no window). Log: %LOCALAPPDATA%\SimonK\vibe\vibe-cli-update.json" }
+}
+
+function Resolve-SkPythonw {
+    # The installer's own python first, so the task runs the same interpreter; then PATH.
+    try {
+        $python = if ($script:PythonExe) { $script:PythonExe } else { Resolve-SkExecutable 'python' }
+        $sibling = Join-Path (Split-Path -Parent $python) 'pythonw.exe'
+        if (Test-Path -LiteralPath $sibling -PathType Leaf) { return $sibling }
+    } catch { }
+    $command = Get-Command 'pythonw' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($command) { return $command.Source }
+    $null
+}
+
+function Get-SkCliUpdateTaskState([string] $UserHome, [string] $ProfileDir = [Environment]::GetFolderPath('UserProfile'),
+                                  [string] $Pythonw) {
+    $result = [ordered]@{ name = $script:CliUpdateTaskName; state = 'skip'; reason = ''; pending = $false; actions = @() }
+    # A scheduled task belongs to the signed-in account, not to a folder: only that account's own home gets one.
+    $profileDir = $ProfileDir.TrimEnd('\')
+    $homeDir = [IO.Path]::GetFullPath($UserHome).TrimEnd('\')
+    if (-not [string]::Equals($homeDir, $profileDir, [StringComparison]::OrdinalIgnoreCase)) {
+        $result.reason = "user home is not this account's profile"; return $result
+    }
+    if (-not (Get-Command 'Get-ScheduledTask' -ErrorAction SilentlyContinue)) {
+        $result.reason = 'ScheduledTasks module unavailable'; return $result
+    }
+    $pythonw = if ($Pythonw) { $Pythonw } else { Resolve-SkPythonw }
+    if (-not $pythonw) { $result.reason = 'pythonw.exe not found'; return $result }
+    $spec = Get-SkCliUpdateTaskSpec $UserHome $pythonw
+    $result.spec = $spec
+    if (-not (Test-Path -LiteralPath $spec.script -PathType Leaf)) {
+        $result.state = 'waiting'; $result.reason = 'vibe-update is not installed yet'; return $result
+    }
+    $task = Get-ScheduledTask -TaskName $spec.name -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $task) {
+        $result.state = 'missing'
+    } else {
+        $action = @($task.Actions)[0]
+        $same = $action -and [string]::Equals([string] $action.Execute, $spec.execute, [StringComparison]::OrdinalIgnoreCase) -and
+            [string] $action.Arguments -ceq $spec.arguments -and [string] $task.Description -ceq $spec.description
+        $result.state = if ($same) { 'ok' } else { 'differs' }
+    }
+    if ($result.state -ne 'ok') {
+        $verb = if ($result.state -eq 'missing') { 'register' } else { 'update' }
+        $result.actions = @("schedule: $verb $($spec.name) (claude/codex/agy own updaters every 6 h and after logon, no window)")
+        $result.pending = $true
+    }
+    $result
+}
+
+function Sync-SkCliUpdateTask {
+    param([Parameter(Mandatory)] [string] $UserHome, [string] $ProfileDir = [Environment]::GetFolderPath('UserProfile'),
+          [string] $Pythonw, [switch] $Apply)
+    $state = Get-SkCliUpdateTaskState $UserHome $ProfileDir $Pythonw
+    if (-not $Apply -or -not $state.pending) { return $state }
+    $spec = $state.spec
+    $user = if ($env:USERDOMAIN) { "$env:USERDOMAIN\$env:USERNAME" } else { $env:USERNAME }
+    $action = New-ScheduledTaskAction -Execute $spec.execute -Argument $spec.arguments -WorkingDirectory $spec.working_directory
+    $logon = New-ScheduledTaskTrigger -AtLogOn -User $user
+    $logon.Delay = 'PT10M'
+    $daily = New-ScheduledTaskTrigger -Daily -At '05:00'
+    $daily.Repetition = (New-ScheduledTaskTrigger -Once -At '05:00' -RepetitionInterval (New-TimeSpan -Hours 6) `
+        -RepetitionDuration (New-TimeSpan -Days 1)).Repetition
+    $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries `
+        -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+    $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+    try {
+        $null = Register-ScheduledTask -TaskName $spec.name -TaskPath '\' -Action $action -Trigger @($logon, $daily) `
+            -Settings $settings -Principal $principal -Description $spec.description -Force -ErrorAction Stop
+    } catch { throw "CLI_UPDATE_TASK_FAILED: $($_.Exception.Message)" }
+    $after = Get-SkCliUpdateTaskState $UserHome $ProfileDir $Pythonw
+    if ($after.pending) { throw "CLI_UPDATE_TASK_INCOMPLETE: $($after.state)" }
+    $after.applied = @("$($state.state) -> registered $($spec.name)")
+    $after
+}
+
 function Invoke-SkSelftest([string] $Script) {
     $result = [ordered]@{ script = $Script; rc = $null; pass = 0; fail = 0; ok = $false }
     if (-not (Test-Path -LiteralPath $Script -PathType Leaf)) { $result.rc = -1; return $result }

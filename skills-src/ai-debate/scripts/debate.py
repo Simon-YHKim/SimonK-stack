@@ -1052,6 +1052,9 @@ def seat_google(cmd, probe):
                 buckets.append({"id": bucket.get("id"), "window": bucket.get("window"),
                                 "kind": bucket_kind(bucket), "remaining_fraction": float(frac),
                                 "field_missing": "remaining_fraction" not in bucket,
+                                # agy switches a limit off (the 5-hour one once the weekly one is
+                                # hit); a disabled bucket is not a limit (D-152).
+                                "disabled": bucket.get("disabled") is True,
                                 "reset_time": bucket.get("reset_time")})
             missing = {"weekly", "5h"} - {b["kind"] for b in buckets}
             if missing:
@@ -1068,11 +1071,15 @@ def seat_google(cmd, probe):
         shutil.rmtree(work, ignore_errors=True)
     evidence = {"source": "agy -p /usage (zero-turn)", "num_turns": envelope.get("num_turns"),
                 "buckets": buckets}
-    lowest = min(b["remaining_fraction"] for b in buckets)
+    active = [b for b in buckets if not b["disabled"]]
+    if not active:
+        return seat_row("google", "UNKNOWN", "every Gemini Models bucket is disabled", "확인 실패",
+                        evidence=evidence, cli=cmd)
+    lowest = min(b["remaining_fraction"] for b in active)
     if lowest > 0:
         return seat_row("google", "READY", "Gemini Models remaining %d%%" % round(lowest * 100),
                         "남은 쿼터 %d%%" % round(lowest * 100), evidence=evidence, cli=cmd)
-    spent = [b for b in buckets if b["remaining_fraction"] <= 0]
+    spent = [b for b in active if b["remaining_fraction"] <= 0]
     resets = []
     for bucket in spent:
         try:
