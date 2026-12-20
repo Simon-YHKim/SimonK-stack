@@ -63,6 +63,7 @@ COLLECT_SURFACES = ("codex", "grok")  # agy's raw `agy models` list is read dire
 # D-152: the vendors' own updaters; nothing else is installed. Grok is out (D-151).
 CLI_UPDATERS = (("claude", ("update",)), ("codex", ("update",)), ("agy", ("update",)))
 CLI_UPDATE_TIMEOUT = 900
+CODEX_NPM_PACKAGE = "@openai/codex"
 CLI_STATE = "vibe-cli-update.json"
 CLI_HISTORY = 50
 # agy prints its help on stderr; an agy without the subcommand prints its general help instead.
@@ -732,6 +733,50 @@ def last_line(r):
     return lines[-1][:200] if lines else ""
 
 
+def npm_codex_root(exe):
+    """The npm package folder behind a Codex npm shim (codex.cmd), or None for any other install."""
+    p = Path(exe)
+    root = p.parent / "node_modules" / "@openai" / "codex"
+    return root if p.suffix.lower() in (".cmd", ".ps1", ".bat", "") and root.is_dir() else None
+
+
+def file_in_use(path):
+    """True when Windows refuses write access to a running program file. Nothing is written."""
+    if os.name != "nt":
+        return False
+    try:
+        with open(path, "r+b"):
+            return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+def codex_update_gate(ctx, exe, before):
+    """Why `codex update` should not run now, as (kind, detail), or None (D-152).
+
+    `codex update` reinstalls the npm package even when it is already the latest, and npm cannot
+    replace codex.exe while any Codex session runs (EBUSY, seen 2026-12-20 with six sessions open).
+    So an npm install is skipped when npm has nothing newer, and waits for a later run while its
+    program files are in use. Other installs run their own updater unchanged.
+    """
+    root = npm_codex_root(exe)
+    if root is None:
+        return None
+    npm = ctx.tool("npm")
+    latest = None
+    if npm:
+        r = ctx.runner.run([npm, "view", CODEX_NPM_PACKAGE, "version"], timeout=120)
+        latest = first_version(r.text()) if r.rc == 0 else None
+    if latest and before and vtuple(latest) <= vtuple(before):
+        return "latest", "이미 최신(npm %s) · 재설치 안 함" % latest
+    busy = sorted({f.name for f in root.rglob("*.exe") if file_in_use(f)})
+    if busy:
+        return "busy", "Codex 실행 중(%s 사용 중) · %s 설치는 다음 실행에 다시" % (", ".join(busy), latest or "새 버전")
+    return None
+
+
 def update_clis(ctx, previous=None):
     """Run each installed vendor's own updater once; record versions before and after."""
     started = ctx.now
@@ -741,8 +786,14 @@ def update_clis(ctx, previous=None):
         row = {"cli": name, "before": None, "after": None, "ok": None, "rc": None, "detail": "설치 안 됨"}
         if exe:
             row["before"] = cli_version(ctx, exe)
-            r = ctx.runner.run([exe, *args], timeout=CLI_UPDATE_TIMEOUT)
-            row.update(ok=r.rc == 0, rc=r.rc, detail=last_line(r), after=cli_version(ctx, exe))
+            gate = codex_update_gate(ctx, exe, row["before"]) if name == "codex" else None
+            if gate:
+                kind, detail = gate
+                row.update(ok=True if kind == "latest" else None, detail=detail, after=row["before"],
+                           deferred=kind == "busy")
+            else:
+                r = ctx.runner.run([exe, *args], timeout=CLI_UPDATE_TIMEOUT)
+                row.update(ok=r.rc == 0, rc=r.rc, detail=last_line(r), after=cli_version(ctx, exe))
         rows.append(row)
     by = {row["cli"]: row for row in rows}
     followups = []
@@ -775,6 +826,8 @@ def cli_changes(doc):
 def cli_exit_code(doc):
     if any(r["ok"] is False for r in doc["clis"]):
         return 3
+    if any(r.get("deferred") for r in doc["clis"]):
+        return 2  # an update is waiting for its program to close; the next run tries again
     if any(f["ok"] is not True for f in doc["followups"]):
         return 2
     if any(r["ok"] is not None and not r["after"] for r in doc["clis"]):
