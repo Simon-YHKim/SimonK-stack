@@ -1228,3 +1228,9 @@ last-sync: 2026-07-05
   - **뒤집는 조건**: Simon 이 Grok 스킬을 다시 원하거나, Sol medium 실사용 결과가 품질·사용량 면에서 low 대비 손해라는 측정이 나오면.
   - **후속**: PR(vibe 2.45.0 rank.6 · vibe-update 0.1.1 · 설치기) → CI → dist 승인 → 머지 → 이 PC 설치 → agy 무턴 /skills 확인. | claude
 - 2026-12-14 01:28:53 KST | AMEND | **D-151 스킬 설치 계약 = Claude Code·Codex·agy (Grok 제외)** — 배송: SimonK-stack PR #245 머지 eef62ecd (vibe 2.45.0 rank.6 Sol medium · vibe-update 0.1.1 · update-local 이 agy 링크 6개와 ~/.gemini/config/skills.json 을 어느 PC 든 설정). Codex GPT-6.3 Astra xhigh 리뷰 4회(7→6→3→1건, 마지막 1건은 PS 5.1 이라 해당 없음) 반영, 설치기 시험 31건·돌연변이 14개 전부 잡힘, CI 전부 green. dist 1.1150.0(b307cff8, content f51f36b3 · codex afcdca69 = 승인값). 이 PC 설치 20261214-vibe-2450-eef62ec: selftest 288/0·104/0, Claude·Codex·agy vibe 2.45.0, agy 무턴 /skills 215개·중복 0·~/.claude 155개 전부 노출 | claude
+- 2026-12-20 11:48:33 KST | DECIDE | **D-152 agy 사용량 확인 = 버전 목록 대신 /usage 응답 자체로 판정** (Simon 질문 2026-12-20 "cli 버전 매칭 못하면 벤더 검증 못하게 막아뒀냐? 굳이 그럴필요 있어?" → 권장안 기본 실행 §35.9 · 사용자 위임) | claude
+  - **결정**: ① `runtime_collect.py` 의 agy 버전 허용 목록(`AGY_USAGE_VERSIONS`) 폐지 — 어느 버전이든 `/usage` 를 보내고 응답(SUCCESS · usage 명령 · num_turns 0 · 토큰 전부 0)으로 판정 ② 턴·토큰을 쓴 버전은 `%LOCALAPPDATA%/SimonK/vibe/agy-usage-rejected.json` 에 남기고 그 PC 에서 다시 보내지 않음(`usage-contract-broken`) ③ Codex probe 영수증의 CLI 버전 묶음은 유지.
+  - **이유**: 목록 때문에 agy 업데이트(1.5.18·1.5.19·1.5.25·1.5.30·1.6.1)마다 릴리스 전까지 Gemini 레인 전부가 막혔고, 매번 실측은 0턴이었다(1.6.1 도 2026-12-20 0턴·0토큰·같은 모양). 응답 검사가 이미 0턴을 증명하므로 목록이 막는 건 새 버전의 첫 1턴뿐. Codex 는 probe 가 롤아웃에서 실제 모델·effort 를 읽는 유일한 곳이고 재확인은 레인당 작은 카나리 1턴.
+  - **위험 한도**: `/usage` 를 모델 턴으로 바꾼 버전이 나오면 PC 당 최대 1턴(빈 임시 폴더, 포함 사용량). 기록 쓰기가 실패하면 다음 수집에서 1턴 더.
+  - **뒤집는 조건**: `/usage` 가 턴을 쓰는 agy 버전이 실제로 나와 기록이 되풀이해 실패하거나, 모양은 같고 의미가 바뀐(사용량 수치를 잘못 읽게 하는) 버전이 확인되면.
+  - **후속**: PR(vibe 2.46.0 · vibe-update 0.1.2) → CI → dist 승인 → 머지 → 이 PC 설치 → agy 1.6.1 수집 확인. Gemini 주간 사용량은 100% 라 2026-12-21 08:46 KST 리셋 전까지는 D-74 게이트로 계속 막힌다. | claude
