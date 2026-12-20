@@ -507,16 +507,17 @@ class PublishWorkflowTests(unittest.TestCase):
         # D-150 (2026-12-13): vibe 2.44.0 rank.5 task ranking, every seat reachable at its ranked effort (PR build run 49121679260).
         # D-150 (2026-12-14): vibe 2.44.1 probed Codex seats run at their ranked effort (PR build run 49124451938).
         # D-151 (2026-12-14): vibe 2.45.0 rank.6 Sol medium, agy set up by the installer on every PC, vibe-update 0.1.1 (PR build run 49132803205).
+        # D-152 (2026-12-20): agy usage per group, vendor CLI auto-update, widget agy groups, Grok Bot and desktop shortcut (PR build run 50578018250).
         # D-135 follow-up (2026-11-29): vibe 2.30.3 (failed runtime surface on the report's first line; PR build run 46206803157).
         allow = dist.validate_allow(json.loads((ROOT / dist.ALLOW).read_text(encoding="utf-8")))
         self.assertEqual(allow["schema_version"], 2)
         self.assertEqual(allow["scope"], "five-plugin-dist-v1")
-        self.assertEqual(allow["decision"], "D-151")
-        self.assertEqual(allow["source_commit"], "398c06e2d8e1c33ca1b2c010fb1708a529310bb9")
+        self.assertEqual(allow["decision"], "D-152")
+        self.assertEqual(allow["source_commit"], "110ac56134ebe57d9a3041af1e9777f9be2c9571")
         self.assertEqual(allow["content_digest"],
-                         "f51f36b35d0b977a037ee8a94f3a68ca521344162ae502b608e2b494d2816ce8")
+                         "2c7608e894acc8c81ac6a600b7364d05b4856634963e812c44224505c579d02b")
         self.assertEqual(allow["codex_content_digest"],
-                         "afcdca6996c26554c3082324d2c81c9571798498aeeba97f41414f4f96b1e6a7")
+                         "07ba7aaef41e183ecc643d6d4ecaedb9978874d7ed5c3603b8a990917c6953d3")
 
 
 class StageTests(unittest.TestCase):
