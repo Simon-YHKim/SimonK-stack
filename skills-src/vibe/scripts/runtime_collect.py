@@ -51,7 +51,9 @@ TOKEN_FIELDS = {"input_tokens", "output_tokens", "thinking_tokens", "cache_read_
 # makes no model call, so it replaced `agy -p /usage` and the list of measured agy versions, which
 # blocked every Gemini route after each agy update (1.5.18, 1.5.19, 1.5.25, 1.5.30, 1.6.1). The answer
 # is still checked for zero turns, zero tokens and no conversation.
-AGY_USAGE_HELP = re.compile(r"Usage: agy(?:\.exe)? usage\b")
+# agy names itself as it was started: "agy", "agy.exe" or "agy.EXE" (shutil.which takes the PATHEXT case),
+# sometimes with its folder, so the name, extension and case are free.
+AGY_USAGE_HELP = re.compile(r"Usage:\s+(?:\S*[\\/])?agy(?:\.exe)?\s+usage\b", re.IGNORECASE)
 # agy names each quota group's models ("Models within this group: Gemini Neon, ..."); a window binds
 # to a lane only through its own group, so another group's limit never blocks it.
 AGY_GROUP_MODELS = re.compile(r"Models within this group:\s*([^\n]+)")
