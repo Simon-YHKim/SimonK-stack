@@ -30,6 +30,10 @@ export const ko = {
   windowOtherMinutes: '{minutes}분 한도',
   percentUnknown: '미확인',
   resetUnknown: '리셋 시각 미확인',
+  windowOff: '꺼짐',
+  windowOffDetail: '지금은 적용되지 않음',
+  antigravityQuotaScope: 'Antigravity 할당량',
+  antigravityQuotaNote: 'agy(Antigravity)의 그룹별 할당량입니다. Gemini 앱 사용량은 여기에 포함되지 않습니다.',
   lastMeasured: '마지막 측정 {time}',
   neverMeasured: '아직 측정값 없음',
   sourceLabel: '출처: {source}',
@@ -246,7 +250,7 @@ export const ko = {
   source_codexAppServer: '공식 Codex app-server',
   source_claudeStatusline: 'Claude Code 상태줄 브리지',
   source_grokAcp: '공식 grok ACP',
-  source_antigravityCliUsage: '공식 agy /usage',
+  source_antigravityCliUsage: '공식 agy usage (Antigravity 할당량)',
 
   // Error codes
   error_cliNotFound: 'CLI를 찾을 수 없습니다',

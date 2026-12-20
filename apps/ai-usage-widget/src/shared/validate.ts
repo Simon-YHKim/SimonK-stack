@@ -87,3 +87,21 @@ export function normalizeLabel(value: unknown): string | null {
   if (length === 0 || length > LABEL_MAX_LENGTH) return null;
   return out;
 }
+
+export const DETAIL_MAX_LENGTH = 160;
+
+/**
+ * Provider display text that may run long (a model list): the same character rules as
+ * normalizeLabel, but cut to `max` code points with an ellipsis instead of rejected.
+ */
+export function normalizeDetail(value: unknown, max = DETAIL_MAX_LENGTH): string | null {
+  if (typeof value !== 'string' || max < 2) return null;
+  let out = '';
+  for (const ch of value) {
+    const codePoint = ch.codePointAt(0) ?? 0;
+    out += isInvisibleOrControl(codePoint) ? ' ' : ch;
+  }
+  const chars = [...out.replace(/\s+/g, ' ').trim()];
+  if (chars.length === 0) return null;
+  return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : chars.join('');
+}

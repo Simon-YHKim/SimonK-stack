@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS } from '../../shared/settings';
 import { relativeTimeText } from './format';
 import { pickLocale } from './locale';
 import { createTranslator } from '../../shared/i18n';
-import { buildAccountView, extraUsageParts, itemTooltip, selectWidgetRows, tagForWindow, toRow } from './model';
+import { buildAccountView, extraUsageParts, groupTags, itemTooltip, selectWidgetRows, tagForWindow, toRow } from './model';
 import { HOUR, NOW, account, quotaWindow, themeTokens, usage } from './testing/fixtures';
 import { accentForeground, safeAccent } from './theme';
 
@@ -53,14 +53,82 @@ describe('view model', () => {
     ] });
     const view = buildAccountView(account({ id: 'ag', provider: 'antigravity', label: 'AG' }), snapshot, DEFAULT_SETTINGS, NOW);
     expect(view.windows[0]?.label).toBe('Gemini 4 Argon');
-    expect(view.rows.map((row) => [row.tag, row.label])).toEqual([['AR', 'Gemini 4 Argon'], ['5H', 'Gemini Models']]);
+    // One row per group, Argon first; the second row is the next group's tightest limit.
+    expect(view.rows.map((row) => [row.tag, row.label])).toEqual([['AR', 'Gemini 4 Argon'], ['GM', 'Gemini Models']]);
     const ctx = { t: createTranslator('en'), locale: 'en' as const, settings: DEFAULT_SETTINGS, theme: themeTokens(), now: NOW };
-    expect(itemTooltip(view, ctx)).toContain('AG | Weekly Limit (Gemini 4 Argon): 80% left');
-    // Without an Argon group (older agy, Ultra plans) nothing changes.
+    expect(itemTooltip(view, ctx)).toContain('AG | Antigravity quota | Gemini 4 Argon: Weekly Limit 80% left (1h 00m)');
+    // A single group keeps its 5H and WK rows.
     const plain = buildAccountView(account({ id: 'ag', provider: 'antigravity' }),
       usage('ag', { provider: 'antigravity', windows: [labelled('session', 0, 'Gemini Models'), labelled('weekly', 0, 'Gemini Models')] }),
       DEFAULT_SETTINGS, NOW);
     expect(plain.rows.map((row) => row.tag)).toEqual(['5H', 'WK']);
+  });
+
+  it('a switched-off limit is "off": no number, no countdown, not 100 % left and not 0 %', () => {
+    const off = toRow({ ...quotaWindow('session', null, null), disabled: true }, NOW, false);
+    expect(off).toMatchObject({ status: 'disabled', usedPercent: null, shownPercent: null, level: 'unknown', countdown: '--' });
+    // Even a number that slipped through stays hidden.
+    expect(toRow({ ...quotaWindow('session', 0.001, HOUR), disabled: true }, NOW, false)).toMatchObject({ status: 'disabled', shownPercent: null });
+  });
+
+  // agy 1.6.1 on Google AI Ultra, 26.12.20: Gemini weekly used up (so its 5-hour bucket is off),
+  // the Claude and GPT group untouched.
+  const gemini = 'Gemini Models';
+  const thirdParty = 'Claude and GPT models';
+  const geminiModels = 'Gemini Neon, Gemini Carbon, Gemini Helium, Gemini Hydrogen, Orchestrator (Neon), Orchestrator (Carbon)';
+  const measured161 = () => usage('ag', { provider: 'antigravity', source: 'antigravity-cli-usage', windows: [
+    { kind: 'session', usedPercent: null, resetsAt: null, windowMinutes: 300, label: gemini, labelDetail: geminiModels, disabled: true },
+    { kind: 'weekly', usedPercent: 100, resetsAt: NOW + 20 * HOUR + 43 * 60_000, windowMinutes: 10_080, label: gemini, labelDetail: geminiModels },
+    { kind: 'session', usedPercent: 0, resetsAt: null, windowMinutes: 300, label: thirdParty, labelDetail: 'Claude Opus 5.5, Claude Sonnet 5.5' },
+    { kind: 'weekly', usedPercent: 0, resetsAt: null, windowMinutes: 10_080, label: thirdParty, labelDetail: 'Claude Opus 5.5, Claude Sonnet 5.5' },
+  ] });
+
+  it('agy groups: one taskbar row per group with its tightest limit in force, never the switched-off 5H', () => {
+    const view = buildAccountView(account({ id: 'ag', provider: 'antigravity', label: 'AG' }), measured161(), DEFAULT_SETTINGS, NOW);
+    expect(view.rows.map((row) => [row.tag, row.label, row.kind, row.status, row.shownPercent, row.countdown])).toEqual([
+      ['GM', gemini, 'weekly', 'value', 0, '20h 43m'],
+      ['CG', thirdParty, 'session', 'value', 100, '--'],
+    ]);
+    // Popup keeps every window, the switched-off one included.
+    expect(view.windows.map((row) => row.status)).toEqual(['disabled', 'value', 'value', 'value']);
+    const ctx = { t: createTranslator('en'), locale: 'en' as const, settings: DEFAULT_SETTINGS, theme: themeTokens(), now: NOW };
+    const tooltip = itemTooltip(view, ctx);
+    expect(tooltip).toContain('AG | Antigravity quota | Gemini Models: 5-Hour Session Limit Off, Weekly Limit 0% left (20h 43m)');
+    expect(tooltip).toContain('Claude and GPT models: 5-Hour Session Limit 100% left (--), Weekly Limit 100% left (--)');
+    expect(tooltip).not.toContain('100% left (--), Weekly Limit 0%');
+  });
+
+  it('agy groups: the weekly-row setting prefers the 5-hour limit unless it is the only one in force', () => {
+    const settings = { ...DEFAULT_SETTINGS, showWeeklyLimit: false };
+    const view = buildAccountView(account({ id: 'ag', provider: 'antigravity' }), measured161(), settings, NOW);
+    expect(view.rows.map((row) => [row.tag, row.kind])).toEqual([['GM', 'weekly'], ['CG', 'session']]);
+    // The tightest limit wins inside a group: a fuller weekly beats an emptier 5-hour.
+    const tight = usage('ag', { provider: 'antigravity', windows: [
+      { ...quotaWindow('session', 10, HOUR), label: gemini }, { ...quotaWindow('weekly', 70, 3 * 24 * HOUR), label: gemini },
+      { ...quotaWindow('session', 50, HOUR), label: thirdParty }, { ...quotaWindow('weekly', 50, 3 * 24 * HOUR), label: thirdParty },
+    ] });
+    expect(buildAccountView(account({ id: 'ag', provider: 'antigravity' }), tight, DEFAULT_SETTINGS, NOW).rows
+      .map((row) => [row.tag, row.kind, row.usedPercent])).toEqual([['GM', 'weekly', 70], ['CG', 'session', 50]]);
+  });
+
+  it('agy groups: a group with every limit off shows "off"; one group shows 5H off beside WK', () => {
+    const allOff = usage('ag', { provider: 'antigravity', windows: [
+      { ...quotaWindow('session', null, null), label: gemini, disabled: true },
+      { ...quotaWindow('session', 20, HOUR), label: thirdParty },
+    ] });
+    expect(buildAccountView(account({ id: 'ag', provider: 'antigravity' }), allOff, DEFAULT_SETTINGS, NOW).rows
+      .map((row) => [row.tag, row.status])).toEqual([['GM', 'disabled'], ['CG', 'value']]);
+    const single = usage('ag', { provider: 'antigravity', windows: [
+      { ...quotaWindow('session', null, null), label: gemini, disabled: true }, { ...quotaWindow('weekly', 100, 20 * HOUR), label: gemini },
+    ] });
+    expect(buildAccountView(account({ id: 'ag', provider: 'antigravity' }), single, DEFAULT_SETTINGS, NOW).rows
+      .map((row) => [row.tag, row.status, row.shownPercent])).toEqual([['5H', 'disabled', null], ['WK', 'value', 0]]);
+  });
+
+  it('agy group tags come from the group names the CLI gives, never from a fixed model list', () => {
+    expect(groupTags(['Gemini Models', 'Claude and GPT models', 'Gemini 4 Argon'])).toEqual(['GM', 'CG', 'AR']);
+    expect(groupTags(['gemini models', 'Gemini Max'])).toEqual(['GM', 'G2']);
+    expect(groupTags(['   ', 'Pro'])).toEqual(['G1', 'PR']);
   });
 
   it('extra usage: purchased credits and on-demand in dollars, Codex credits as a count, nothing invented', () => {

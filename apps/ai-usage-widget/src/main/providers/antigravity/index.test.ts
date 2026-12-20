@@ -84,9 +84,13 @@ function setup(scenario: string, options: AntigravityAdapterOptions = {}) {
 
 const never = new AbortController().signal;
 
+const isHelpProbe = (call: Call): boolean => call.args[0] === 'usage' && call.args.includes('--help');
+/** Runs that asked for quota numbers (not the `--help` capability probe). */
+const usageRuns = (all: Call[]): Call[] => all.filter((call) => !isHelpProbe(call) && call.args[0] !== '--version');
+
 describe('antigravity adapter', () => {
   it(
-    'reads usage through `agy -p /usage` in its own empty folder with the updater off',
+    'reads usage through the `agy usage --json` subcommand in its own empty folder with the updater off',
     async () => {
       const { adapter, account, calls } = setup('ok');
       const snapshot = await adapter.fetchUsage(account, never);
@@ -99,20 +103,78 @@ describe('antigravity adapter', () => {
         measuredAt: NOW,
         lastSuccessAt: NOW,
       });
+      expect(snapshot.windows.map((w) => `${w.label}:${w.kind}:${w.disabled === true ? 'off' : w.usedPercent}`)).toEqual([
+        'Gemini Models:session:off',
+        'Gemini Models:weekly:100',
+        'Claude and GPT models:session:0',
+        'Claude and GPT models:weekly:0',
+      ]);
+
+      // The subcommand is checked once with `--help` (no model call), then asked for JSON.
+      const all = await calls();
+      expect(all.map((call) => call.args)).toEqual([['usage', '--help'], ['usage', '--json']]);
+      for (const call of all) {
+        expect(path.resolve(call.cwd)).toBe(path.resolve(account.profileDir));
+        // agy only honours the literal `true`; with `1` its background updater still runs.
+        expect(call.autoUpdateOff).toBe('true');
+        expect(call.leakedKey).toBeNull();
+      }
+      expect(all.some((call) => call.args.includes('-p'))).toBe(false);
+      expect(logLines.join('\n')).not.toContain(LEAK_KEY);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'checks for the subcommand once per run and then only asks for usage',
+    async () => {
+      const { adapter, account, calls } = setup('ok');
+      await adapter.fetchUsage(account, never);
+      clock += 60_000;
+      await adapter.fetchUsage(account, never);
+      const all = await calls();
+      expect(all.filter(isHelpProbe)).toHaveLength(1);
+      expect(usageRuns(all).map((call) => call.args)).toEqual([['usage', '--json'], ['usage', '--json']]);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'falls back to `agy -p /usage` only when the installed agy has no usage subcommand',
+    async () => {
+      const { adapter, account, calls } = setup('legacy');
+      const snapshot = await adapter.fetchUsage(account, never);
+      expect(snapshot.state).toBe('ok');
       expect(snapshot.windows.map((w) => `${w.label}:${w.kind}`)).toEqual([
         'Gemini Models:session',
         'Gemini Models:weekly',
         'Claude and GPT models:session',
         'Claude and GPT models:weekly',
       ]);
+      clock += 60_000;
+      await adapter.fetchUsage(account, never);
+      const all = await calls();
+      expect(all.filter(isHelpProbe)).toHaveLength(1);
+      // `agy usage --json` is never tried on an agy whose help does not list it.
+      expect(usageRuns(all).map((call) => call.args)).toEqual([
+        ['-p', '/usage', '--output-format', 'json', '--print-timeout', '30s'],
+        ['-p', '/usage', '--output-format', 'json', '--print-timeout', '30s'],
+      ]);
+      const line = logLines.find((entry) => entry.includes('agy usage subcommand')) ?? '';
+      expect(line).toContain('"supported":false');
+    },
+    TEST_TIMEOUT,
+  );
 
-      const [call] = await calls();
-      expect(call?.args).toEqual(['-p', '/usage', '--output-format', 'json', '--print-timeout', '30s']);
-      expect(path.resolve(call?.cwd ?? '')).toBe(path.resolve(account.profileDir));
-      // agy only honours the literal `true`; with `1` its background updater still runs.
-      expect(call?.autoUpdateOff).toBe('true');
-      expect(call?.leakedKey).toBeNull();
-      expect(logLines.join('\n')).not.toContain(LEAK_KEY);
+  it(
+    'reports a help probe that does not finish as a timeout, runs no usage command, and probes again next time',
+    async () => {
+      const { adapter, account, calls } = setup('help-hang', { timeouts: { versionMs: 1_000 } });
+      expect(await adapter.fetchUsage(account, never)).toMatchObject({ state: 'error', errorCode: 'timeout', windows: [] });
+      expect(usageRuns(await calls())).toHaveLength(0);
+      clock += 60_000;
+      await adapter.fetchUsage(account, never);
+      expect((await calls()).filter(isHelpProbe)).toHaveLength(2);
     },
     TEST_TIMEOUT,
   );
@@ -124,19 +186,19 @@ describe('antigravity adapter', () => {
       await expect(adapter.getIdentity(account, never)).resolves.toEqual({ loggedIn: true });
       const snapshot = await adapter.fetchUsage(account, never);
       expect(snapshot.state).toBe('ok');
-      expect(await calls()).toHaveLength(1);
+      expect(usageRuns(await calls())).toHaveLength(1);
 
       clock += 60_000;
       await adapter.fetchUsage(account, never);
-      expect(await calls()).toHaveLength(2);
+      expect(usageRuns(await calls())).toHaveLength(2);
     },
     TEST_TIMEOUT,
   );
 
-  it(
-    'stops calling agy for the rest of the run once /usage is answered as an AI prompt',
-    async () => {
-      const { adapter, account, calls } = setup('prompt');
+  it.each(['prompt', 'tokens', 'legacy-prompt'])(
+    'stops calling agy for the rest of the run once the answer is not a zero-turn usage command (%s)',
+    async (scenario) => {
+      const { adapter, account, calls } = setup(scenario);
       const first = await adapter.fetchUsage(account, never);
       expect(first).toMatchObject({ state: 'unavailable', errorCode: 'cli-unsupported-version', windows: [] });
 
@@ -145,7 +207,7 @@ describe('antigravity adapter', () => {
       expect(second).toMatchObject({ state: 'unavailable', errorCode: 'cli-unsupported-version' });
       await expect(adapter.getIdentity(account, never)).rejects.toMatchObject({ code: 'cli-unsupported-version' });
       // One spent request at most: the later refreshes never reached the CLI.
-      expect(await calls()).toHaveLength(1);
+      expect(usageRuns(await calls())).toHaveLength(1);
     },
     TEST_TIMEOUT,
   );
@@ -184,7 +246,7 @@ describe('antigravity adapter', () => {
       expect(line).toContain('connection reset by peer');
       expect(line).not.toContain('someone@example.com');
       // Only a quota-service 5xx is retried.
-      expect(await calls()).toHaveLength(1);
+      expect(usageRuns(await calls())).toHaveLength(1);
     },
     TEST_TIMEOUT,
   );
@@ -196,7 +258,7 @@ describe('antigravity adapter', () => {
       const snapshot = await adapter.fetchUsage(account, never);
       expect(snapshot).toMatchObject({ state: 'ok', lastSuccessAt: NOW });
       expect(snapshot.windows.length).toBeGreaterThan(0);
-      expect(await calls()).toHaveLength(2);
+      expect(usageRuns(await calls())).toHaveLength(2);
       const line = logLines.find((entry) => entry.includes('agy usage run failed')) ?? '';
       expect(line).toContain('"attempt":1');
       expect(line).toContain('"serverError":true');
@@ -210,7 +272,7 @@ describe('antigravity adapter', () => {
     async () => {
       const { adapter, account, calls } = setup('server-error', { timeouts: { serverRetryDelayMs: 20 } });
       expect(await adapter.fetchUsage(account, never)).toMatchObject({ state: 'error', errorCode: 'provider-error', windows: [] });
-      expect(await calls()).toHaveLength(2);
+      expect(usageRuns(await calls())).toHaveLength(2);
       expect(logLines.filter((entry) => entry.includes('"retry":true'))).toHaveLength(1);
       expect(logLines.filter((entry) => entry.includes('"attempt":2'))).toHaveLength(1);
     },
@@ -231,7 +293,7 @@ describe('antigravity adapter', () => {
       expect(await pending).toMatchObject({ state: 'error', errorCode: 'cancelled' });
       // The pause itself ends on abort: nowhere near the 20 s delay.
       expect(Date.now() - abortedAt).toBeLessThan(5_000);
-      expect(await calls()).toHaveLength(1);
+      expect(usageRuns(await calls())).toHaveLength(1);
     },
     TEST_TIMEOUT,
   );

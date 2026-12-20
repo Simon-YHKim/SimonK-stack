@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { en } from '../../../shared/i18n/en';
 import type { AppStateSnapshot, LoginEvent } from '../../../shared/types';
-import { FakeApi, NOW, account, appState, flush, quotaWindow, usage } from '../testing/fixtures';
+import { FakeApi, NOW, account, appState, flush, quotaWindow, usage, type AppStateOverrides } from '../testing/fixtures';
 import { fromLocalDateTimeValue, toLocalDateTimeValue } from './grok-bot-card';
 import { isValidPaste } from './login-panel';
 import { PopupApp } from './popup-app';
@@ -116,9 +116,31 @@ describe('PopupApp shell', () => {
   });
 });
 
+/** Grok Bot belongs to the Grok accounts (DECISIONS 26.12.20): its card needs one on the list. */
+function grokState(overrides: AppStateOverrides = {}): AppStateSnapshot {
+  return appState({ accounts: [account({ id: 'g1', provider: 'grok', label: 'Grok' })],
+    usage: [usage('g1', { provider: 'grok', source: 'grok-acp' })], ...overrides });
+}
+
 describe('Usage tab', () => {
+  it('shows no Grok Bot card without a Grok account, whatever the Bot lookup or a manual record says (26.12.20)', () => {
+    const failing = { state: 'error' as const, usedPercent: null, resetsAt: null, measuredAt: NOW };
+    const { root, app } = setup(appState({ accounts: [account({ id: 'a1' })], usage: [usage('a1')], grokBotAuto: failing,
+      settings: { grokBotUsedPercent: 68, grokBotRecordedAt: NOW } }));
+    expect(root.querySelector('.grok-bot-card')).toBeNull();
+    expect(root.querySelectorAll('.usage-list > *')).toHaveLength(1);
+    // A switched-off Grok account does not bring the card back.
+    app.update(appState({ accounts: [account({ id: 'a1' }), account({ id: 'g1', provider: 'grok', enabled: false, order: 1 })],
+      usage: [usage('a1')], grokBotAuto: failing }));
+    expect(root.querySelector('.grok-bot-card')).toBeNull();
+    // Nothing on the list at all: the empty hint, not a lone Bot card.
+    app.update(appState({ grokBotAuto: failing }));
+    expect(root.querySelector('.grok-bot-card')).toBeNull();
+    expect(root.querySelector('.usage-empty')?.textContent).toContain(en.noActiveAccounts);
+  });
+
   it('records the separate Grok Bot weekly meter as manual data and opens the official account page', async () => {
-    const { root, api, app } = setup(appState());
+    const { root, api, app } = setup(grokState());
     const card = root.querySelector('.grok-bot-card') as HTMLElement;
     expect(card.textContent).toContain('SuperGrok Heavy');
     expect(card.textContent).toContain('automatic weekly usage');
@@ -133,7 +155,7 @@ describe('Usage tab', () => {
     expect(api.callsTo('settings:update')).toEqual([{ patch: { grokBotUsedPercent: 68 } }]);
     const guide = card.querySelector('.grok-bot-guide-box') as HTMLElement;
     expect(guide.parentElement).toBe(card);
-    app.update(appState({ settings: { grokBotUsedPercent: 68, grokBotRecordedAt: NOW } }));
+    app.update(grokState({ settings: { grokBotUsedPercent: 68, grokBotRecordedAt: NOW } }));
     expect(card.textContent).toContain('68% used');
     expect(card.textContent).toContain('32% left');
     // With a current reading the where-to-read guide folds into the collapsed section.
@@ -147,7 +169,7 @@ describe('Usage tab', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     try {
-      const { root, api, app } = setup(appState());
+      const { root, api, app } = setup(grokState());
       const bot = app.usage.grokBot;
       typeInto(bot.input, '100');
       const resetAt = NOW + (2 * 24 + 5) * 3_600_000;
@@ -159,7 +181,7 @@ describe('Usage tab', () => {
       expect(api.callsTo('settings:update')).toContainEqual({
         patch: { grokBotUsedPercent: 100, grokBotResetAt: resetAt, grokBotOnDemandSpentCents: 1230, grokBotOnDemandLimitCents: 5000 },
       });
-      app.update(appState({ settings: {
+      app.update(grokState({ settings: {
         grokBotUsedPercent: 100, grokBotRecordedAt: NOW, grokBotResetAt: resetAt,
         grokBotOnDemandSpentCents: 1230, grokBotOnDemandLimitCents: 5000,
       } }));
@@ -171,7 +193,7 @@ describe('Usage tab', () => {
       expect(bot.resetInput.value).toBe(toLocalDateTimeValue(resetAt));
 
       // The app's on-demand limit "none" (0): the week stops at the limit instead of billing.
-      app.update(appState({ settings: { grokBotUsedPercent: 100, grokBotRecordedAt: NOW, grokBotOnDemandLimitCents: 0 } }));
+      app.update(grokState({ settings: { grokBotUsedPercent: 100, grokBotRecordedAt: NOW, grokBotOnDemandLimitCents: 0 } }));
       expect(card.querySelector('.grok-bot-spill')?.textContent).toBe(en.grokBotSpillStop);
       expect(card.querySelector('.grok-bot-ondemand')?.textContent).toBe('On-demand monthly limit none (off)');
     } finally {
@@ -189,7 +211,7 @@ describe('Usage tab', () => {
   });
 
   it('stops showing a Grok Bot percentage once the entered weekly reset has passed, without prefilling it for re-saving', async () => {
-    const { root, api, app } = setup(appState({ settings: {
+    const { root, api, app } = setup(grokState({ settings: {
       grokBotUsedPercent: 90, grokBotRecordedAt: NOW - 3 * 3_600_000, grokBotResetAt: NOW - 3_600_000, grokBotOnDemandSpentCents: 700,
     } }));
     const card = root.querySelector('.grok-bot-card') as HTMLElement;
@@ -210,7 +232,7 @@ describe('Usage tab', () => {
   });
 
   it('saves only the edited optional field and never re-sends the prefilled percentage', async () => {
-    const { api, app } = setup(appState({ settings: { grokBotUsedPercent: 67, grokBotRecordedAt: NOW - 30 * 3_600_000 } }));
+    const { api, app } = setup(grokState({ settings: { grokBotUsedPercent: 67, grokBotRecordedAt: NOW - 30 * 3_600_000 } }));
     const bot = app.usage.grokBot;
     expect(bot.input.value).toBe('67');
     bot.saveButton.click();
@@ -224,7 +246,7 @@ describe('Usage tab', () => {
   });
 
   it('opens the collapsed section and flags the field when a hidden field is invalid', async () => {
-    const { app } = setup(appState());
+    const { app } = setup(grokState());
     const bot = app.usage.grokBot;
     typeInto(bot.input, '40');
     typeInto(bot.spentInput, '1.234');
@@ -239,7 +261,7 @@ describe('Usage tab', () => {
   });
 
   it('rejects a past or too-distant reset time or an unreadable amount without saving', async () => {
-    const { api, app } = setup(appState());
+    const { api, app } = setup(grokState());
     const bot = app.usage.grokBot;
     typeInto(bot.input, '40');
     typeInto(bot.resetInput, toLocalDateTimeValue(Date.now() - 3_600_000));
@@ -259,7 +281,7 @@ describe('Usage tab', () => {
   });
 
   it('shows automatically fetched Grok Bot weekly usage and reset time', () => {
-    const { root } = setup(appState({ grokBotAuto: { state: 'ok', usedPercent: 41, resetsAt: NOW + 2 * 86_400_000,
+    const { root } = setup(grokState({ grokBotAuto: { state: 'ok', usedPercent: 41, resetsAt: NOW + 2 * 86_400_000,
       measuredAt: NOW, plan: 'SuperGrok Heavy' } }));
     const card = root.querySelector('.grok-bot-card') as HTMLElement;
     expect(card.textContent).toContain('41% used');
@@ -277,9 +299,10 @@ describe('Usage tab', () => {
     expect(list.children).toHaveLength(1);
     expect(list.querySelector('[data-account-id="g1"] .grok-bot-card')?.textContent).toContain('41% used');
     expect(list.querySelector('.grok-bot-card')?.classList.contains('card')).toBe(false);
+    // The Grok account was deleted: its Bot card goes with it.
     app.update(appState({ grokBotAuto: auto }));
-    expect(list.children).toHaveLength(1);
-    expect(list.firstElementChild?.classList.contains('grok-bot-card')).toBe(true);
+    expect(list.querySelector('.grok-bot-card')).toBeNull();
+    expect(list.querySelector('[data-account-id="g1"]')).toBeNull();
   });
 
   it('puts a unified Bot note on its Grok card and the manual Bot card on the other, separate account', () => {
@@ -385,7 +408,7 @@ describe('Usage tab', () => {
     expect(root.querySelector('.card-reason')?.textContent).toBe('Error: Network error');
   });
 
-  it('tells same-kind windows apart by their provider label, rendered as text', () => {
+  it('groups Antigravity windows under their group name and model list, rendered as text', () => {
     const evil = '<b>Claude</b> and GPT models';
     const state = appState({
       accounts: [account({ id: 'ag1', provider: 'antigravity' })],
@@ -394,24 +417,46 @@ describe('Usage tab', () => {
           provider: 'antigravity',
           source: 'antigravity-cli-usage',
           windows: [
-            { ...quotaWindow('session', 10, 3_600_000), label: 'Gemini Models' },
-            { ...quotaWindow('weekly', 20, 4 * 24 * 3_600_000), label: 'Gemini Models' },
-            { ...quotaWindow('session', 30, 3_600_000), label: evil },
+            { ...quotaWindow('session', 10, 3_600_000), label: 'Gemini Models', labelDetail: 'Gemini Neon, Gemini Carbon' },
+            { ...quotaWindow('weekly', 20, 4 * 24 * 3_600_000), label: 'Gemini Models', labelDetail: 'Gemini Neon, Gemini Carbon' },
+            { ...quotaWindow('session', 30, 3_600_000), label: evil, labelDetail: '<img src=x>' },
             quotaWindow('weekly', 40, 4 * 24 * 3_600_000),
           ],
         }),
       ],
     });
     const { root } = setup(state);
-    const boxes = [...root.querySelectorAll('.quota-box')];
-    expect(boxes.map((box) => box.querySelector('.quota-box-label')?.textContent ?? null)).toEqual([
-      'Gemini Models',
-      'Gemini Models',
-      evil,
-      null,
-    ]);
-    expect(root.querySelector('.quota-box-label b')).toBeNull();
+    const groups = [...root.querySelectorAll('.quota-group')];
+    expect(groups.map((group) => group.querySelector('.quota-group-title')?.textContent ?? null)).toEqual(['Gemini Models', evil, null]);
+    expect(groups.map((group) => group.querySelector('.quota-group-models')?.textContent ?? null))
+      .toEqual(['Gemini Neon, Gemini Carbon', '<img src=x>', null]);
+    expect(groups.map((group) => group.querySelectorAll('.quota-box').length)).toEqual([2, 1, 1]);
+    expect(root.querySelector('.quota-group b, .quota-group img')).toBeNull();
     expect(root.querySelector('.card-source')?.textContent).toBe(`Source: ${en.source_antigravityCliUsage}`);
+    expect(root.querySelector('.quota-scope-note')?.textContent).toBe(en.antigravityQuotaNote);
+  });
+
+  it('shows a switched-off Antigravity limit as off, and every group as measured (agy 1.6.1, 26.12.20)', () => {
+    const gemini = 'Gemini Models';
+    const other = 'Claude and GPT models';
+    const { root } = setup(appState({
+      accounts: [account({ id: 'ag1', provider: 'antigravity' })],
+      usage: [usage('ag1', { provider: 'antigravity', source: 'antigravity-cli-usage', windows: [
+        { kind: 'session', usedPercent: null, resetsAt: null, windowMinutes: 300, label: gemini, disabled: true },
+        { kind: 'weekly', usedPercent: 100, resetsAt: NOW + 20 * 3_600_000 + 43 * 60_000, windowMinutes: 10_080, label: gemini },
+        { kind: 'session', usedPercent: 0, resetsAt: null, windowMinutes: 300, label: other },
+        { kind: 'weekly', usedPercent: 0, resetsAt: null, windowMinutes: 10_080, label: other },
+      ] })],
+    }));
+    const boxes = [...root.querySelectorAll('.quota-box')];
+    expect(boxes.map((box) => [box.getAttribute('data-status'), box.querySelector('.quota-box-percent')?.textContent,
+      box.querySelector('.quota-box-reset')?.textContent])).toEqual([
+      ['disabled', en.windowOff, en.windowOffDetail],
+      ['value', '100% used', 'Resets in 20h 43m'],
+      ['value', '0% used', en.resetUnknown],
+      ['value', '0% used', en.resetUnknown],
+    ]);
+    expect((boxes[0]?.querySelector('.quota-bar-fill') as HTMLElement).style.width).toBe('0%');
   });
 
   it('keeps card elements across updates and renders labels as text', () => {

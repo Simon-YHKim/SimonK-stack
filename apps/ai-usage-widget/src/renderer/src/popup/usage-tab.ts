@@ -22,7 +22,7 @@ import { grokBotReading, type GrokBotAutoUsage } from '../../../shared/grok-bot'
 import { linkGrokBot, type GrokBotLink } from '../grok-link';
 import { GrokBotCard } from './grok-bot-card';
 
-function quotaBox(view: AccountView, row: RowView, index: number, ctx: RenderContext): HTMLElement {
+function quotaBox(view: AccountView, row: RowView, index: number, ctx: RenderContext, showLabel = true): HTMLElement {
   const { t, settings } = ctx;
   // The popup always shows used % (v1 SPEC §1-2).
   const percent =
@@ -30,7 +30,9 @@ function quotaBox(view: AccountView, row: RowView, index: number, ctx: RenderCon
       ? `${Math.round(clampPercent(row.usedPercent))}% ${t('unitUsed')}`
       : row.status === 'reset'
         ? t('state_reset')
-        : t('percentUnknown');
+        : row.status === 'disabled'
+          ? t('windowOff')
+          : t('percentUnknown');
   const percentEl = h('div', { class: 'quota-box-percent' }, [percent]);
   const fill = h('div', { class: 'quota-bar-fill' });
   const width = row.status === 'value' && row.usedPercent !== null ? clampPercent(row.usedPercent) : 0;
@@ -41,20 +43,44 @@ function quotaBox(view: AccountView, row: RowView, index: number, ctx: RenderCon
     setStyles(fill, { 'background-color': color });
   }
   const reset =
-    row.status !== 'reset' && row.resetsAt !== null ? t('resetLabel', { time: row.countdown }) : t('resetUnknown');
+    row.status === 'disabled' ? t('windowOffDetail') :
+      row.status !== 'reset' && row.resetsAt !== null ? t('resetLabel', { time: row.countdown }) : t('resetUnknown');
   return h(
     'div',
     { class: 'quota-box', 'data-status': row.status, 'data-level': windowsRowLevel(row, settings), 'data-kind': row.kind },
     [
       h('div', { class: 'quota-box-title' }, [
         windowTitle(t, row),
-        row.label === null ? null : h('span', { class: 'quota-box-label' }, [row.label]),
+        row.label === null || !showLabel ? null : h('span', { class: 'quota-box-label' }, [row.label]),
       ]),
       percentEl,
       h('div', { class: 'quota-bar', 'aria-hidden': 'true' }, [fill]),
       h('div', { class: 'quota-box-reset' }, [reset]),
     ],
   );
+}
+
+/**
+ * agy windows under their model group (DECISIONS 26.12.20): the group name and its model list as
+ * a heading, then that group's limits. Names and model lists come from the CLI and stay text.
+ */
+function antigravityGroups(view: AccountView, ctx: RenderContext): HTMLElement[] {
+  const groups: { label: string | null; detail: string | null; boxes: HTMLElement[] }[] = [];
+  view.windows.forEach((row, index) => {
+    let group = groups.find((entry) => entry.label === row.label);
+    if (group === undefined) {
+      group = { label: row.label, detail: row.labelDetail ?? null, boxes: [] };
+      groups.push(group);
+    }
+    group.boxes.push(quotaBox(view, row, index, ctx, false));
+  });
+  return groups.map((group) => h('section', { class: 'quota-group' }, [
+    group.label === null ? null : h('div', { class: 'quota-group-head' }, [
+      h('span', { class: 'quota-group-title' }, [group.label]),
+      group.detail === null ? null : h('span', { class: 'quota-group-models' }, [group.detail]),
+    ]),
+    h('div', { class: 'card-quota-grid' }, group.boxes),
+  ]));
 }
 
 export function cardContent(view: AccountView, ctx: RenderContext): HTMLElement[] {
@@ -78,15 +104,23 @@ export function cardContent(view: AccountView, ctx: RenderContext): HTMLElement[
   // Error keeps the last real values visible but dimmed with their measurement time (DECISIONS 01:36).
   const showWindows = isMeasuredState(view.state) || (view.state === 'error' && view.measuredAt !== null);
   const parts: HTMLElement[] = [header];
+  const groupedAgy = view.account.provider === 'antigravity' && view.windows.some((row) => row.label !== null);
   if (showWindows && view.windows.length > 0) {
     const dim = view.state === 'stale' || view.state === 'error';
-    parts.push(
-      h(
-        'div',
-        { class: `card-quota-grid${dim ? ' is-dim' : ''}` },
-        view.windows.map((row, index) => quotaBox(view, row, index, ctx)),
-      ),
-    );
+    if (groupedAgy) {
+      parts.push(h('div', { class: `card-quota-groups${dim ? ' is-dim' : ''}` }, antigravityGroups(view, ctx)));
+    } else {
+      parts.push(
+        h(
+          'div',
+          { class: `card-quota-grid${dim ? ' is-dim' : ''}` },
+          view.windows.map((row, index) => quotaBox(view, row, index, ctx)),
+        ),
+      );
+    }
+  }
+  if (view.account.provider === 'antigravity' && view.source !== null) {
+    parts.push(h('p', { class: 'quota-scope-note' }, [t('antigravityQuotaNote')]));
   }
   const extra = extraUsageParts(t, view.extraUsage);
   if (extra.length > 0) {
@@ -139,8 +173,22 @@ export class UsageTab {
     this.latestContext = ctx;
     this.latestAutomatic = automatic;
     const { t } = ctx;
-    const link = linkGrokBot(views, grokBotReading(settings, ctx.now, automatic), this.grokBotLink);
-    this.grokBotLink = link;
+    if (views.length === 0) {
+      // Nothing enabled: say so, and never show a lone Grok Bot card (DECISIONS 26.12.20).
+      this.grokBotLink = null;
+      this.cards.clear();
+      syncChildren(this.listEl, [h('div', { class: 'usage-empty' }, [
+        h('p', {}, [t('noActiveAccounts')]),
+        h('p', {}, [t('addAccountHint')]),
+      ])]);
+      return;
+    }
+    // Grok Bot belongs to the Grok accounts: with none shown, there is no Bot card at all.
+    const grokShown = views.some((view) => view.account.provider === 'grok');
+    const link: GrokBotLink = grokShown ?
+      linkGrokBot(views, grokBotReading(settings, ctx.now, automatic), this.grokBotLink) :
+      { accountId: null, unified: false, manualAccountId: null };
+    this.grokBotLink = grokShown ? link : null;
     // A unified Bot is the host account's weekly pool: a note replaces the Bot card there. When
     // another Grok account owns the manual slot (grok-link.ts), the card always sits on that
     // account with manual entry only, and the host gets a one-line automatic reading instead
@@ -197,7 +245,7 @@ export class UsageTab {
       return card;
     });
     for (const id of [...this.cards.keys()]) if (!seen.has(id)) this.cards.delete(id);
-    syncChildren(this.listEl, standalone ? [this.grokBot.el, ...cards] : cards);
+    syncChildren(this.listEl, standalone && grokShown ? [this.grokBot.el, ...cards] : cards);
   }
 
   private redeem(accountId: string, button: HTMLButtonElement): void {

@@ -390,8 +390,41 @@
   gap: 8px;
 }
 
-.card-quota-grid.is-dim {
+.card-quota-grid.is-dim,
+.card-quota-groups.is-dim {
   opacity: 0.55;
+}
+
+/* agy model groups (DECISIONS 26.12.20): group name + model list, then that group's limits. */
+.card-quota-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quota-group-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.quota-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.quota-group-models {
+  font-size: 11px;
+  color: var(--p-fg2);
+  overflow-wrap: anywhere;
+}
+
+.quota-scope-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--p-fg2);
 }
 
 .quota-box {

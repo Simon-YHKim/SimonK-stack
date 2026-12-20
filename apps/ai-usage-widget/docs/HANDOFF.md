@@ -2,6 +2,20 @@
 > prepend 전용 로그. 새 블록을 맨 위에 얹고 직전 `## Latest`는 날짜 헤더로 강등한다. 덮어쓰지 않는다.
 
 ## Latest
+- **목적**: 팀 리드 지시 두 건 — ① agy 1.6.1(Google AI Ultra) 칸이 `5H 100% 남음 · WK 0% 남음 20h 43m`로 그룹을 잘못 보이던 문제 ② 삭제한 Grok 계정의 `Bot — 자동 조회 실패` 칸이 작업 표시줄에 남던 문제
+- **최종 갱신**: 26.12.20 12:36 KST · Claude Code(워크트리 `SimonK-stack-aiuw-agy-261220`, 브랜치 `fix/aiuw-agy-groups-261220`, 코드 커밋 `47523484`). push·PR·설치는 하지 않았다(팀 리드가 리뷰·머지·설치)
+- **지금까지**:
+  - agy: `agy usage --help`(모델 호출 없음)로 서브커맨드를 확인하고 `agy usage --json`을 쓴다. 없으면 종전 `-p /usage`. 영턴 검사에 `status:'SUCCESS'`·`conversation_id` 비어 있음·토큰 0을 더했다. `disabled:true` 버킷(주간 소진 뒤 5시간 버킷, `remaining_fraction:0.99998`)은 숫자 없이 `꺼짐`. 그룹이 둘 이상이면 칸에 그룹당 한 줄(태그는 그룹 이름 머리글자: `GM`·`CG`, Argon=`AR`), 팝업은 그룹 제목+모델 목록 아래 그룹별 상자 + 'Gemini 앱 사용량은 포함되지 않음' 한 줄. 계약 변경: `QuotaWindow.disabled?`·`labelDetail?`(DESIGN §5-1·§7-4)
+  - Grok Bot 원인: 렌더러 `widget-app.ts:179`가 Bot 오류 값만으로 `hasSeenGrokBot`을 켜고 `:273` `showGrokBot`이 Grok 계정을 보지 않았다. main은 `index.ts:309`에서 Bot 조회를 무조건 시작하고 `controller.ts:229`가 값을 늘 실었다(기준 `eef62ecd`). 수정: 켜진 Grok 계정이 있을 때만 조회(`setGrokBotActive`)·값·칸·카드, Grok 계정이 하나도 없으면 수동 Bot 기록 삭제(시작 시 고아 기록 포함). 26.09.30 22:39 결정을 뒤집음(DECISIONS 26.12.20 12:34)
+  - 검증: 새 테스트를 먼저 써서 실패 확인(agy 10건, 렌더러·main 22건) 뒤 수정. `pnpm verify` exit 0(59파일·723테스트, 기준 694), `pnpm build` exit 0, 스모크(임시 userData) exit 0·7.3초 자체 종료
+  - 화면: 격리 Electron offscreen으로 빌드된 렌더러에 픽스처 상태를 넣어 캡처(스크래치 폴더, 리포 밖). agy 칸 `GM 0% 남음 20h 43m` / `CG 100% 남음`, 팝업 그룹별 상자(5시간 `꺼짐`), Grok 계정 삭제 뒤 Bot 칸 없음
+- **다음 1개**: 팀 리드 리뷰 → PR → CI → 머지 → 설치 스킬 재설치 → 실제 작업 표시줄 확인
+- **막힌 것**: 없음
+- **미확인**: `agy usage` 서브커맨드의 5xx 실패 문구(재시도 정규식은 넓혀만 둠), 서브커맨드가 없는 agy의 실제 help 출력(가짜 agy로만 시험), 실제 설치본 화면
+- **작업 규칙 변화**:
+  - agy 칸 태그는 고정 모델 목록이 아니라 CLI가 준 그룹 이름에서 만든다. 셋째 그룹부터는 칸에 없고 팝업·툴팁에만 있다
+  - Grok Bot 표시·조회는 켜진 Grok 계정이 있어야 한다. 계정을 지우면 Bot 기록도 지워진다(꺼 두기는 남김)
+## 26.11.28 08:50 KST
 - **목적**: PR #214(브리지 대상 재지정 UI)·#215(model-news 테스트 정리 경쟁)의 반영 결과를 남긴다
 - **최종 갱신**: 26.11.28 08:50 KST · Claude Code(설치 소스는 detached `99b89fe`, 워크트리 `SimonK-stack-aiuw-main-261128`)
 - **지금까지**:
