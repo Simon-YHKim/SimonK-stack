@@ -515,6 +515,71 @@ class UpdateClisTests(unittest.TestCase):
         self.assertEqual([f["id"] for f in doc["followups"]], ["agy-usage-command"])
         self.assertEqual(vu.cli_exit_code(doc), 2)
 
+    def npm_codex(self, tmp, latest="0.179.0", installed="0.179.0", npm_rc=0):
+        """A Codex npm shim with its package folder, and npm/codex handlers (D-152, 2026-12-20)."""
+        shim = Path(tmp) / "npm" / "codex.cmd"
+        exe = shim.parent / "node_modules" / "@openai" / "codex" / "vendor" / "bin" / "codex.exe"
+        exe.parent.mkdir(parents=True)
+        shim.write_text("@echo off\n", encoding="utf-8")
+        exe.write_bytes(b"")
+        state = {"codex": installed}
+
+        def update(argv):
+            state["codex"] = latest
+            return ok("Updated.\n")
+
+        handlers = [(lambda a: a[0] == str(shim) and a[-1] == "--version", lambda a: ok("codex-cli %s\n" % state["codex"])),
+                    (lambda a: a[0] == str(shim) and a[1:] == ["update"], update),
+                    (has("view", "@openai/codex", "version"), vu.Result(npm_rc, (latest + "\n").encode(), b"")),
+                    (has("codex_probe.py"), vu.Result(0, b"probe done\n", b""))]
+        runner = FakeRunner(handlers, tools={"codex", "npm"})
+        runner.which = lambda name: str(shim) if name == "codex" else ("/fake/bin/npm" if name == "npm" else None)
+        return runner, shim, exe
+
+    def codex_row(self, doc):
+        return next(r for r in doc["clis"] if r["cli"] == "codex")
+
+    def test_npm_codex_already_latest_is_not_reinstalled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            runner, shim, _ = self.npm_codex(tmp)
+            doc = vu.update_clis(context(runner, tmp))
+        self.assertNotIn([str(shim), "update"], runner.calls)
+        row = self.codex_row(doc)
+        self.assertEqual((row["ok"], row["after"], row.get("deferred")), (True, "0.179.0", False))
+        self.assertIn("이미 최신(npm 0.179.0)", row["detail"])
+        self.assertEqual(vu.cli_exit_code(doc), 0)
+
+    def test_npm_codex_update_waits_while_its_program_is_running(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            runner, shim, exe = self.npm_codex(tmp, latest="0.180.0")
+            with mock.patch.object(vu, "file_in_use", side_effect=lambda f: Path(f) == exe):
+                doc = vu.update_clis(context(runner, tmp))
+        self.assertNotIn([str(shim), "update"], runner.calls)
+        row = self.codex_row(doc)
+        self.assertEqual((row["ok"], row["after"], row["deferred"]), (None, "0.179.0", True))
+        self.assertIn("codex.exe 사용 중", row["detail"])
+        self.assertIn("0.180.0", row["detail"])
+        self.assertEqual(vu.cli_exit_code(doc), 2)
+
+    def test_npm_codex_with_a_newer_release_and_nothing_running_is_updated(self):
+        for latest, npm_rc in (("0.180.0", 0), ("0.180.0", 1)):  # npm view failing still updates
+            with self.subTest(npm_rc=npm_rc), tempfile.TemporaryDirectory() as tmp:
+                runner, shim, _ = self.npm_codex(tmp, latest=latest, npm_rc=npm_rc)
+                with mock.patch.object(vu, "file_in_use", return_value=False):
+                    doc = vu.update_clis(context(runner, tmp))
+                self.assertIn([str(shim), "update"], runner.calls)
+                self.assertEqual(self.codex_row(doc)["after"], "0.180.0")
+                self.assertEqual([f["id"] for f in doc["followups"]], ["codex-probe"])
+
+    @unittest.skipUnless(os.name == "nt", "Windows locks running program files")
+    def test_file_in_use_sees_a_running_program_and_writes_nothing(self):
+        self.assertTrue(vu.file_in_use(sys.executable))  # this interpreter is running
+        with tempfile.TemporaryDirectory() as tmp:
+            idle = Path(tmp) / "idle.exe"
+            idle.write_bytes(b"MZ")
+            self.assertFalse(vu.file_in_use(idle))
+            self.assertEqual(idle.read_bytes(), b"MZ")
+
     def test_history_keeps_the_last_runs_only(self):
         doc = self.run_update(self.fake({"claude": "1.0.0"}, {"claude": "1.0.1"}))
         old = {"history": [{"at": str(i), "changes": [], "failed": []} for i in range(60)] + ["junk"]}
