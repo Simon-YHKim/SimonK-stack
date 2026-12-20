@@ -4,7 +4,9 @@
 # Codex config line, replace physical skill copies (and their Claude subagent / Codex edition
 # companions) whose bytes differ from main, verify
 # (selftests, config, versions) and roll everything back if verification fails. Then, when agy
-# is installed, give it the same skills as Claude Code (symlinks + ~/.gemini/config/skills.json).
+# is installed, give it the same skills as Claude Code (symlinks + ~/.gemini/config/skills.json),
+# and (D-152) register the SimonK-VendorCliUpdate-<user> task that runs claude/codex/agy's own updaters
+# every 6 hours with no window (vibe-update update-clis; only for this account's own home).
 # Prints one JSON report. Exit 0 = preview/current/installed, 2 = blocked, rolled back or agy
 # setup failed (the verified install stays; see agy.error), 3 = rollback incomplete (inspect the
 # archive paths in the report).
@@ -87,6 +89,17 @@ function Invoke-AgySync([string] $UserHomeDir, [string[]] $Names, [string] $Arch
     $state
 }
 
+function Invoke-CliUpdateTaskSync([string] $UserHomeDir, $Before) {
+    # Like agy setup: never undoes a verified install; a failure is reported in cli_update_task.error.
+    try { return Sync-SkCliUpdateTask -UserHome $UserHomeDir -Apply }
+    catch { $failure = $_.Exception.Message }
+    $state = $null
+    try { $state = Get-SkCliUpdateTaskState $UserHomeDir } catch { $state = $Before }
+    if ($null -eq $state) { $state = [ordered]@{ pending = $true } }
+    $state.error = $failure
+    $state
+}
+
 try {
     if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'POWERSHELL_7_REQUIRED: run with pwsh -NoProfile -File' }
     Import-Module (Join-Path $PSScriptRoot 'SimonKLocalInstall.psm1') -Force
@@ -162,6 +175,7 @@ try {
             companions = @($_.companions | ForEach-Object { [ordered]@{ name = $_.name; path = $_.path; state = $_.state; action = $_.action } }) } })
     $report.run_guard = Test-SkVibeRunGuard $userHomeDir
     $report.agy = Get-SkAgyState $userHomeDir $linkedSkills
+    $report.cli_update_task = Get-SkCliUpdateTaskState $userHomeDir
     $agyArchive = Join-Path $userHomeDir ".claude\flat-link-archive\agy-$archiveTag"
 
     # Candidate plan when the junctions must move.
@@ -205,6 +219,15 @@ try {
                     $report.would = @($report.agy.actions)
                 }
             }
+            if ($Apply -and -not $report.verify.ok) {
+                if ($report.cli_update_task.pending) { $report.cli_update_task.skipped_reason = 'install verification failed' }
+            } elseif ($Apply) {
+                $stage = 'cli-update-task'
+                $report.cli_update_task = Invoke-CliUpdateTaskSync $userHomeDir $report.cli_update_task
+                if ($report.cli_update_task.Contains('error')) { $exitCode = 2 }
+            } elseif ($report.cli_update_task.pending) {
+                $report.would = @(@($report.would | Where-Object { $_ }) + @($report.cli_update_task.actions))
+            }
         } else {
             $would = [Collections.Generic.List[string]]::new()
             if ($candidate.action -eq 'reuse') { $would.Add("reuse candidate $($candidate.tag) (re-verify 4 receipts)") }
@@ -230,6 +253,7 @@ try {
             }
             $would.Add('verify: vibe + vibe-bot selftests, Codex config line, versions; roll back on failure')
             foreach ($a in $report.agy.actions) { $would.Add($a) }
+            foreach ($a in $report.cli_update_task.actions) { $would.Add($a) }
             $report.status = 'preview'
             $report.would = @($would)
             $exitCode = 0
@@ -291,6 +315,10 @@ try {
             $report.agy = Invoke-AgySync $userHomeDir $linkedSkills $agyArchive $report.agy
             if ($report.agy.Contains('error')) { $exitCode = 2 }
         }
+        # Re-read: a first install has only now put vibe-update in place.
+        $stage = 'cli-update-task'
+        $report.cli_update_task = Invoke-CliUpdateTaskSync $userHomeDir $report.cli_update_task
+        if ($report.cli_update_task.Contains('error')) { $exitCode = 2 }
     }
 } catch {
     $message = $_.Exception.Message

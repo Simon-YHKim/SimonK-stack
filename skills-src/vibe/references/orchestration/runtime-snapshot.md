@@ -125,11 +125,12 @@ do not publish them as anonymous identifiers. Raw provider errors are omitted.
 
 A failed surface removes that provider's lanes from the plan, so name the
 surface and its `error_code` in the report's first line before planning around
-it. Antigravity `usage-contract-unverified` usually means agy updated itself:
-compare `agy --version` with `AGY_USAGE_VERSIONS` in `runtime_collect.py`. The
-agy lanes stay off until a zero-turn `/usage` on that version (PowerShell, empty
-folder, `num_turns` 0 and every token count 0) is measured and the version is
-added through a reviewed change.
+it. Antigravity reads quota with agy's own `agy usage --json` subcommand
+(D-152), never a prompt, so no agy version list gates it. The collector first
+reads `agy usage --help` (agy prints help on stderr); an agy whose help does not
+describe the subcommand stops with `usage-command-missing` before anything is
+asked. `unsafe-usage-response` means the answer reported a turn, tokens, a
+conversation or another command.
 
 | Surface | Read-only observation | Not established |
 | --- | --- | --- |
@@ -137,17 +138,25 @@ added through a reviewed change.
 | Claude | auth status --json; observed identity and subscription type | Model access, quota, per-model inclusion, extra usage |
 | Claude host (`--host claude`) | This session's newest main-chain transcript turn (model, effort, entrypoint), `CLAUDE_EFFORT`, statusLine `rate_limits` via the AI Usage Widget bridge, API-key env names, plan inclusion table | Opus-family or Fable-specific limits (not in `rate_limits`), any other session |
 | Grok | ACP billing; alternate method only after method-not-found; separate `--no-auto-update models` list | Model-to-account/usage binding, supported CLI efforts, subscription inclusion or overage safety; no session/prompt |
-| Antigravity | Version-gated /usage, successful command, zero turns and all token counters zero | Account identity, model access and billing authorization |
+| Antigravity | `agy usage --help` names the subcommand, then `agy usage --json`: successful `usage` command, zero turns, every token counter zero, no conversation; quota groups with their listed models and buckets, `disabled` buckets apart | Account identity, model access and billing authorization |
 
-Antigravity accepts only locally measured /usage contract versions. An unknown
-version stops before sending the slash command. A nonzero turn/token response
-fails closed without retry; it cannot undo usage already reported by that CLI.
-CLI 1.2.12, 1.2.13 and 1.2.14 were measured on Windows with a successful `/usage`
-result, zero turns and zero in every token counter. The CLI's `/help` also
-reported `/usage` as a local command on 1.2.13 with zero turns/tokens. The
-upstream documentation describes `/usage` as CLI-handled; these observations
-add only the measured versions to the exact allowlist, not to available model
-routes. Version 1.2.14 still supplies no verified account, subscription-included
+`agy usage` ("Show account quota usage", one of agy's headless modes) reads the
+plan quota without a model call: on 1.6.1 (2026-12-20) it returned `num_turns` 0,
+zero tokens and an empty conversation id. A nonzero turn/token answer still fails
+closed without retry; the collector cannot undo usage already reported by that
+CLI. Quota comes in groups whose description lists the models that share its
+weekly and five-hour limits ("Gemini Models": Neon, Carbon, Helium, Hydrogen and
+the orchestrators; "Claude and GPT models"). A window applies to a lane when its
+group lists that lane's model; a window without a group list falls back to the
+bucket-ID rule. A `disabled` bucket (agy shows "Disabled", as the Gemini
+five-hour bucket did on 2026-12-20) is neither a limit nor a reading: it is
+listed under `disabled_buckets`, never counted as used or as free, and the
+group's other bucket decides. One spent bucket never means the account has no
+usage; the other group keeps its own reading. The agy quota is not the Gemini
+app's quota at gemini.google.com/usage even on the same Google account (on
+2026-12-20 the app showed 0% with a 12-23 reset while agy's Gemini weekly bucket
+was spent until 12-21 08:46 KST). A passing answer adds nothing to available
+model routes. Version 1.2.14 still supplies no verified account, subscription-included
 model or disabled credit-overage evidence; a guarded AGY generation adapter is
 not implemented. On the earlier installed CLI,
 `agy models --output-format json` exits nonzero even though the upstream

@@ -34,7 +34,8 @@ export interface RenderContext {
   now: number;
 }
 
-export type RowStatus = 'value' | 'unknown' | 'reset';
+/** 'disabled' = the provider reports the limit as switched off right now: no number, shown as off. */
+export type RowStatus = 'value' | 'unknown' | 'reset' | 'disabled';
 
 export interface RowView {
   kind: QuotaWindowKind;
@@ -50,6 +51,8 @@ export interface RowView {
   windowMinutes: number | null;
   /** Provider qualifier (bucket id or model group) that tells same-kind windows apart; popup only. */
   label: string | null;
+  /** Longer display text about the label (agy: the group's model list); popup only. */
+  labelDetail?: string;
   /** Dims an individual row when another quota in the same widget item is still current. */
   isStale?: boolean;
 }
@@ -86,7 +89,8 @@ export function tagForWindow(kind: QuotaWindowKind, windowMinutes: number | null
 export function toRow(window: QuotaWindow, now: number, showUsed: boolean): RowView {
   const expired = isWindowExpired(window, now);
   const known = window.usedPercent !== null && Number.isFinite(window.usedPercent);
-  const status: RowStatus = expired ? 'reset' : known ? 'value' : 'unknown';
+  // A switched-off limit never shows a number, not even one that slipped through (DECISIONS 26.12.20).
+  const status: RowStatus = window.disabled === true ? 'disabled' : expired ? 'reset' : known ? 'value' : 'unknown';
   const used = status === 'value' ? window.usedPercent : null;
   return {
     kind: window.kind,
@@ -95,10 +99,11 @@ export function toRow(window: QuotaWindow, now: number, showUsed: boolean): RowV
     usedPercent: used,
     shownPercent: displayPercent(used, showUsed),
     level: usageLevel(used),
-    countdown: status === 'reset' ? '--' : countdownText(window.resetsAt, now),
+    countdown: status === 'reset' || status === 'disabled' ? '--' : countdownText(window.resetsAt, now),
     resetsAt: window.resetsAt,
     windowMinutes: window.windowMinutes,
     label: window.label ?? null,
+    ...(window.labelDetail === undefined ? {} : { labelDetail: window.labelDetail }),
   };
 }
 
@@ -132,15 +137,80 @@ function argonFirst(windows: readonly RowView[]): RowView[] {
   return [...windows.filter(isArgonRow), ...windows.filter((row) => !isArgonRow(row))];
 }
 
+/** Words left out of a group tag ("Claude and GPT models" → CG). */
+const TAG_CONNECTORS = new Set(['and', 'or', 'of', 'the', '&', '+']);
+
+function initialsOf(label: string): string {
+  const words = label.split(/[\s/_-]+/).filter((word) => word !== '' && !TAG_CONNECTORS.has(word.toLowerCase()));
+  const chars = (words.length === 1 ? [...(words[0] ?? '')].slice(0, 2) : words.slice(0, 2).map((word) => [...word][0] ?? ''));
+  return chars.join('').toUpperCase();
+}
+
 /**
- * Argon, then the usual pick from the other groups; still at most two rows. Argon only has a
- * weekly window and is shown even when weekly rows are hidden, like Grok WK with Bot.
+ * Two-character taskbar tags for agy model groups, made from the group names the CLI reports
+ * (no fixed model list): Argon is AR, otherwise the initials of the first two words ("Gemini
+ * Models" → GM, "Claude and GPT models" → CG). A clash or an empty name gets first letter + position.
+ */
+export function groupTags(labels: readonly string[]): string[] {
+  const tags: string[] = [];
+  labels.forEach((label, index) => {
+    let tag = ARGON_LABEL_RE.test(label) ? ARGON_TAG : initialsOf(label);
+    if (tag === '' || tags.includes(tag)) tag = `${(tag[0] ?? 'G')}${index + 1}`;
+    tags.push(tag);
+  });
+  return tags;
+}
+
+/** Windows per group label, in the order the groups first appear. */
+function windowGroups(windows: readonly RowView[]): { label: string | null; rows: RowView[] }[] {
+  const groups: { label: string | null; rows: RowView[] }[] = [];
+  for (const row of windows) {
+    const group = groups.find((entry) => entry.label === row.label);
+    if (group === undefined) groups.push({ label: row.label, rows: [row] });
+    else group.rows.push(row);
+  }
+  return groups;
+}
+
+/**
+ * The limit of one group that binds first: among the limits in force (not switched off), the most
+ * used one; with weekly rows hidden the 5-hour one unless weekly is the only one in force. Ties go
+ * to the 5-hour limit. A group whose limits are all off shows its first, as "off".
+ */
+function bindingRow(rows: readonly RowView[], showWeeklyLimit: boolean): RowView | undefined {
+  const live = rows.filter((row) => row.status !== 'disabled');
+  if (live.length === 0) return rows[0];
+  const preferred = showWeeklyLimit ? live : live.filter((row) => row.kind !== 'weekly');
+  const pool = preferred.length > 0 ? preferred : live;
+  let best: RowView | undefined;
+  for (const row of pool) {
+    if (row.status !== 'value' || row.usedPercent === null) continue;
+    if (best === undefined || (best.usedPercent ?? 0) < row.usedPercent) best = row;
+  }
+  return best ?? pool[0];
+}
+
+/**
+ * agy rows (DECISIONS 26.12.20). One group: its 5H and WK rows; a switched-off 5H keeps WK on the
+ * bar even with weekly rows hidden, since WK is then the limit in force. Several groups (agy 1.6.1
+ * "Gemini Models" / "Claude and GPT models", 1.4.7 Argon): one row per group, Argon first, tagged
+ * with the group (GM, CG, AR) and showing the group's binding limit; at most two rows, the popup
+ * shows every group in full.
  */
 export function selectAntigravityRows(windows: readonly RowView[], showWeeklyLimit: boolean): RowView[] {
-  const argon = windows.find(isArgonRow);
-  if (argon === undefined) return selectWidgetRows(windows, showWeeklyLimit);
-  const rest = selectWidgetRows(windows.filter((row) => !isArgonRow(row)), showWeeklyLimit);
-  return [{ ...argon, tag: ARGON_TAG }, ...rest].slice(0, 2);
+  const groups = windowGroups(windows);
+  if (groups.length <= 1) {
+    const sessionOff = windows.some((row) => row.kind === 'session' && row.status === 'disabled');
+    return selectWidgetRows(windows, showWeeklyLimit || sessionOff);
+  }
+  const tags = groupTags(groups.map((group) => group.label ?? ''));
+  const rows: RowView[] = [];
+  groups.forEach((group, index) => {
+    const row = bindingRow(group.rows, showWeeklyLimit);
+    if (row === undefined) return;
+    rows.push(group.label === null ? row : { ...row, tag: tags[index] ?? row.tag });
+  });
+  return rows.slice(0, 2);
 }
 
 export function buildAccountView(
@@ -226,6 +296,11 @@ export function groupByProvider<T extends Pick<AccountDTO, 'provider'>>(accounts
   return providers.flatMap((provider) => accounts.filter((account) => account.provider === provider));
 }
 
+/** Grok Bot belongs to the Grok accounts (DECISIONS 26.12.20): it shows only while one is enabled. */
+export function hasEnabledGrokAccount(state: Pick<AppStateSnapshot, 'accounts'>): boolean {
+  return state.accounts.some((account) => account.provider === 'grok' && account.enabled);
+}
+
 export function buildEnabledViews(state: AppStateSnapshot, now: number): AccountView[] {
   return groupByProvider(sortedAccounts(state.accounts).filter((account) => account.enabled))
     .map((account) => {
@@ -304,7 +379,17 @@ function rowValueText(t: Translator, row: RowView, unitKey: MessageKey): string 
   if (row.status === 'value' && row.shownPercent !== null) {
     return `${percentText(row.shownPercent)} ${t(unitKey)} (${row.countdown})`;
   }
+  if (row.status === 'disabled') return t('windowOff');
   return row.status === 'reset' ? t('state_reset') : t('percentUnknown');
+}
+
+/** agy hover text: every group with all of its windows, labelled as Antigravity quota. */
+function antigravityTooltip(view: AccountView, t: Translator, unitKey: MessageKey): string {
+  const groups = windowGroups(view.windows).map((group) => {
+    const parts = group.rows.map((row) => `${windowTitle(t, row)} ${rowValueText(t, row, unitKey)}`).join(', ');
+    return group.label === null ? parts : `${group.label}: ${parts}`;
+  });
+  return [view.account.label, t('antigravityQuotaScope'), ...groups].join(' | ');
 }
 
 /** Hover text for a widget item. Always states the condition; numbers only when measured. */
@@ -323,11 +408,9 @@ export function itemTooltip(view: AccountView, ctx: RenderContext): string {
     let main: string;
     const valueRow = (row: RowView | undefined): row is RowView & { shownPercent: number } =>
       row !== undefined && row.status === 'value' && row.shownPercent !== null;
-    // The fixed "5h | weekly" templates cannot name an Argon row; spell every row out with its group.
-    const labelled = view.rows.some(isArgonRow);
-    if (labelled) {
-      main = [name, ...view.rows.map((row) =>
-        `${windowTitle(t, row)}${row.label === null ? '' : ` (${row.label})`}: ${rowValueText(t, row, unitKey)}`)].join(' | ');
+    // The fixed "5h | weekly" templates cannot name agy groups; spell every group out instead.
+    if (view.account.provider === 'antigravity' && view.windows.some((row) => row.label !== null)) {
+      main = antigravityTooltip(view, t, unitKey);
     } else if (valueRow(a) && valueRow(b)) {
       main = t('widgetTooltip', {
         name,

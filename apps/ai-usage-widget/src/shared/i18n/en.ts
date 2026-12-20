@@ -29,6 +29,10 @@ export const en: Record<keyof typeof ko, string> = {
   windowOtherMinutes: '{minutes}-min limit',
   percentUnknown: 'Unknown',
   resetUnknown: 'Reset time unknown',
+  windowOff: 'Off',
+  windowOffDetail: 'Not in force right now',
+  antigravityQuotaScope: 'Antigravity quota',
+  antigravityQuotaNote: 'Quota per agy (Antigravity) model group. Gemini app usage is not included here.',
   lastMeasured: 'Last measured {time}',
   neverMeasured: 'Not measured yet',
   sourceLabel: 'Source: {source}',
@@ -246,7 +250,7 @@ export const en: Record<keyof typeof ko, string> = {
   source_codexAppServer: 'Official Codex app-server',
   source_claudeStatusline: 'Claude Code statusline bridge',
   source_grokAcp: 'Official grok ACP',
-  source_antigravityCliUsage: 'Official agy /usage',
+  source_antigravityCliUsage: 'Official agy usage (Antigravity quota)',
 
   // Error codes
   error_cliNotFound: 'CLI not found',

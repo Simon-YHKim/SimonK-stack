@@ -39,7 +39,8 @@ nsis:
   oneClick: true
   perMachine: false
   allowElevation: false
-  createDesktopShortcut: false
+  # true: a fresh install puts "AI Usage Widget" on the desktop; an update does not bring back one the user deleted.
+  createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: AI Usage Widget
   uninstallDisplayName: AI Usage Widget

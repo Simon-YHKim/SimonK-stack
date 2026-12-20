@@ -28,7 +28,8 @@ pwsh -NoProfile -NonInteractive -File scripts/windows/update-local.ps1 -Apply
 7. 실폴더 스킬(ai-debate·careful·freeze·guard·unfreeze·humanize-korean·vibe-update)은 설치 바이트가 main과 다를 때만 바꾼다. 스킬 폴더에 동반 파일이 있으면 같이 맞춘다: `claude-agents/*.md` → `~/.claude/agents/`(파일 단위), `codex/SKILL.codex.md` → Codex판 `~/.agents/skills/<스킬>/SKILL.md`(`codex/` 나머지는 접두어를 빼고, 그 밖의 파일은 `SKILL.md`·`claude-agents/`·`evals/`만 빼고 공유). 바꾼 이전본은 `~/.claude/flat-link-archive/<스킬>-agents|codex-<태그>/`로 옮긴다. 폴더 자리에 파일이 있거나 링크가 다르면 아무것도 옮기기 전에 `COMPANION_REFUSED`로 멈춘다.
 8. 검증한다: 설치본 vibe·vibe-bot `selftest.py`, Codex config 줄이 Claude vibe 정션 대상과 같은지, 버전. 하나라도 실패하면 이번 실행에서 바꾼 것을 모두 되돌린다.
 9. agy가 있는 PC면 agy가 Claude Code와 같은 스킬을 보게 맞춘다(아래 agy 항목). 이미 최신(`current`)이어도 이 단계는 돈다. 설치 검증이 실패했으면 agy는 건드리지 않는다(`agy.skipped_reason`).
-10. JSON 보고서 하나를 출력한다. 종료코드 0은 preview·current·installed, 2는 차단·되돌림·agy 단계 실패(검증된 설치는 그대로 두고 `agy.error`에 적는다), 3은 되돌림이 덜 된 상태다(보고서의 보관 경로를 확인한다).
+10. 벤더 CLI 자동 업데이트 예약 작업 `SimonK-VendorCliUpdate-<사용자 이름>`을 등록하거나 맞춘다(D-152). 작업은 `pythonw -B ~/.claude/skills/vibe-update/scripts/vibe_update.py update-clis`를 05:00부터 6시간마다, 그리고 로그온 10분 뒤에 창 없이 돌린다(`claude update`·`codex update`·`agy update`, 결과는 `%LOCALAPPDATA%\SimonK\vibe\vibe-cli-update.json`). 로그인한 계정 자신의 홈일 때만, vibe-update가 설치된 뒤에만 등록한다. 동작·트리거·실행 계정·설정(동시 실행 무시, 2시간 한도) 중 하나라도 다르면 다시 등록하고, 모두 같으면 건드리지 않는다. 다른 계정으로 도는 같은 이름의 작업은 바꾸지 않고(`CLI_UPDATE_TASK_FOREIGN`), 손으로 꺼 둔 작업은 꺼진 채 둔다(`disabled`). pythonw나 ScheduledTasks 모듈이 없으면 건너뛰지 않고 오류로 알린다(`CLI_UPDATE_TASK_BLOCKED`). 설치 검증이 실패했으면 건너뛴다(`cli_update_task.skipped_reason`).
+11. JSON 보고서 하나를 출력한다. 종료코드 0은 preview·current·installed, 2는 차단·되돌림·agy 단계 또는 예약 작업 실패(검증된 설치는 그대로 두고 `agy.error`·`cli_update_task.error`에 적는다), 3은 되돌림이 덜 된 상태다(보고서의 보관 경로를 확인한다).
 
 | 매개변수 | 기본값 | 뜻 |
 | --- | --- | --- |

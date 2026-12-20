@@ -4,7 +4,16 @@ import type { Api } from '../api';
 import { h, s, setAttr, setStyles, uniqueId } from '../dom';
 import { providerIcon, refreshGlyph } from '../icons';
 import { currentNavigatorLanguage, pickLocale } from '../locale';
-import { V1_COLORS, buildEnabledViews, itemTooltip, toRow, type AccountView, type RenderContext, type RowView } from '../model';
+import {
+  V1_COLORS,
+  buildEnabledViews,
+  hasEnabledGrokAccount,
+  itemTooltip,
+  toRow,
+  type AccountView,
+  type RenderContext,
+  type RowView,
+} from '../model';
 import { applyDocumentTheme, skinFor } from '../theme';
 import { renderWidgetItem } from './themes';
 import { modelNoticeText } from '../../../shared/model-notice';
@@ -175,8 +184,15 @@ export class WidgetApp {
 
   update(state: AppStateSnapshot): WidgetRendered {
     this.state = state;
-    // Keep the Bot row visible after an automatic session fails or is removed.
-    if (state.grokBotAuto !== undefined && state.grokBotAuto.state !== 'unavailable') this.hasSeenGrokBot = true;
+    if (!hasEnabledGrokAccount(state)) {
+      // Grok Bot belongs to the Grok accounts (DECISIONS 26.12.20): with none left (deleted or
+      // switched off) nothing of the Bot stays on the bar, and a later Grok account starts fresh.
+      this.hasSeenGrokBot = false;
+      this.grokBotLink = null;
+    } else if (state.grokBotAuto !== undefined && state.grokBotAuto.state !== 'unavailable') {
+      // Keep the Bot row visible after an automatic session fails or is removed.
+      this.hasSeenGrokBot = true;
+    }
     this.observePace(state);
     const rendered = this.render();
     const locale = this.context(state).locale;
@@ -266,12 +282,11 @@ export class WidgetApp {
   }
 
   private isEmpty(): boolean {
-    return this.state === null || (!this.state.accounts.some((account) => account.enabled) &&
-      !this.showGrokBot(this.state));
+    return this.state === null || !this.state.accounts.some((account) => account.enabled);
   }
 
   private showGrokBot(state: AppStateSnapshot): boolean {
-    return state.settings.grokBotUsedPercent !== null || this.hasSeenGrokBot;
+    return hasEnabledGrokAccount(state) && (state.settings.grokBotUsedPercent !== null || this.hasSeenGrokBot);
   }
 
   /**
@@ -459,8 +474,7 @@ export class WidgetApp {
       this.lastShowUsedPercent = settings.showUsedPercent;
     }
 
-    this.refreshButton.hidden = !state.accounts.some((account) => account.enabled) &&
-      !this.hasSeenGrokBot;
+    this.refreshButton.hidden = !state.accounts.some((account) => account.enabled);
     this.updateRefreshButton();
     this.schedule(() => this.reportSize());
     return empty ? 'empty' : 'accounts';
@@ -493,7 +507,6 @@ export class WidgetApp {
     if (now - this.lastToggleAt < TOGGLE_DEBOUNCE_MS) return;
     this.lastToggleAt = now;
     if (this.isEmpty()) void this.api.invoke('window:show-popup', { tab: 'accounts' });
-    else if (this.state !== null && !this.state.accounts.some((account) => account.enabled)) void this.api.invoke('window:show-popup', { tab: 'usage' });
     else void this.api.invoke('window:toggle-popup', null);
   }
 

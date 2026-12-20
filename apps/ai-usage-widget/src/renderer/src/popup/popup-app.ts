@@ -257,7 +257,7 @@ export class PopupApp {
     setAttr(this.refreshButton, 'aria-label', label);
     setAttr(this.refreshButton, 'title', label);
     setAttr(this.refreshButton, 'aria-busy', String(spinning));
-    setAttr(this.refreshButton, 'aria-disabled', String(spinning || (!state.accounts.some((a) => a.enabled) && state.grokBotAuto === undefined)));
+    setAttr(this.refreshButton, 'aria-disabled', String(spinning || !state.accounts.some((a) => a.enabled)));
   }
 
   private render(): void {

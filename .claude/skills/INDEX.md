@@ -24,7 +24,7 @@
 | `stack-update` | 저장소별 상태 점검과 안전한 fast-forward 계획·실행; vendor 갱신·프로필 재설치는 별도 절차 |
 | `vibe` | **메인 진입점** — 한 줄 요청을 단계로 나눠 Simon 작업별 순위(D-143)·실제 포함 사용량으로 Claude·Codex·agy·Orca 워커에 배정하고, 결과를 합쳐 검증 |
 | `vibe-bot` | Grok Bot 화면 작업 과제서 — Simon 이 이름을 부를 때만(D-143), Relay 과제함·스크린샷 증거 확인 |
-| `vibe-update` | 이 PC의 /vibe 의존물(SimonK-stack 설치본·gstack 업스트림·Orca·모델 카탈로그·벤더 CLI·스킬 실사본·외부 플러그인) 변경을 영역별 한 줄로 점검; apply 는 CI 초록일 때 공식 설치기(update-local·Orca sync)만 실행 |
+| `vibe-update` | 이 PC의 /vibe 의존물(SimonK-stack 설치본·gstack 업스트림·Orca·모델 카탈로그·벤더 CLI·스킬 실사본·외부 플러그인) 변경을 영역별 한 줄로 점검; apply 는 CI 초록일 때 공식 설치기(update-local·Orca sync)만 실행; update-clis 는 claude·codex·agy 공식 업데이터 실행(예약 작업 SimonK-VendorCliUpdate-<사용자>) |
 | `dev-orchestrator` | 일반 구현 7단계 파이프라인 (진단 → 구조 점검 → TDD → 시나리오 → 스캔 → 정리 → 커밋) |
 | `phase4-game-orchestrator` | 게임 트랙 (Q3 2026) orchestrator placeholder — Godot/Phaser/Three.js · ComfyUI · Suno |
 | `simon-ohmo` | OpenHarness Ohmo personal agent — Phase 6 (27Y Q1+) placeholder, 폐쇄망 운영 |

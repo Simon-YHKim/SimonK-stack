@@ -89,19 +89,97 @@ describe('WidgetApp', () => {
     expect(app.main.querySelectorAll('[data-value-flash]')).toHaveLength(0);
   });
 
-  it('shows a separately labelled manual Grok Bot balance and opens its usage card', () => {
-    const { api, app } = setup(appState({ settings: { grokBotUsedPercent: 68, grokBotRecordedAt: NOW } }));
-    const item = app.main.querySelector('.grok-bot-item') as HTMLElement;
-    expect(item.textContent).toContain('32% left');
-    expect(item.textContent).toContain('Manual entry');
+  // Grok Bot belongs to the Grok accounts (DECISIONS 26.12.20): its readings only show while an
+  // enabled Grok account is on the bar.
+  const grokAccount = (overrides: Partial<Parameters<typeof account>[0]> = {}) =>
+    account({ id: 'g1', provider: 'grok', label: 'Grok', ...overrides });
+  const grokUsage = (weeklyReset = 3 * 86_400_000) =>
+    usage('g1', { provider: 'grok', source: 'grok-acp', windows: [quotaWindow('weekly', 37, weeklyReset)] });
+
+  it('shows no Bot tile for a manual Grok Bot record without any Grok account', () => {
+    const { api, app, rendered } = setup(appState({ settings: { grokBotUsedPercent: 68, grokBotRecordedAt: NOW } }));
+    expect(rendered).toBe('empty');
+    expect(app.main.querySelector('.grok-bot-item')).toBeNull();
+    expect(app.main.textContent).not.toContain('Bot');
     expect(app.refreshButton.hidden).toBe(true);
     app.main.click();
-    expect(api.callsTo('window:show-popup')).toEqual([{ tab: 'usage' }]);
+    expect(api.callsTo('window:show-popup')).toEqual([{ tab: 'accounts' }]);
   });
 
-  it('adds the Grok Bot reset countdown and marks a used-up weekly allowance', () => {
+  it('deleting the Grok account removes its Bot tile even while a Bot lookup still reports (26.12.20)', () => {
+    const codex = account({ id: 'a1', label: 'Work', order: 0 });
+    const failing = { state: 'error' as const, usedPercent: null, resetsAt: null, measuredAt: NOW };
+    const before = appState({ accounts: [codex, grokAccount({ order: 1 })], usage: [usage('a1'), grokUsage()], grokBotAuto: failing });
+    const { app, root } = setup(before);
+    const grokItem = app.main.querySelector('.account-item[data-provider="grok"]') as HTMLElement;
+    expect(grokItem.querySelectorAll('[data-status]')).toHaveLength(2);
+    expect(grokItem.title).toContain('Automatic refresh failed');
+
+    // The account list no longer has the Grok account; an older snapshot may still carry the Bot reading.
+    app.update(appState({ accounts: [codex], usage: [usage('a1')], grokBotAuto: failing,
+      settings: { grokBotUsedPercent: 12, grokBotRecordedAt: NOW } }));
+    expect(app.main.querySelectorAll(':scope > .account-item')).toHaveLength(1);
+    expect(app.main.querySelector('.grok-bot-item')).toBeNull();
+    expect(app.main.querySelector('[data-provider="grok"]')).toBeNull();
+    expect(app.main.textContent).not.toContain('Bot');
+    expect(root.querySelector('.sr-only')?.textContent).not.toContain('Grok Bot');
+
+    // Nothing left at all: the bar is empty, not a lone Bot tile with a refresh button.
+    app.update(appState({ grokBotAuto: failing }));
+    expect(app.bar.classList.contains('is-empty')).toBe(true);
+    expect(app.refreshButton.hidden).toBe(true);
+  });
+
+  it('a switched-off Grok account hides its Bot row as well', () => {
+    const { app } = setup(appState({ accounts: [account({ id: 'a1' }), grokAccount({ enabled: false, order: 1 })],
+      usage: [usage('a1')], settings: { grokBotUsedPercent: 68, grokBotRecordedAt: NOW },
+      grokBotAuto: { state: 'ok', usedPercent: 41, resetsAt: NOW + 2 * 86_400_000, measuredAt: NOW } }));
+    expect(app.main.querySelectorAll(':scope > .account-item')).toHaveLength(1);
+    expect(app.main.textContent).not.toContain('Bot');
+  });
+
+  it.each(['windows', '1a', '1b', '1c', '1d'] as const)(
+    'Antigravity in the %s theme: one row per group, the switched-off 5H never reads as 100 percent left (agy 1.6.1)', (theme) => {
+      const gemini = 'Gemini Models';
+      const other = 'Claude and GPT models';
+      const weeklyReset = NOW + 20 * 3_600_000 + 43 * 60_000;
+      const agy = account({ id: 'ag', provider: 'antigravity', label: 'AG' });
+      const { app } = setup(appState({ accounts: [agy], settings: { theme }, usage: [usage('ag', {
+        provider: 'antigravity', source: 'antigravity-cli-usage', windows: [
+          { kind: 'session', usedPercent: null, resetsAt: null, windowMinutes: 300, label: gemini, disabled: true },
+          { kind: 'weekly', usedPercent: 100, resetsAt: weeklyReset, windowMinutes: 10_080, label: gemini },
+          { kind: 'session', usedPercent: 0, resetsAt: null, windowMinutes: 300, label: other },
+          { kind: 'weekly', usedPercent: 0, resetsAt: null, windowMinutes: 10_080, label: other },
+        ] })] }));
+      const item = app.main.querySelector('.account-item[data-provider="antigravity"]') as HTMLElement;
+      const rows = [...item.querySelectorAll('[data-status]')];
+      expect(rows.map((row) => row.getAttribute('data-status'))).toEqual(['value', 'value']);
+      expect(item.textContent).toContain('GM');
+      expect(item.textContent).toContain('CG');
+      expect(item.textContent).toContain('0% left');
+      expect(item.textContent).toContain('100% left');
+      expect(item.textContent).not.toContain('5H');
+      expect(item.title).toContain('Antigravity quota');
+      expect(item.title).toContain('Gemini Models: 5-Hour Session Limit Off, Weekly Limit 0% left (20h 43m)');
+
+      // One group only: its 5H row says "Off" beside WK.
+      app.update(appState({ accounts: [agy], settings: { theme }, usage: [usage('ag', {
+        provider: 'antigravity', source: 'antigravity-cli-usage', windows: [
+          { kind: 'session', usedPercent: null, resetsAt: null, windowMinutes: 300, label: gemini, disabled: true },
+          { kind: 'weekly', usedPercent: 100, resetsAt: weeklyReset, windowMinutes: 10_080, label: gemini },
+        ] })] }));
+      const single = app.main.querySelector('.account-item[data-provider="antigravity"]') as HTMLElement;
+      expect([...single.querySelectorAll('[data-status]')].map((row) => row.getAttribute('data-status'))).toEqual(['disabled', 'value']);
+      expect(single.textContent).toContain('Off');
+      expect(single.textContent).not.toContain('100% left');
+    },
+  );
+
+  it('adds the Grok Bot reset countdown and marks a used-up weekly allowance on a standalone unified Bot', () => {
+    // A unified Bot whose pool is not one of the shown Grok accounts (reset does not match) stands alone.
     const resetAt = NOW + (26 * 60 + 5) * 60_000;
-    const { app } = setup(appState({ settings: { grokBotUsedPercent: 100, grokBotRecordedAt: NOW, grokBotResetAt: resetAt } }));
+    const { app } = setup(appState({ accounts: [grokAccount()], usage: [grokUsage()],
+      grokBotAuto: { state: 'ok', usedPercent: 100, resetsAt: resetAt, measuredAt: NOW, unified: true } }));
     const item = app.main.querySelector('.grok-bot-item') as HTMLElement;
     expect(item.querySelector('.grok-bot-widget-reset')?.textContent).toBe('1d 2h');
     expect(item.classList.contains('is-exhausted')).toBe(true);
@@ -109,21 +187,20 @@ describe('WidgetApp', () => {
     expect(item.getAttribute('title')).toContain('on-demand');
   });
 
-  it('shows a signed-in Grok Bot weekly balance without any manual entry', () => {
-    const { app, api } = setup(appState({ grokBotAuto: { state: 'ok', usedPercent: 41, resetsAt: NOW + 2 * 86_400_000,
-      measuredAt: NOW } }));
-    const item = app.main.querySelector('.grok-bot-item') as HTMLElement;
+  it('shows a signed-in Grok Bot weekly balance on its Grok account without any manual entry', () => {
+    const { app, api } = setup(appState({ accounts: [grokAccount()], usage: [grokUsage()],
+      grokBotAuto: { state: 'ok', usedPercent: 41, resetsAt: NOW + 2 * 86_400_000, measuredAt: NOW } }));
+    const item = app.main.querySelector('.account-item[data-provider="grok"]') as HTMLElement;
     expect(item.textContent).toContain('59% left');
-    expect(item.textContent).toContain('Unofficial auto');
-    expect(item.title).toContain('Reset');
+    expect(item.title).toContain('Unofficial auto');
     expect(app.refreshButton.hidden).toBe(false);
     app.refreshButton.click();
     expect(api.callsTo('usage:refresh-now')).toEqual([{ accountId: null }]);
   });
 
   it('flashes a standalone Grok Bot percentage when its weekly reading changes', () => {
-    const state = (usedPercent: number) => appState({ grokBotAuto: { state: 'ok', usedPercent,
-      resetsAt: NOW + 2 * 86_400_000, measuredAt: NOW } });
+    const state = (usedPercent: number) => appState({ accounts: [grokAccount()], usage: [grokUsage()],
+      grokBotAuto: { state: 'ok', usedPercent, resetsAt: NOW + 2 * 86_400_000, measuredAt: NOW, unified: true } });
     const { app } = setup(state(41));
     expect(app.main.querySelectorAll('[data-value-flash]')).toHaveLength(0);
     app.update(state(42));
@@ -131,20 +208,20 @@ describe('WidgetApp', () => {
       .toMatch(/^(sky|mint|violet)$/);
   });
 
-  it('keeps a Bot-only widget visible when an automatic session expires or disappears', () => {
-    const { app } = setup(appState({ grokBotAuto: { state: 'ok', usedPercent: 41,
+  it('keeps the Bot row of a Grok account when its automatic session expires or disappears', () => {
+    const base = { accounts: [grokAccount()], usage: [grokUsage()] };
+    const { app } = setup(appState({ ...base, grokBotAuto: { state: 'ok', usedPercent: 41,
       resetsAt: NOW + 2 * 86_400_000, measuredAt: NOW } }));
-    app.update(appState({ grokBotAuto: { state: 'login-expired', usedPercent: null,
+    app.update(appState({ ...base, grokBotAuto: { state: 'login-expired', usedPercent: null,
       resetsAt: null, measuredAt: NOW + 1_000 } }));
-    expect(app.main.querySelector('.grok-bot-item')?.textContent).toContain('Sign in again in the Grok Bot app');
-    expect(app.main.querySelector('.grok-bot-item')?.textContent).toContain('—');
-    expect(app.refreshButton.hidden).toBe(false);
+    const item = () => app.main.querySelector('.account-item[data-provider="grok"]') as HTMLElement;
+    expect(item().title).toContain('Sign in again in the Grok Bot app');
+    expect(item().querySelectorAll('[data-status]')).toHaveLength(2);
 
-    app.update(appState({ grokBotAuto: { state: 'unavailable', usedPercent: null,
+    app.update(appState({ ...base, grokBotAuto: { state: 'unavailable', usedPercent: null,
       resetsAt: null, measuredAt: NOW + 2_000 } }));
-    expect(app.main.querySelector('.grok-bot-item')?.textContent).toContain('Grok Bot sign-in was not found');
-    expect(app.bar.classList.contains('is-empty')).toBe(false);
-    expect(app.refreshButton.hidden).toBe(false);
+    expect(item().title).toContain('Grok Bot sign-in was not found');
+    expect(item().querySelectorAll('[data-status]')).toHaveLength(2);
   });
 
   it('does not show a Bot row for a first-time user without a Grok Bot session', () => {

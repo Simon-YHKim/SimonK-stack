@@ -51,6 +51,8 @@ interface Harness {
   profilesRoot: string;
   dir: string;
   store: Awaited<ReturnType<typeof openStore>>;
+  /** Every on/off the controller sent to the Grok Bot lookup, and how often it asked for a refresh. */
+  grokBot: { active: boolean[]; refreshes: number };
 }
 
 const dirs: string[] = [];
@@ -152,6 +154,8 @@ async function setup(
     autostartSupported?: boolean;
     /** Saved `openAtLogin` before the controller starts. */
     savedOpenAtLogin?: boolean;
+    /** Other saved settings before the controller starts. */
+    settings?: Partial<Settings>;
   } = {},
 ): Promise<Harness> {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'aiuw-ctrl-'));
@@ -172,6 +176,8 @@ async function setup(
     );
   }
   if (config.savedOpenAtLogin !== undefined) await store.saveSettings({ ...store.getSettings(), openAtLogin: config.savedOpenAtLogin });
+  if (config.settings !== undefined) await store.saveSettings({ ...store.getSettings(), ...config.settings });
+  const grokBot: Harness['grokBot'] = { active: [], refreshes: 0 };
   const calls: string[] = [];
   const authRequired: Harness['authRequired'] = [];
   const logins: Harness['logins'] = [];
@@ -232,9 +238,14 @@ async function setup(
     onAuthRequired: (account) => authRequired.push(account),
     newAccountId: () => `n${(counter += 1)}`,
     scheduler: { manualMinIntervalMs: 0, random: () => 0.5, timeoutMs: 2_000 },
+    setGrokBotActive: (active) => grokBot.active.push(active),
+    refreshGrokBot: () => {
+      grokBot.refreshes += 1;
+      return Promise.resolve();
+    },
   });
   controllers.push(controller);
-  return { controller, windows, calls, authRequired, logins, opened, writes, profilesRoot, dir, store };
+  return { controller, windows, calls, authRequired, logins, opened, writes, profilesRoot, dir, store, grokBot };
 }
 
 describe('sanitizeSnapshot', () => {
@@ -268,6 +279,23 @@ describe('sanitizeSnapshot', () => {
       lastSuccessAt: 10,
       source: 'grok-acp',
     });
+  });
+
+  it('passes a switched-off limit through without a number and keeps only clean display text about its label', () => {
+    const agy = { ...account, provider: 'antigravity' as const };
+    const dirty = {
+      ...okUsage(agy),
+      windows: [
+        { kind: 'session', usedPercent: 0.001, resetsAt: null, windowMinutes: 300, label: 'Gemini Models', disabled: true,
+          labelDetail: `Models\u202e A,\u0000 B${' C'.repeat(200)}` },
+        { kind: 'weekly', usedPercent: 40, resetsAt: 5, windowMinutes: 10_080, disabled: 'yes', labelDetail: 42 },
+      ],
+    } as unknown as UsageSnapshot;
+    const [off, on] = sanitizeSnapshot(agy, dirty).windows;
+    expect(off).toMatchObject({ kind: 'session', usedPercent: null, disabled: true, label: 'Gemini Models' });
+    expect(off?.labelDetail?.startsWith('Models A, B C')).toBe(true);
+    expect([...(off?.labelDetail ?? '')]).toHaveLength(160);
+    expect(on).toEqual({ kind: 'weekly', usedPercent: 40, resetsAt: 5, windowMinutes: 10_080 });
   });
 
   it('turns unknown states into error with a code', () => {
@@ -445,6 +473,87 @@ describe('app controller', () => {
     await until(() => h.windows.last()?.accounts.length === 0);
     expect(h.windows.last()?.usage).toEqual([]);
     await expect(h.controller.removeAccount('n1')).rejects.toMatchObject({ code: 'not-found' });
+  });
+
+  // Grok Bot belongs to the Grok accounts (DECISIONS 26.12.20). A Bot reading that outlived its
+  // deleted Grok account kept a "Bot — automatic refresh failed" tile on the taskbar.
+  const botError = { state: 'error' as const, usedPercent: null, resetsAt: null, measuredAt: 1 };
+
+  it('runs the Grok Bot lookup only while an enabled Grok account exists, and drops its reading with the account', async () => {
+    const h = await setup({ accounts: [{ id: 'c1', provider: 'codex' }] });
+    await h.controller.start();
+    expect(h.grokBot.active).toEqual([]);
+    h.controller.setGrokBotAuto(botError);
+    expect(h.controller.snapshot().grokBotAuto).toBeUndefined();
+    await h.controller.refreshNow(null);
+    expect(h.grokBot.refreshes).toBe(0);
+
+    const grok = await h.controller.addAccount('grok', 'G');
+    expect(h.grokBot.active).toEqual([true]);
+    h.controller.setGrokBotAuto(botError);
+    expect(h.controller.snapshot().grokBotAuto).toMatchObject({ state: 'error' });
+    await h.controller.refreshNow(null);
+    expect(h.grokBot.refreshes).toBe(1);
+
+    await h.controller.toggleAccount(grok.id, false);
+    expect(h.grokBot.active).toEqual([true, false]);
+    expect(h.controller.snapshot().grokBotAuto).toBeUndefined();
+    await h.controller.toggleAccount(grok.id, true);
+    h.controller.setGrokBotAuto(botError);
+    expect(h.grokBot.active).toEqual([true, false, true]);
+
+    await h.controller.removeAccount(grok.id);
+    expect(h.grokBot.active).toEqual([true, false, true, false]);
+    expect(h.controller.snapshot().grokBotAuto).toBeUndefined();
+    await until(() => h.windows.last()?.accounts.length === 1);
+    expect(h.windows.last()?.grokBotAuto).toBeUndefined();
+    // A late answer from the stopped lookup does not bring the reading back.
+    h.controller.setGrokBotAuto(botError);
+    expect(h.controller.snapshot().grokBotAuto).toBeUndefined();
+  });
+
+  it('forgets the manual Grok Bot record with the last Grok account, but not while one is only switched off', async () => {
+    const h = await setup({ accounts: [{ id: 'g1', provider: 'grok' }, { id: 'g2', provider: 'grok' }] });
+    await h.controller.start();
+    expect(h.grokBot.active).toEqual([true]);
+    await h.controller.updateSettings({ grokBotUsedPercent: 68, grokBotOnDemandLimitCents: 5000 });
+    await h.controller.toggleAccount('g1', false);
+    await h.controller.toggleAccount('g2', false);
+    expect(h.grokBot.active).toEqual([true, false]);
+    expect(h.controller.getSettings().grokBotUsedPercent).toBe(68);
+
+    await h.controller.removeAccount('g1');
+    expect(h.controller.getSettings().grokBotUsedPercent).toBe(68);
+    await h.controller.removeAccount('g2');
+    const cleared = { grokBotUsedPercent: null, grokBotRecordedAt: null, grokBotResetAt: null,
+      grokBotOnDemandSpentCents: null, grokBotOnDemandLimitCents: null };
+    expect(h.controller.getSettings()).toMatchObject(cleared);
+    expect(h.store.getSettings()).toMatchObject(cleared);
+    expect(h.grokBot.active).toEqual([true, false]);
+  });
+
+  it('cleans a Grok Bot record left without any Grok account at startup and never starts the lookup', async () => {
+    const stale = { grokBotUsedPercent: 12, grokBotRecordedAt: 5, grokBotOnDemandLimitCents: 0 };
+    const h = await setup({ accounts: [{ id: 'c1', provider: 'codex' }], settings: stale });
+    await h.controller.start();
+    expect(h.grokBot.active).toEqual([]);
+    expect(h.controller.getSettings()).toMatchObject({ grokBotUsedPercent: null, grokBotRecordedAt: null, grokBotOnDemandLimitCents: null });
+    expect(h.store.getSettings().grokBotUsedPercent).toBeNull();
+    await until(() => h.windows.last() !== undefined);
+    expect(h.windows.last()?.settings.grokBotUsedPercent).toBeNull();
+
+    // A switched-off Grok account keeps its record; the lookup still waits for it to be on.
+    const k = await setup({ accounts: [{ id: 'g1', provider: 'grok', enabled: false }], settings: stale });
+    await k.controller.start();
+    expect(k.grokBot.active).toEqual([]);
+    expect(k.controller.getSettings().grokBotUsedPercent).toBe(12);
+  });
+
+  it('switches the Grok Bot lookup off when the controller stops', async () => {
+    const h = await setup({ accounts: [{ id: 'g1', provider: 'grok' }] });
+    await h.controller.start();
+    h.controller.stop();
+    expect(h.grokBot.active).toEqual([true, false]);
   });
 
   it('accepts one Antigravity account only, while other providers stay unlimited', async () => {
