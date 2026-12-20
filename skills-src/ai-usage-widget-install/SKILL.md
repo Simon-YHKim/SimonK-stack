@@ -2,7 +2,7 @@
 name: ai-usage-widget-install
 description: "Use when installing, updating, checking or removing the Windows AI Usage Widget — \"사용량 위젯 설치\", \"위젯 업데이트\". Produces a verified source install, a status report, or an uninstall that refuses while the Claude statusline bridge is installed. Sign-in stays with the user."
 allowed-tools: Read, Bash, PowerShell
-version: 1.0.1
+version: 1.0.2
 author: simon-stack
 ---
 
@@ -51,7 +51,7 @@ $s = "<skill-dir>\scripts\install-widget.ps1"
 3. `pnpm verify` = typecheck + lint + test. **실패하면 여기서 멈춘다** - 실패 출력을 그대로 보고한다
 4. 실행 중인 위젯 종료(설치본과 개발 빌드의 exe 이름이 같아 둘 다 닫아야 패키징됨)
 5. `pnpm dist` → `release\ai-usage-widget-setup-<버전>.exe` (서명 없음, 사용자 전용 NSIS)
-6. 설치 파일 `/S` 실행 → `%LOCALAPPDATA%\Programs\ai-usage-widget\`
+6. 설치 파일 `/S` 실행 → `%LOCALAPPDATA%\Programs\ai-usage-widget\ai-usage-widget.exe`. 처음 설치하면 시작 메뉴와 바탕화면에 바로가기 `AI Usage Widget`이 생긴다. 갱신은 사용자가 지운 바탕화면 바로가기를 되살리지 않는다
 7. 설치본 실행 후 `-Status`와 같은 점검을 출력
 
 계정·설정(`%APPDATA%\AIUsageWidgetV2`)과 CLI 로그인 폴더(`%LOCALAPPDATA%\AIUsageWidget`)는 설치·제거와
@@ -61,6 +61,7 @@ $s = "<skill-dir>\scripts\install-widget.ps1"
 
 스크립트가 `done`을 찍었다고 끝이 아니다. 마지막 상태 블록에서 세 가지를 읽고 보고한다.
 
+- 사용자가 실행 방법을 물으면 `start menu`·`desktop` 줄의 바로가기를 알려 준다. 위젯이 떠 있을 때 다시 누르면 떠 있는 위젯이 앞으로 나온다
 - `running` 경로가 **설치본**(`%LOCALAPPDATA%/Programs/ai-usage-widget/`)인가. 개발 빌드 경로면 옛 프로세스가 남은 것
 - `autostart`가 설치본을 가리키는가. 다른 exe를 가리키면 설치본을 한 번 실행하면 앱이 스스로 다시 등록한다
   (켜 둔 사용자에게만 해당. 작업 관리자에서 끈 항목은 앱이 건드리지 않는다)
