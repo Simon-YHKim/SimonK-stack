@@ -637,9 +637,10 @@ def check_orca(ctx):
 
 # ------------------------------------------------------------------ area: vendor CLIs
 
-def agy_allowlist(ctx):
+def agy_rejected(ctx):
+    """agy versions whose /usage spent a model turn on this PC (D-152); None when unreadable."""
     try:
-        return set(load_module(ctx.scripts(), "runtime_collect").AGY_USAGE_VERSIONS)
+        return set(load_module(ctx.scripts(), "runtime_collect").agy_rejected_versions())
     except Exception:  # noqa: BLE001 - any import failure leaves the contract unknown
         return None
 
@@ -670,11 +671,11 @@ def check_vendor_cli(ctx):
         area["changes"].append("codex %s < 최신 %s (전역 설치는 사람이: %s)"
                                % (codex.get("installed"), codex.get("latest"), codex.get("fix") or "npm"))
     if versions.get("agy"):
-        allowed = agy_allowlist(ctx)
-        if allowed is None:
-            area["unknown"].append("/vibe agy 사용량 계약 목록 확인 불가")
-        elif versions["agy"] not in allowed:
-            area["changes"].append("agy %s 가 /vibe 사용량 계약 목록 밖 → agy 레인 막힘(0턴 /usage 확인 뒤 PR)"
+        rejected = agy_rejected(ctx)
+        if rejected is None:
+            area["unknown"].append("/vibe agy 0턴 확인 기록 읽기 불가")
+        elif versions["agy"] in rejected:
+            area["changes"].append("agy %s 의 /usage 가 모델 턴을 씀 → 이 PC 의 agy 레인 막힘(새 agy 버전은 다시 확인)"
                                    % versions["agy"])
     return settle(area)
 

@@ -9,6 +9,7 @@ fields and bucket IDs which its display-only DTO intentionally drops.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
 import hashlib
 import json
@@ -47,8 +48,11 @@ MAX_BYTES = 1024 * 1024  # Catalogs fit well below 1 MiB; stop unsolicited flood
 RPC_METHODS = {"initialize", "model/list", "account/read", "account/rateLimits/read",
                "_x.ai/billing", "x.ai/billing"}
 TOKEN_FIELDS = {"input_tokens", "output_tokens", "thinking_tokens", "cache_read_tokens", "total_tokens"}
-AGY_USAGE_VERSIONS = {"1.2.6", "1.2.7", "1.2.9", "1.2.12", "1.2.13", "1.2.14",
-                      "1.5.9", "1.5.15", "1.5.18", "1.5.19", "1.5.25", "1.5.30"}  # Zero-turn command contract measured locally (1.5.9: 2026-11-16, hub D-126; 1.5.18: 2026-11-28, D-133; 1.5.19: 2026-11-29, D-135; 1.5.25: 2026-12-05, D-136; 1.5.30: 2026-12-13, D-142).
+# D-152: agy's /usage answer proves itself (zero turns, zero tokens); there is no list of measured
+# versions any more. That list blocked every Gemini route after each agy update (1.5.18, 1.5.19,
+# 1.5.25, 1.5.30, 1.6.1) although each one measured zero turns. A version whose /usage spends a
+# model turn is remembered on this PC, so it costs at most one stray turn.
+AGY_REJECTED_FILE = "agy-usage-rejected.json"
 BASE_ENV = {"SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATH", "PATHEXT", "TEMP", "TMP", "TMPDIR",
             "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA",
             "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMW6432", "COMMONPROGRAMFILES", "COMMONPROGRAMFILES(X86)",
@@ -548,6 +552,50 @@ def child_env(parent, surface):
     return result
 
 
+def agy_memo_path():
+    """%LOCALAPPDATA%/SimonK/vibe/agy-usage-rejected.json, beside the Codex probe receipts."""
+    return codex_receipts.state_dir().parent / AGY_REJECTED_FILE
+
+
+def agy_rejected_versions():
+    """agy versions whose /usage spent a model turn on this PC; a missing or unreadable memo means none."""
+    try:
+        data = json.loads(agy_memo_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    rejected = obj(data).get("rejected")
+    return {k: v for k, v in rejected.items() if isinstance(k, str)} if isinstance(rejected, dict) else {}
+
+
+def agy_spent_turn(raw):
+    """True when /usage ran a model turn or used tokens: that version breaks the zero-turn contract."""
+    turns, usage = raw.get("num_turns"), obj(raw.get("usage"))
+    return ((type(turns) is int and turns != 0)
+            or any(type(v) in (int, float) and v != 0 for k, v in usage.items() if k.endswith("tokens")))
+
+
+def remember_agy_rejected(version, raw):
+    """Best effort: a failed or lost write costs at most one more stray turn on the next collection."""
+    temp = None
+    try:
+        path = agy_memo_path()
+        rejected = agy_rejected_versions()
+        turns = raw.get("num_turns")
+        rejected[version] = {"seen_at": utc_now(), "num_turns": turns if type(turns) is int else None}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, temp = tempfile.mkstemp(prefix=".agy-usage-", suffix=".json", dir=path.parent)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump({"schema_version": 1, "rejected": rejected}, handle, sort_keys=True)
+        os.replace(temp, path)
+        temp = None
+    except (OSError, ValueError, TypeError):
+        pass
+    finally:
+        if temp:
+            with contextlib.suppress(OSError):
+                os.unlink(temp)
+
+
 class LocalBackend:
     def collect(self, surface):
         command = resolve_command(surface)
@@ -592,12 +640,23 @@ class LocalBackend:
             else:
                 version, rc = run_text([*command, "--version"], cwd, env)
                 match = re.search(r"\b(\d+\.\d+\.\d+)\b", version)
-                if rc != 0 or not match or match[1] not in AGY_USAGE_VERSIONS:
+                if rc != 0 or not match:
                     raise CollectorError("usage-contract-unverified")
+                if match[1] in agy_rejected_versions():
+                    raise CollectorError("usage-contract-broken")
                 text, rc = run_text([*command, "-p", "/usage", "--output-format", "json", "--print-timeout", "30s"], cwd, env)
+                try:
+                    raw = strict_json(text)
+                except CollectorError:
+                    raw = None
+                # Judge the answer itself; normalize() repeats the full zero-turn check.
+                if isinstance(raw, dict) and agy_spent_turn(raw):
+                    remember_agy_rejected(match[1], raw)
+                    raise CollectorError("unsafe-usage-response")
                 if rc != 0:
                     raise CollectorError("cli-failed")
-                raw = strict_json(text)
+                if not isinstance(raw, dict):
+                    raise CollectorError("invalid-json" if raw is None else "unsafe-usage-response")
                 catalog, rc = run_text([*command, "models"], cwd, env)
                 if rc == 0:
                     raw["_agy_models"] = [line.split()[0] for line in catalog.splitlines() if line.strip()]

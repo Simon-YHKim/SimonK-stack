@@ -9,6 +9,7 @@ import json  # noqa: E402
 import os  # noqa: E402
 import tempfile  # noqa: E402
 import unittest  # noqa: E402
+from unittest import mock  # noqa: E402
 from datetime import datetime, timedelta  # noqa: E402
 from pathlib import Path  # noqa: E402
 
@@ -267,7 +268,8 @@ def write_vibe(tmp, valid_until="2026-12-20T11:14:40+09:00", checked="2026-12-13
     (vibe / "references" / "task-fit-policy.json").write_text(json.dumps(policy), encoding="utf-8")
     (vibe / "scripts" / "claude_host.py").write_text(
         "FACT_TTL_DAYS = 7\nINCLUDED_MODELS = {'opus': {'checked_at': %r}}\n" % checked, encoding="utf-8")
-    (vibe / "scripts" / "runtime_collect.py").write_text("AGY_USAGE_VERSIONS = ('1.5.30',)\n", encoding="utf-8")
+    (vibe / "scripts" / "runtime_collect.py").write_text(
+        "def agy_rejected_versions():\n    return {'1.5.31': {'num_turns': 1}}\n", encoding="utf-8")
     return vibe
 
 
@@ -379,9 +381,19 @@ class VendorTests(unittest.TestCase):
         grok = [c for c in runner.calls if c[0].endswith("/grok")][0]
         self.assertIn("--no-auto-update", grok)
 
-    def test_agy_outside_usage_contract(self):
+    def test_agy_version_that_spent_a_turn_is_flagged(self):
         area, _ = self.run_vendor(dict(self.VERSIONS, agy="1.5.31"))
-        self.assertIn("agy 1.5.31", " ".join(area["changes"]))
+        self.assertIn("agy 1.5.31 의 /usage 가 모델 턴을 씀", " ".join(area["changes"]))
+
+    def test_new_agy_version_needs_no_release(self):
+        # D-152: an unlisted version is judged by its own /usage answer, so it is not a change.
+        area, _ = self.run_vendor(dict(self.VERSIONS, agy="1.6.1"))
+        self.assertEqual(area["status"], "same", area)
+
+    def test_unreadable_agy_memo_is_unknown(self):
+        with mock.patch.object(vu, "load_module", side_effect=ImportError("gone")):
+            area, _ = self.run_vendor(self.VERSIONS)
+        self.assertIn("/vibe agy 0턴 확인 기록 읽기 불가", area["unknown"])
 
     def test_version_moved_since_last_run(self):
         area, _ = self.run_vendor(self.VERSIONS, previous={"snapshot": {"vendor_versions": {"claude": "2.1.300"}}})

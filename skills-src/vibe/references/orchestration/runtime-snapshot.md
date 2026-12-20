@@ -125,11 +125,15 @@ do not publish them as anonymous identifiers. Raw provider errors are omitted.
 
 A failed surface removes that provider's lanes from the plan, so name the
 surface and its `error_code` in the report's first line before planning around
-it. Antigravity `usage-contract-unverified` usually means agy updated itself:
-compare `agy --version` with `AGY_USAGE_VERSIONS` in `runtime_collect.py`. The
-agy lanes stay off until a zero-turn `/usage` on that version (PowerShell, empty
-folder, `num_turns` 0 and every token count 0) is measured and the version is
-added through a reviewed change.
+it. Antigravity no longer checks agy's version against a list (D-152): any
+version runs `/usage` and its own answer decides. `usage-contract-unverified`
+now means `agy --version` failed or printed no version. `unsafe-usage-response`
+means the answer was not a successful zero-turn `/usage`; when it reported a turn
+or tokens, that version is written to
+`%LOCALAPPDATA%/SimonK/vibe/agy-usage-rejected.json` and later runs stop with
+`usage-contract-broken` before sending anything. A new agy version is judged
+afresh; delete the memo only after a measured zero-turn `/usage` (PowerShell,
+empty folder, `num_turns` 0 and every token count 0) on that version.
 
 | Surface | Read-only observation | Not established |
 | --- | --- | --- |
@@ -137,17 +141,17 @@ added through a reviewed change.
 | Claude | auth status --json; observed identity and subscription type | Model access, quota, per-model inclusion, extra usage |
 | Claude host (`--host claude`) | This session's newest main-chain transcript turn (model, effort, entrypoint), `CLAUDE_EFFORT`, statusLine `rate_limits` via the AI Usage Widget bridge, API-key env names, plan inclusion table | Opus-family or Fable-specific limits (not in `rate_limits`), any other session |
 | Grok | ACP billing; alternate method only after method-not-found; separate `--no-auto-update models` list | Model-to-account/usage binding, supported CLI efforts, subscription inclusion or overage safety; no session/prompt |
-| Antigravity | Version-gated /usage, successful command, zero turns and all token counters zero | Account identity, model access and billing authorization |
+| Antigravity | /usage on any version not in the local memo, successful command, zero turns and all token counters zero | Account identity, model access and billing authorization |
 
-Antigravity accepts only locally measured /usage contract versions. An unknown
-version stops before sending the slash command. A nonzero turn/token response
-fails closed without retry; it cannot undo usage already reported by that CLI.
-CLI 1.2.12, 1.2.13 and 1.2.14 were measured on Windows with a successful `/usage`
-result, zero turns and zero in every token counter. The CLI's `/help` also
-reported `/usage` as a local command on 1.2.13 with zero turns/tokens. The
-upstream documentation describes `/usage` as CLI-handled; these observations
-add only the measured versions to the exact allowlist, not to available model
-routes. Version 1.2.14 still supplies no verified account, subscription-included
+Antigravity sends `/usage` to any agy version that is not in the local memo. A
+nonzero turn/token response fails closed without retry and records that version,
+so a version that turns `/usage` into a model turn costs at most one such turn
+per PC; the collector cannot undo usage already reported by that CLI. Every
+version measured so far (1.2.12 to 1.6.1, on Windows) returned a successful
+`/usage`, zero turns and zero in every token counter. The CLI's `/help` also
+reported `/usage` as a local command on 1.2.13 with zero turns/tokens, and the
+upstream documentation describes `/usage` as CLI-handled. A passing answer adds
+nothing to available model routes. Version 1.2.14 still supplies no verified account, subscription-included
 model or disabled credit-overage evidence; a guarded AGY generation adapter is
 not implemented. On the earlier installed CLI,
 `agy models --output-format json` exits nonzero even though the upstream

@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 import sys
+import tempfile
 import time
 import unittest
 from datetime import datetime, timedelta
@@ -71,9 +72,22 @@ class RuntimeCollectionTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("runtime_collect", SCRIPT)
         self.m = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.m)
+        # Never touch this PC's real agy memo (%LOCALAPPDATA%/SimonK/vibe).
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.memo = Path(folder.name) / "vibe" / "agy-usage-rejected.json"
+        patcher = mock.patch.object(self.m, "agy_memo_path", return_value=self.memo)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def parse(self, surface, raw):
         return self.m.normalize(surface, raw, NOW, "fixture-profile")
+
+    def collect_agy(self, *outputs):
+        with mock.patch.object(self.m, "resolve_command", return_value=["fixture"]), \
+             mock.patch.object(self.m, "run_text", side_effect=list(outputs)) as run:
+            result = self.m.collect_all(["antigravity"], now=NOW)
+        return result["observations"][0], [c.args[0] for c in run.call_args_list]
 
     def test_codex_observations_preserve_efforts_but_do_not_authorize(self):
         out = self.parse("codex", codex_raw())
@@ -580,19 +594,80 @@ class RuntimeCollectionTests(unittest.TestCase):
             self.assertEqual(run.call_args.args[0], ["fixture", "--no-auto-update", "models"])
             self.assertEqual(result["observations"][0]["state"], state)
 
-    def test_agy_unverified_version_never_gets_a_prompt_argument(self):
-        with mock.patch.object(self.m, "resolve_command", return_value=["fixture"]), \
-             mock.patch.object(self.m, "run_text", return_value=("agy 99.0.0", 0)) as run:
-            result = self.m.collect_all(["antigravity"], now=NOW)
-        self.assertEqual(result["observations"][0]["error_code"], "usage-contract-unverified")
-        self.assertEqual(run.call_count, 1)
-        self.assertEqual(run.call_args.args[0], ["fixture", "--version"])
+    def test_agy_unreadable_version_never_gets_a_prompt_argument(self):
+        for output in (("agy", 0), ("agy 1.6.1", 1)):
+            with self.subTest(output=output):
+                observed, calls = self.collect_agy(output)
+                self.assertEqual(observed["error_code"], "usage-contract-unverified")
+                self.assertEqual(calls, [["fixture", "--version"]])
+
+    def test_agy_unlisted_version_is_judged_by_its_zero_turn_answer(self):
+        # D-152: no version list. 1.6.1 measured 2026-12-20: num_turns 0, zero tokens, same shape.
+        observed, calls = self.collect_agy(("agy 99.0.0", 0), (json.dumps(agy_raw()), 0), ("", 0))
+        self.assertEqual(observed["state"], "ok")
+        self.assertTrue(observed["collection"]["zero_token_verified"])
+        self.assertEqual(calls[1], ["fixture", "-p", "/usage", "--output-format", "json", "--print-timeout", "30s"])
+        self.assertFalse(self.memo.exists())
+
+    def test_agy_version_that_spends_a_turn_is_remembered_and_never_prompted_again(self):
+        turn = agy_raw()
+        turn["num_turns"] = 1
+        observed, _ = self.collect_agy(("agy 99.0.0", 0), (json.dumps(turn), 0))
+        self.assertEqual(observed["error_code"], "unsafe-usage-response")
+        self.assertEqual(self.m.agy_rejected_versions()["99.0.0"]["num_turns"], 1)
+        observed, calls = self.collect_agy(("agy 99.0.0", 0))
+        self.assertEqual(observed["error_code"], "usage-contract-broken")
+        self.assertEqual(calls, [["fixture", "--version"]])
+        # Only that version: the next agy release is judged afresh.
+        observed, _ = self.collect_agy(("agy 99.0.1", 0), (json.dumps(agy_raw()), 0), ("", 0))
+        self.assertEqual(observed["state"], "ok")
+        self.assertEqual(set(self.m.agy_rejected_versions()), {"99.0.0"})
+
+    def test_agy_spent_tokens_or_failed_exit_still_remember_the_version(self):
+        tokens = agy_raw()
+        tokens["usage"]["output_tokens"] = 7
+        turn = agy_raw()
+        turn["num_turns"] = 2
+        for version, raw, rc in (("99.1.0", tokens, 0), ("99.2.0", turn, 1)):
+            with self.subTest(version=version):
+                observed, _ = self.collect_agy(("agy " + version, 0), (json.dumps(raw), rc))
+                self.assertEqual(observed["error_code"], "unsafe-usage-response")
+                self.assertIn(version, self.m.agy_rejected_versions())
+
+    def test_agy_refusals_without_a_spent_turn_are_not_remembered(self):
+        failed = agy_raw()
+        failed["status"] = "ERROR"
+        other = agy_raw()
+        other["command"]["name"] = "help"
+        for label, output, code in (("status", (json.dumps(failed), 0), "unsafe-usage-response"),
+                                    ("command", (json.dumps(other), 0), "unsafe-usage-response"),
+                                    ("text", ("not json", 0), "invalid-json"),
+                                    ("exit", ("not json", 1), "cli-failed"),
+                                    ("list", ("[]", 0), "unsafe-usage-response")):
+            with self.subTest(label=label):
+                observed, _ = self.collect_agy(("agy 99.3.0", 0), output, ("", 0))
+                self.assertEqual(observed["error_code"], code)
+                self.assertFalse(self.memo.exists())
+
+    def test_agy_memo_write_failure_still_refuses_and_unreadable_memo_means_none(self):
+        turn = agy_raw()
+        turn["num_turns"] = 1
+        with mock.patch.object(self.m, "agy_memo_path", side_effect=OSError("no state folder")):
+            observed, _ = self.collect_agy(("agy 99.0.0", 0), (json.dumps(turn), 0))
+            self.assertEqual(observed["error_code"], "unsafe-usage-response")
+            self.assertEqual(self.m.agy_rejected_versions(), {})
+        self.memo.parent.mkdir(parents=True)
+        self.memo.write_text("{broken", encoding="utf-8")
+        self.assertEqual(self.m.agy_rejected_versions(), {})
+        self.memo.write_text(json.dumps({"rejected": ["99.0.0"]}), encoding="utf-8")
+        self.assertEqual(self.m.agy_rejected_versions(), {})
 
     def test_agy_measured_zero_turn_usage_versions_are_metadata_only(self):
-        # 1.5.9 measured 2026-11-16 (hub D-126), 1.5.18 on 2026-11-28 (D-133), 1.5.19 on
-        # 2026-11-29 (D-135), 1.5.25 on 2026-12-05 (D-136), 1.5.30 on 2026-12-13 (D-142): /usage returns num_turns 0
-        # and zero tokens.
-        for version in ("1.2.12", "1.2.13", "1.2.14", "1.5.9", "1.5.15", "1.5.18", "1.5.19", "1.5.25", "1.5.30"):
+        # Measured /usage answers (num_turns 0, zero tokens): 1.5.9 on 2026-11-16 (hub D-126), 1.5.18
+        # on 2026-11-28 (D-133), 1.5.19 on 2026-11-29 (D-135), 1.5.25 on 2026-12-05 (D-136), 1.5.30 on
+        # 2026-12-13 (D-142), 1.6.1 on 2026-12-20 (D-152).
+        for version in ("1.2.12", "1.2.13", "1.2.14", "1.5.9", "1.5.15", "1.5.18", "1.5.19", "1.5.25", "1.5.30",
+                        "1.6.1"):
             with self.subTest(version=version), \
                  mock.patch.object(self.m, "resolve_command", return_value=["fixture"]), \
                  mock.patch.object(self.m, "run_text", side_effect=[

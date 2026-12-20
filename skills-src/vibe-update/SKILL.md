@@ -1,7 +1,7 @@
 ---
 name: vibe-update
 description: "Use when \"vibe 업데이트\", \"스택 업데이트 확인\" or \"vibe-update\" asks what changed on this PC for SimonK-stack, gstack, Orca, CLIs, models or plugins. Produces a Korean per-area summary and vibe-update.json; apply is limited to official installers and link repair."
-version: 0.1.1
+version: 0.1.2
 allowed-tools:
   - Bash
   - Read
@@ -32,7 +32,7 @@ python -B "<skill>/scripts/vibe_update.py" apply
 | gstack | the clone's `RUNTIME.json` pin at origin/main (the `install_runtime.py --pin` default), upstream releases and tags | a newer stable release exists, or the installed runtime differs from the pin |
 | Orca | `orca --version`, `orca skills update --all --dry-run --json`, `check_tooling.py --json` | the version moved, an Orca skill update is planned, or the Orca skill list has unreviewed changes |
 | Models | `model_registry.py --check`, `sync_task_ranking.py --check`, `model_watch.py status`, `runtime_collect.py` (Codex, Grok), `agy models` | the ranking window or a routing fact expires within 48 hours, a catalog lists a model the registry does not know, a routed model left its catalog, or a model notice is ready for review. agy's `gemini-pro-orchestrator*` entries are planner+executor modes, not models: they are listed apart (`agy 전용 모드`) because /vibe is the orchestrator and agy lanes are read-only briefs, and never count as a change |
-| Vendor CLIs | `claude`, `codex`, `agy`, `grok` versions; npm latest for Codex; the /vibe agy usage-contract list | a version moved since the last run, Codex is behind npm, or agy is outside the usage contract |
+| Vendor CLIs | `claude`, `codex`, `agy`, `grok` versions; npm latest for Codex; the /vibe agy zero-turn memo (`runtime_collect.agy_rejected_versions()`) | a version moved since the last run, Codex is behind npm, or the installed agy version spent a model turn on `/usage` on this PC (D-152: a new agy version needs no PR, the collector judges its answer) |
 | Skill copies | physical folders in `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills` against skills-src at the installed commit (git blob ids); a skill with `codex/SKILL.codex.md` is compared in `~/.agents/skills` against that Codex edition, as update-local installs it | a copy's bytes differ; links and `.simonk-no-install` folders are skipped |
 | Third-party pins | upstream pin files in skills-src folders (repo URL plus tag or commit) | the upstream has a newer stable release than the pin |
 | External plugins | insane-search (`insane-search@gptaku-plugins`, not vendored): latest GitHub release, the version in `~/.claude/plugins/installed_plugins.json`, its `[plugins."insane-search@gptaku-plugins"]` table in `~/.codex/config.toml`, the stable junction `~/.simonk/outside/insane-search` and the vendor links on it | the installed version is older, Codex no longer enables it, the stable junction is not on the newest cache version, or a vendor link is missing, broken or a real folder |
@@ -61,4 +61,4 @@ It never re-pins gstack or a third-party skill (that needs a PR and review), han
 
 ## 5. Report
 
-Relay the stdout summary as is: one line per area, `그대로`, `바뀜(무엇)` or `확인 불가(이유)`, then the actions line. For each change, say what would fix it and who must act: an apply action, a PR (gstack or third-party re-pin, agy usage contract, ranking), or Simon (vendor CLI install, Orca snapshot acknowledgement after reading the list).
+Relay the stdout summary as is: one line per area, `그대로`, `바뀜(무엇)` or `확인 불가(이유)`, then the actions line. For each change, say what would fix it and who must act: an apply action, a PR (gstack or third-party re-pin, ranking), or Simon (vendor CLI install, Orca snapshot acknowledgement after reading the list).

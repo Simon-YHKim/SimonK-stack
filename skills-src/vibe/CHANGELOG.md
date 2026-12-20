@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.46.0 — 2026-12-20 (D-152)
+
+- agy's own `/usage` answer decides, not a list of measured versions. Simon asked whether the version match was needed. The collector refused every agy version missing from `AGY_USAGE_VERSIONS` (`usage-contract-unverified`), so each agy update (1.5.18, 1.5.19, 1.5.25, 1.5.30 and now 1.6.1) took every Gemini route away until a release added the version, although every one of them measured zero turns. Now any version runs `/usage`, and the existing check on the answer (success, the `usage` command, `num_turns` 0, every token count 0) decides. A version whose answer reports a turn or tokens, even with a failed exit, is written to `%LOCALAPPDATA%/SimonK/vibe/agy-usage-rejected.json`; later collections stop with `usage-contract-broken` before sending anything, so such a version costs at most one stray turn per PC. Refusals without a spent turn (an error status, another command, unreadable output, a failed exit) are not remembered. An unreadable `agy --version` still stops before `/usage`. On 1.6.1 (2026-12-20, PowerShell, empty folder) `/usage` returned `num_turns` 0 and zero tokens with the same `command.data.groups` shape; the installed 2.45.0 collector reported `usage-contract-unverified`, the new one reported `antigravity` ok with the Carbon, Hydrogen and Neon lanes.
+- The vibe card is re-pinned for this SKILL.md.
+
 ## 2.45.0 — 2026-12-14 (D-151)
 
 - Task ranking `2026-12-14-rank.6`: GPT-6.2 Sol moves from low to medium on `CODE_SIMPLE` (rank 0, beside Sonnet 5.5 medium) and `CODE_FIX` (rank 1). Low effort is quality tier 1, under the tier-2 floor of both tasks, so the planner skipped those seats every time. Simon told the session to take the recommended option. `CODE_CLEANUP` keeps its Codex seats: that step writes files, which the read-only Codex CLI lane cannot do, and the ranking stays Simon's.
