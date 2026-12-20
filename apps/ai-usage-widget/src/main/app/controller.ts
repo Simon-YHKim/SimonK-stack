@@ -86,6 +86,15 @@ export function keepsReadingThroughBlip(
   );
 }
 
+/** The manual Grok Bot record in settings; it belongs to a Grok account (DECISIONS 26.12.20). */
+const GROK_BOT_SETTING_KEYS = [
+  'grokBotUsedPercent',
+  'grokBotRecordedAt',
+  'grokBotResetAt',
+  'grokBotOnDemandSpentCents',
+  'grokBotOnDemandLimitCents',
+] as const satisfies readonly (keyof Settings)[];
+
 /** Providers without isolated profiles accept a limited number of accounts (PROVIDER_TRAITS). */
 export function providerIsFull(accounts: readonly Account[], provider: ProviderId): boolean {
   const max = PROVIDER_TRAITS[provider].maxAccounts;
@@ -130,6 +139,11 @@ export interface AppControllerDeps {
   confirmResetCredit?(input: { label: string; emailMasked?: string; availableCount: number; expiresAt: number | null; locale: Locale }): Promise<boolean>;
   dismissModelNotice?(provider: ProviderId): Promise<void>;
   refreshGrokBot?(): Promise<void>;
+  /**
+   * Starts (true) or stops (false) the Grok Bot lookup. The controller keeps it on only while an
+   * enabled Grok account exists (DECISIONS 26.12.20).
+   */
+  setGrokBotActive?(active: boolean): void;
   scheduler?: Partial<Pick<SchedulerOptions, 'timeoutMs' | 'manualMinIntervalMs' | 'resumeDelayMs' | 'random'>>;
   loginTimeoutMs?: number;
 }
@@ -167,6 +181,8 @@ export function createAppController(deps: AppControllerDeps) {
   let modelNotices: ModelNotice[] = [];
   let modelNewsHealth: ModelNewsHealth = { checkedAt: null, sources: 0, failing: [] };
   let grokBotAuto: GrokBotAutoUsage | undefined;
+  /** Whether the Grok Bot lookup was told to run (setGrokBotActive). */
+  let grokBotActive = false;
   let broadcastPending = false;
   let stopped = false;
   /** Set by stop() and never cleared: a start() still awaiting must not revive the scheduler. */
@@ -448,6 +464,39 @@ export function createAppController(deps: AppControllerDeps) {
     return { ...settings };
   };
 
+  // -------------------------------------------------------------------------
+  // Grok Bot binding (DECISIONS 26.12.20): the Bot meter belongs to the Grok accounts. Without an
+  // enabled Grok account there is no lookup and no reading, so nothing can keep a Bot tile alive.
+
+  const setGrokBotActive = (active: boolean): void => {
+    if (active === grokBotActive) return;
+    grokBotActive = active;
+    deps.setGrokBotActive?.(active);
+  };
+
+  const syncGrokBot = (): void => {
+    const bound = !disposed && store.getAccounts().some((account) => account.provider === 'grok' && account.enabled);
+    if (!bound && grokBotAuto !== undefined) {
+      grokBotAuto = undefined;
+      scheduleBroadcast();
+    }
+    setGrokBotActive(bound);
+  };
+
+  /**
+   * The manual Bot record (percent, reset, on-demand amounts) belongs to a Grok account too. Once
+   * no Grok account is left at all it is cleared; a switched-off account keeps it.
+   */
+  const clearOrphanGrokBotRecord = (reason: 'startup' | 'account-removed'): Promise<void> =>
+    settingsQueue(async () => {
+      if (store.getAccounts().some((account) => account.provider === 'grok')) return;
+      if (GROK_BOT_SETTING_KEYS.every((key) => settings[key] === null)) return;
+      const cleared: Settings = { ...settings };
+      for (const key of GROK_BOT_SETTING_KEYS) cleared[key] = null;
+      await applySettings(cleared);
+      logger.info('grok bot record cleared without a grok account', { reason });
+    }).catch((error: unknown) => logger.warn('clearing the grok bot record failed', { reason, error }));
+
   const bridgeCall = async (run: () => Promise<ClaudeBridgeStatus>): Promise<ClaudeBridgeStatus> => {
     try {
       return await run();
@@ -513,15 +562,19 @@ export function createAppController(deps: AppControllerDeps) {
         });
       }
       if (disposed) return;
+      await clearOrphanGrokBotRecord('startup');
+      if (disposed) return;
       stopped = false;
       scheduler.start();
       staleTimer = setInterval(markStale, STALE_CHECK_INTERVAL_MS);
+      syncGrokBot();
       scheduleBroadcast();
     },
 
     stop(): void {
       disposed = true;
       stopped = true;
+      setGrokBotActive(false);
       login.cancelAll();
       scheduler.stop();
       if (staleTimer !== null) clearInterval(staleTimer);
@@ -556,6 +609,8 @@ export function createAppController(deps: AppControllerDeps) {
     getSettings: (): Settings => ({ ...settings }),
     getLocale: (): Locale => locale,
     setGrokBotAuto(value: GrokBotAutoUsage): void {
+      // A late answer from a lookup that was switched off belongs to no Grok account.
+      if (!grokBotActive) return;
       grokBotAuto = { ...value };
       scheduleBroadcast();
     },
@@ -637,6 +692,7 @@ export function createAppController(deps: AppControllerDeps) {
         needsIdentity.add(id);
         usage.set(id, createEmptySnapshot({ accountId: id, provider, source: SOURCE_BY_PROVIDER[provider], state: 'loading' }));
         scheduler.sync();
+        syncGrokBot();
         scheduleBroadcast();
         return dtoFor(requireAccount(id));
       }),
@@ -660,6 +716,10 @@ export function createAppController(deps: AppControllerDeps) {
         needsIdentity.delete(accountId);
         authAlerted.delete(accountId);
         scheduler.sync();
+        // Everything bound to a deleted Grok account goes with it: the Bot lookup and reading,
+        // and the manual Bot record once no Grok account is left.
+        syncGrokBot();
+        if (account.provider === 'grok') await clearOrphanGrokBotRecord('account-removed');
         scheduleBroadcast();
         return null;
       }),
@@ -685,6 +745,7 @@ export function createAppController(deps: AppControllerDeps) {
             );
           }
           scheduler.sync();
+          syncGrokBot();
           scheduleBroadcast();
         }
         return dtoFor(requireAccount(accountId));
@@ -739,7 +800,7 @@ export function createAppController(deps: AppControllerDeps) {
       void redetectMissing(providers)
         .catch((error: unknown) => logger.warn('redetect failed', { error }))
         .then(() => scheduler.refreshNow(accountId));
-      if (accountId === null) void deps.refreshGrokBot?.();
+      if (accountId === null && grokBotActive) void deps.refreshGrokBot?.();
       return Promise.resolve(null);
     },
 

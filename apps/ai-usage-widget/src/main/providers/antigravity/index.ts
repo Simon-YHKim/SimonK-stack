@@ -1,7 +1,9 @@
 // Antigravity provider (DECISIONS 26.09.19 11:42): one account that reuses the user's own
-// `agy` sign-in. Usage comes only from the official CLI's `/usage` slash command in print
-// mode. The adapter never reads the Windows credential store, never calls Google endpoints
-// and never talks to the IDE's local language server.
+// `agy` sign-in. Usage comes only from the official CLI: the `agy usage --json` subcommand
+// ("Show account quota usage", no model call, DECISIONS 26.12.20), or on an agy without that
+// subcommand the `/usage` slash command in print mode. The adapter never reads the Windows
+// credential store, never calls Google endpoints and never talks to the IDE's local language
+// server.
 
 import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -16,8 +18,9 @@ import { ProviderError, type CliInfo, type ProviderAdapter, type ProviderDeps, t
 import { parseAgyUsage } from './usage';
 
 export interface AntigravityTimeouts {
+  /** `agy --version` and the one-time `agy usage --help` check. */
   versionMs: number;
-  /** Hard kill limit of one `/usage` run; agy's own `--print-timeout` is set below it. */
+  /** Hard kill limit of one usage run (11 s measured for `agy usage --json` on 1.6.1); agy's own `--print-timeout` of the legacy path is set below it. */
   usageMs: number;
   printTimeoutSec: number;
   /** Pause before the single retry after the quota service answered 5xx. */
@@ -91,10 +94,23 @@ const NETWORK_PATTERN = /\b(network|dns|econn\w*|enotfound|etimedout|timed? ?out
 
 /**
  * `/usage` itself ran but Google's quota service answered 5xx (seen 7 times 26.09.20–26 as
- * "/usage failed: … UNKNOWN (code 500) …", each time fine on the next refresh). The slash command
- * spends no request (`num_turns:0`), so one short retry inside the same refresh is free.
+ * "/usage failed: … UNKNOWN (code 500) …", each time fine on the next refresh). The usage command
+ * spends no request (`num_turns:0`), so one short retry inside the same refresh is free. The
+ * wording of the same failure from `agy usage` was not captured yet; the slash is optional.
  */
-const SERVER_ERROR_PATTERN = /\/usage failed:[^\n]*\(code 5\d\d\)/i;
+const SERVER_ERROR_PATTERN = /\/?usage failed:[^\n]*\(code 5\d\d\)/i;
+
+/** The subcommand that prints quota usage without a model call (agy 1.6.1 `agy usage --help`). */
+export const AGY_USAGE_ARGS: readonly string[] = ['usage', '--json'];
+
+/**
+ * First line of `agy usage --help` on an agy that has the subcommand: "Usage: agy.exe usage
+ * [flags]" (1.6.1). An agy without it prints its root help or refuses the argument; `--help`
+ * never runs a model either way.
+ */
+export const USAGE_SUBCOMMAND_HELP = /^\s*usage:\s+\S*?\bagy(?:\.exe)?\s+usage(?:\s|$)/i;
+
+type UsageMode = 'subcommand' | 'legacy';
 
 function pause(ms: number, signal: AbortSignal): Promise<boolean> {
   return new Promise((resolve) => {
@@ -132,11 +148,13 @@ export function createAntigravityAdapter(deps: ProviderDeps, options: Antigravit
   const primedForIdentity = new Map<string, Primed>();
   const inFlight = new Map<string, Promise<ProbeResult>>();
   /**
-   * Set when `/usage` came back as something other than a zero-turn command result, i.e. the
-   * CLI treated it as an AI prompt. Further runs would spend the user's quota on every
-   * refresh, so the adapter stops calling agy until the app restarts.
+   * Set when a usage run came back as something other than a zero-turn command result, i.e. the
+   * CLI treated it as an AI prompt or spent tokens. Further runs could spend the user's quota on
+   * every refresh, so the adapter stops calling agy until the app restarts.
    */
   let slashCommandUnsupported = false;
+  /** Which usage command this agy has; checked once per app run with `agy usage --help`. */
+  let usageMode: UsageMode | null = null;
 
   const resolveCli = (): AgyCliResolution =>
     options.resolveCli?.() ?? resolveAgyCli(deps.env, options.resolveDeps ?? { ...defaultResolveDeps(), env: deps.env });
@@ -150,6 +168,32 @@ export function createAntigravityAdapter(deps: ProviderDeps, options: Antigravit
 
   const fail = (state: 'error' | 'unavailable' | 'logged-out', code: ErrorCode): ProbeResult => ({ kind: 'failed', state, code });
 
+  const spawnFailure = (error: unknown, signal: AbortSignal): ProbeResult => {
+    if (signal.aborted) return fail('error', 'cancelled');
+    return fail('error', error instanceof SpawnError && error.code === 'cli-not-found' ? 'cli-not-found' : 'spawn-failed');
+  };
+
+  /**
+   * `agy usage` where it exists (no model call, no conversation); otherwise the older `/usage`
+   * slash command, which kept the zero-turn guard since 26.09.19. A check that does not finish
+   * is reported as a failure of this refresh and repeated on the next one.
+   */
+  const detectUsageMode = async (cli: ResolvedCommand, dir: string, signal: AbortSignal): Promise<UsageMode | ProbeResult> => {
+    if (usageMode !== null) return usageMode;
+    let result;
+    try {
+      result = await run(cli, ['usage', '--help'], { env: AGY_ENV_POLICY, parentEnv: deps.env, cwd: dir, timeoutMs: timeouts.versionMs, signal });
+    } catch (error) {
+      return spawnFailure(error, signal);
+    }
+    if (result.aborted) return fail('error', 'cancelled');
+    if (result.timedOut) return fail('error', 'timeout');
+    const firstLine = stripAnsi(`${result.stdout}\n${result.stderr}`).split(/\r?\n/).find((line) => line.trim() !== '') ?? '';
+    usageMode = USAGE_SUBCOMMAND_HELP.test(firstLine) ? 'subcommand' : 'legacy';
+    logger.info('agy usage subcommand', { supported: usageMode === 'subcommand', exitCode: result.exitCode });
+    return usageMode;
+  };
+
   const probeOnce = async (account: Account, signal: AbortSignal): Promise<ProbeResult> => {
     if (slashCommandUnsupported) return fail('unavailable', 'cli-unsupported-version');
     let dir: string;
@@ -162,19 +206,18 @@ export function createAntigravityAdapter(deps: ProviderDeps, options: Antigravit
     }
     const cli = resolveCli();
     if (!cli.ok) return fail('error', cli.code);
+    const mode = await detectUsageMode(cli.command, dir, signal);
+    if (typeof mode !== 'string') return mode;
+    const args = mode === 'subcommand' ? [...AGY_USAGE_ARGS] :
+      ['-p', '/usage', '--output-format', 'json', '--print-timeout', `${timeouts.printTimeoutSec}s`];
 
     for (let attempt = 1; ; attempt += 1) {
       let result;
       try {
-        result = await run(
-          cli.command,
-          ['-p', '/usage', '--output-format', 'json', '--print-timeout', `${timeouts.printTimeoutSec}s`],
-          // An empty widget-owned cwd: agy must not pick up a project from wherever the app started.
-          { env: AGY_ENV_POLICY, parentEnv: deps.env, cwd: dir, timeoutMs: timeouts.usageMs, signal },
-        );
+        // An empty widget-owned cwd: agy must not pick up a project from wherever the app started.
+        result = await run(cli.command, args, { env: AGY_ENV_POLICY, parentEnv: deps.env, cwd: dir, timeoutMs: timeouts.usageMs, signal });
       } catch (error) {
-        if (signal.aborted) return fail('error', 'cancelled');
-        return fail('error', error instanceof SpawnError && error.code === 'cli-not-found' ? 'cli-not-found' : 'spawn-failed');
+        return spawnFailure(error, signal);
       }
       if (result.aborted) return fail('error', 'cancelled');
       if (result.timedOut) return fail('error', 'timeout');
@@ -186,7 +229,7 @@ export function createAntigravityAdapter(deps: ProviderDeps, options: Antigravit
       }
       if (parsed.kind === 'not-usage-command') {
         slashCommandUnsupported = true;
-        logger.warn('agy did not expand /usage as a command; antigravity polling is off until restart', { accountId: account.id });
+        logger.warn('agy usage answer was not a zero-turn usage command; antigravity polling is off until restart', { accountId: account.id, mode });
         return fail('unavailable', 'cli-unsupported-version');
       }
       const text = stripAnsi(`${result.stdout}\n${result.stderr}`);
@@ -199,6 +242,7 @@ export function createAntigravityAdapter(deps: ProviderDeps, options: Antigravit
       const stderrLine = stripAnsi(result.stderr).split(/\r?\n/).find((line) => line.trim() !== '');
       logger.info('agy usage run failed', {
         accountId: account.id,
+        mode,
         attempt,
         exitCode: result.exitCode,
         parse: parsed.kind,

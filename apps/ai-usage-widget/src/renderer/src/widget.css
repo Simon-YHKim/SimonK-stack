@@ -780,7 +780,8 @@
 }
 
 .skin-windows .w-row[data-status='unknown'] .w-pct,
-.skin-windows .w-row[data-status='reset'] .w-pct {
+.skin-windows .w-row[data-status='reset'] .w-pct,
+.skin-windows .w-row[data-status='disabled'] .w-pct {
   color: var(--w-fg2);
 }
 

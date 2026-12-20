@@ -9,7 +9,7 @@ import {
   type UsageSnapshot,
 } from '../../shared/types';
 import { normalizePercent } from '../../shared/usage';
-import { isFiniteNumber, isOneOf, isPlainObject, normalizeLabel } from '../../shared/validate';
+import { isFiniteNumber, isOneOf, isPlainObject, normalizeDetail, normalizeLabel } from '../../shared/validate';
 import { SOURCE_BY_PROVIDER } from '../scheduler';
 
 export const MAX_WINDOWS = 16;
@@ -18,14 +18,19 @@ const positiveOrNull = (value: unknown): number | null => (isFiniteNumber(value)
 
 function sanitizeWindow(input: unknown): QuotaWindow | null {
   if (!isPlainObject(input)) return null;
+  const disabled = input.disabled === true;
   const window: QuotaWindow = {
     kind: isOneOf(QUOTA_WINDOW_KINDS, input.kind) ? input.kind : 'other',
-    usedPercent: normalizePercent(input.usedPercent),
+    // A switched-off limit carries no number, whatever an adapter put there.
+    usedPercent: disabled ? null : normalizePercent(input.usedPercent),
     resetsAt: positiveOrNull(input.resetsAt),
     windowMinutes: positiveOrNull(input.windowMinutes),
   };
   const label = normalizeLabel(input.label);
   if (label !== null) window.label = label;
+  const labelDetail = normalizeDetail(input.labelDetail);
+  if (labelDetail !== null) window.labelDetail = labelDetail;
+  if (disabled) window.disabled = true;
   return window;
 }
 

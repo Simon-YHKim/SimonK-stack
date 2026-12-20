@@ -144,6 +144,17 @@ export interface QuotaWindow {
   windowMinutes: number | null;
   /** Optional non-localized, non-PII qualifier from the provider (e.g. bucket id). */
   label?: string;
+  /**
+   * Longer non-PII text about `label`, popup only (agy: the group's model list, DECISIONS 26.12.20).
+   * Display text; nothing is decided from it.
+   */
+  labelDetail?: string;
+  /**
+   * The provider reports this limit as switched off right now (agy 1.6.1: the weekly limit was hit,
+   * so "the 5-hour limit does not currently apply"). It is not a limit: `usedPercent` is null and
+   * the UI says "off", never a percentage (DECISIONS 26.12.20).
+   */
+  disabled?: true;
 }
 
 /**

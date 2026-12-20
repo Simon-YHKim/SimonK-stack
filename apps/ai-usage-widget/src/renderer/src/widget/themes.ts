@@ -38,6 +38,8 @@ function rowText(row: RowView, ctx: RenderContext): string {
   if (row.status === 'value' && row.shownPercent !== null) {
     return `${percentText(row.shownPercent)} ${ctx.t(ctx.settings.showUsedPercent ? 'unitUsed' : 'unitLeft')}`;
   }
+  // A switched-off limit says so in words: a glyph could read as "unknown", a number as a limit.
+  if (row.status === 'disabled') return ctx.t('windowOff');
   return row.status === 'reset' ? ROW_GLYPHS.reset : ROW_GLYPHS.unknown;
 }
 

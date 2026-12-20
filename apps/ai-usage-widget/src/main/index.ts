@@ -156,6 +156,8 @@ async function start(args: LaunchArgs, isolated: boolean, devServerUrl: string |
     openExternal: (url) => shell.openExternal(url),
     dismissModelNotice: (provider) => modelNews?.dismiss(provider) ?? Promise.resolve(),
     refreshGrokBot: () => grokBotService?.refresh() ?? Promise.resolve(),
+    // Runs only while an enabled Grok account exists (DECISIONS 26.12.20); the smoke run has no service.
+    setGrokBotActive: (active) => (active ? grokBotService?.start() : grokBotService?.stop()),
     confirmResetCredit: async ({ label, emailMasked, availableCount, expiresAt, locale }) => {
       const expiry = expiresAt === null ? t(locale, 'resetCreditExpiryUnknown') :
         new Intl.DateTimeFormat(locale === 'ko' ? 'ko-KR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(expiresAt);
@@ -306,7 +308,7 @@ async function start(args: LaunchArgs, isolated: boolean, devServerUrl: string |
   tray.create(trayStateOf(controller.snapshot(), autostart.supported));
   const starting = controller.start().catch((error: unknown) => logger.error('controller start failed', { error }));
   if (tracker === null) modelNews.start();
-  if (tracker === null) grokBotService?.start();
+  // The Grok Bot lookup is started by the controller once it sees an enabled Grok account.
 
   if (tracker === null) {
     windows.showWidget();
