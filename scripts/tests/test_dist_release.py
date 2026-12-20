@@ -509,16 +509,17 @@ class PublishWorkflowTests(unittest.TestCase):
         # D-151 (2026-12-14): vibe 2.45.0 rank.6 Sol medium, agy set up by the installer on every PC, vibe-update 0.1.1 (PR build run 49132803205).
         # D-152 (2026-12-20): agy usage per group, vendor CLI auto-update, widget agy groups, Grok Bot and desktop shortcut (PR build run 50578018250).
         # D-152 (2026-12-20): agy help line accepted as agy.EXE (vibe 2.46.1, vibe-update 0.2.1) (PR build run 50579723297).
+        # D-152 (2026-12-20): npm Codex reinstall skipped when latest, waits while in use (vibe-update 0.2.2) (PR build run 50581017131).
         # D-135 follow-up (2026-11-29): vibe 2.30.3 (failed runtime surface on the report's first line; PR build run 46206803157).
         allow = dist.validate_allow(json.loads((ROOT / dist.ALLOW).read_text(encoding="utf-8")))
         self.assertEqual(allow["schema_version"], 2)
         self.assertEqual(allow["scope"], "five-plugin-dist-v1")
         self.assertEqual(allow["decision"], "D-152")
-        self.assertEqual(allow["source_commit"], "95ede6112aefc3e0bdde513b3f3f4d16fa55fbd1")
+        self.assertEqual(allow["source_commit"], "3e1904107bbf055ff92ac2c77433d093b0c9bef9")
         self.assertEqual(allow["content_digest"],
-                         "aae7cff603932bc81e8454450fcee111119e61645dae07717569be4c9491420d")
+                         "2b8c3e618081fb21a5fd729b5283a50fa08af70c7d6f75de9c3aca3c62c7bcc0")
         self.assertEqual(allow["codex_content_digest"],
-                         "44379eb80e62552e5004362b6af36af99f75806a35cc347df5f06cc7a2e95e8e")
+                         "073fc69a79c48365038a301d7a2dc620906e63524fb37ee73aee2ce974880e11")
 
 
 class StageTests(unittest.TestCase):
