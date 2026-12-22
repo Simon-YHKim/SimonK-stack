@@ -1,6 +1,6 @@
 {
   "skill": "html-default-output",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "cases": [
     {
       "id": "korean-spec-as-html",
@@ -26,6 +26,24 @@
       "assertions": [
         { "id": "keeps-markdown", "text": "The agent keeps commit messages and short code-tracked content as markdown, not HTML." },
         { "id": "explains-why", "text": "The agent explains HTML would create git diff noise for version-tracked content." }
+      ]
+    },
+    {
+      "id": "korean-explanatory-motion-before-after",
+      "prompt": "공정 병목 개선 결과를 전후 비교와 파라미터 시뮬레이션이 되는 인터랙티브 HTML 리포트로 만들어줘",
+      "assertions": [
+        { "id": "uses-explanatory-motion", "text": "The agent uses explanatory motion (As-Is/To-Be transition, Focus+Context highlight, or What-If slider) rather than decorative animations." },
+        { "id": "offline-accessibility-floor", "text": "The agent keeps inline SVG/CSS/vanilla JS self-contained and respects prefers-reduced-motion and static print fallback." },
+        { "id": "no-meta-copy-or-truncation", "text": "The agent avoids verbose AI usage-explanation banners and preserves full source evidence in scroll boxes instead of truncating strings." }
+      ]
+    },
+    {
+      "id": "korean-multi-item-collection-boundary",
+      "prompt": "팀원 5명의 사내 분석 엑셀 30건을 모아서 각자 검토·응답하고 CSV로 회수하는 HTML 도구를 만들어줘",
+      "assertions": [
+        { "id": "landing-and-split-flow", "text": "The agent structures a multi-item landing list (search, owner/status filter, progress) linked to a 2-column context+action detail view with free-text fallback." },
+        { "id": "structured-export", "text": "The agent supports structured CSV/JSON download (with formula-injection safety) in addition to prompt copy for multi-item collection." },
+        { "id": "separates-real-data", "text": "The agent separates the git-tracked template (anonymized sample) from git-ignored local real-data packs." }
       ]
     }
   ]

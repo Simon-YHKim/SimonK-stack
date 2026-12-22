@@ -1,6 +1,6 @@
 {
   "skill": "simonk-report",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "cases": [
     {
       "id": "ko-html-report",
@@ -31,6 +31,20 @@
         {
           "id": "accumulates",
           "text": "Accumulates the report under .simonk/reports/ as a sprint log"
+        }
+      ]
+    },
+    {
+      "id": "ko-interactive-comparison-report",
+      "prompt": "이번 성능 개선 스프린트 결과를 전후 비교와 인터랙티브 차트가 들어간 simonk-report HTML 보고서로 만들어줘",
+      "assertions": [
+        {
+          "id": "keeps-floor-and-wide",
+          "text": "Preserves the grade-S floor (summary/detail tabs, memo sidebar, download banner, offline self-contained HTML) while using wide layout and scroll-box for full untruncated evidence"
+        },
+        {
+          "id": "explanatory-motion-safe",
+          "text": "Uses explanatory inline-SVG/CSS motion (As-Is to To-Be or Focus+Context) with prefers-reduced-motion and static print/no-js fallback"
         }
       ]
     }

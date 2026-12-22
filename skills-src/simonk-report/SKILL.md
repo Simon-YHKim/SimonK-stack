@@ -1,7 +1,7 @@
 ---
 name: simonk-report
 description: "Use when a simonK run or session needs an HTML report — \"/simonk-report\", \"세션 보고서\", \"session report\"; runs automatically in simonK Phase 6 unless SIMONK_REPORT=off. Produces self-contained .simonk/reports/*.html and sends it via SendUserFile."
-version: 1.1.0
+version: 1.2.0
 allowed-tools:
   - Bash
   - Read
@@ -70,9 +70,13 @@ Pull from the conversation context (not raw transcripts):
 
 Read the template at `templates/report.html`, fill placeholders, and
 write to `.simonk/reports/<TIMESTAMP>.html`. Template is fully
-self-contained (CSS and JS inline, zero external requests). JS only
-drives the 요약/상세 tabs, the memo sidebar and the copy fallbacks;
-with JS off every section still renders top to bottom.
+self-contained (CSS and JS inline, zero external requests). The S-grade
+floor drives the 요약/상세 tabs, the memo sidebar and the copy fallbacks;
+with JS off every section still renders top to bottom. When a report
+compares states, timelines or metrics (M/L or visual-comparison runs),
+extend it with explanatory inline-SVG motion and interactive controls
+(see Visual design below) while preserving full `no-js` and print
+readability.
 
 The format floor is global instruction §6 (S grade). The template
 already meets it — header with `작성 … KST · 발행 <세션> · 등급`,
@@ -149,11 +153,14 @@ template implements it with these defaults:
   neutral with a text label — there is no fourth color.
 - Font: system stack with `Pretendard` first by name only — used when
   installed, never downloaded. No `@font-face`, no webfont. NEVER Inter.
-- No emojis in body text. Section markers use simple Unicode geometric shapes (▸ ◆ ●)
-- 100% width on mobile, max 720px on desktop
-- JS: tabs, memo sidebar (`localStorage` keyed by file name, memory
-  fallback, [메모 → 프롬프트 복사]) and copy fallbacks only. Content
-  never depends on it; banner, tabs and sidebar are hidden in print.
+- No emojis in body text. Section markers use simple Unicode geometric shapes (▸ ◆ ●). Avoid AI self-explanation/meta-usage banners ("Simple is the Best").
+- Width: 100% on mobile; `max-width: 720px` default for text-centric reports, and `.container.wide` (`max-width: 1120px`) when side-by-side `As-Is → To-Be` comparisons, Focus+Context charts or wide diff tables need breathing room.
+- Evidence preservation: summarize in 1 line on the summary card, but never truncate raw logs, quotes or decision records in 상세 with arbitrary `[:N]` slices — wrap long records in `.scroll-box` (`max-height` + `overflow-y: auto`, automatically expanded in `@media print`).
+- Explanatory motion & interactive UX:
+  - Keep the S-grade floor JS (tabs, memo sidebar keyed by file name with memory fallback, copy fallbacks).
+  - Decorative looping animations (AI slop) stay forbidden, **but explanatory motion and direct manipulation are encouraged when they clarify changes**: `As-Is ↔ To-Be` toggle/slider transitions, Focus+Context timeline/chart click highlights, What-If parameter sliders, and structured decision chips (`승인 / 수정 / 보류` + free-text input) on decision-heavy reports.
+  - All motion/interaction must stay self-contained (inline SVG + CSS `@keyframes`/transition + vanilla JS), respect `@media (prefers-reduced-motion: reduce)`, and degrade cleanly to a static final frame in `@media print` and `no-js`.
+- Pre-delivery checks: verify mobile (`375px`) and desktop (`1280px`) layouts have zero horizontal overflow and no clipped text, keep company/personal real data out of git-tracked templates, and verify copy/memo controls work.
 
 ## Optional — VLM quality self-check (SenseNova pattern)
 
@@ -172,7 +179,9 @@ template implements it with these defaults:
 ## Anti-patterns (do NOT do)
 
 - ❌ External CSS / fonts / images. The HTML must open offline.
-- ❌ Emojis throughout (one in the title is the limit).
+- ❌ Emojis throughout (one in the title is the limit) or verbose AI meta-explanation copy that explains how to read the report instead of letting the layout speak.
+- ❌ Decorative looping animations (AI slop) — use motion only to explain state changes, flows, Focus+Context highlights or What-If simulations, always with `prefers-reduced-motion` and static print fallback.
+- ❌ Truncating evidence/logs in detail sections (`[:80]`) instead of using `.scroll-box`.
 - ❌ Removing the tabs, memo sidebar or download banner to "simplify" —
   they are the §6 grade-S floor, not decoration.
 - ❌ Dumping the chat transcript. The report is a DIGEST.
@@ -259,8 +268,7 @@ or shell profile.
   project root — never absolute paths in the chat reply (privacy).
 
 ## 완료 보고 (HTML) — 표준
-작업을 끝내면 **HTML 완료 보고서**를 생성한다 (SimonKCore `completion-report` 표준).
-- 첫 화면은 **심플 요약**(한눈 카드 한 줄) + 직관 그래픽/차트(인라인 SVG)·이미지.
-- 각 항목 옆 **[자세히] 버튼**(`<details>`)을 펼치면 상세 — 처음부터 쏟지 않는다(progressive disclosure).
-- 자체완결 1파일(인라인 CSS/SVG/JS, 외부 요청 0 — JS 가 꺼져도 본문은 전부 읽힌다) · 사용자 언어 · 현지시간 스탬프. 형식 바닥선은 전역 지침 §6.
-- Core 있으면 `completion-report` 호출, 없으면 동일 형식으로 인라인 생성.
+작업을 끝내면 **HTML 완료 보고서**를 생성한다.
+- 첫 화면은 **심플 요약**(한눈 카드 한 줄) + 직관 그래픽/차트(인라인 SVG, `As-Is → To-Be` / Focus+Context 강조)·이미지.
+- 각 항목 옆 **[자세히] 버튼**(`<details>`)을 펼치면 상세(원문 절단 금지, 긴 로그는 `.scroll-box`) — 처음부터 쏟지 않는다(progressive disclosure).
+- 자체완결 1파일(인라인 CSS/SVG/JS, 외부 요청 0 — `prefers-reduced-motion` 존중, JS 꺼짐·인쇄 시 정적 최종 프레임으로 전부 읽힘) · 현지시간 스탬프. 형식 바닥선은 전역 지침 §6(한국어 단일 기준; `SimonKCore`의 `completion-report`는 별도 플러그인 레포에서 관리하며 다국어/난이도 4변형은 요청 시에만 사용하는 것을 권장한다).
