@@ -15,7 +15,7 @@
     "deslop-shared-libs/vibe.json": "f512ba9c73598d042caac8092d4e1b393d5cd9ae6c7413cf72a39d9254051086",
     "dev-orchestrator/vibe.json": "f484cebbc9a1cc7622b9fec44d5cfe34e303267f643540c4bf43faa377cead89",
     "document-generate/vibe.json": "1c395ddb547ea02c8a19272a32eff0c84d7cfc461decc49b43ebbbd93488809c",
-    "html-default-output/vibe.json": "28ae602fbf0835495bfb231b3bdfbf6b8ec3ba2a65c0ae9c3018a3e942271787",
+    "html-default-output/vibe.json": "b20a72bee8bd2559d17fd1016285d2011de38fd76cbe7ba9446dd12e8f274f48",
     "humanize-korean/vibe.json": "08719d357d0d57dbf02551f7e7bcd1fc40b82e949bbfb3cc02e2a8017eb0b54f",
     "investigate/vibe.json": "3ca997d5fd5586b360b98d024886354e1079aecea11d78363a403214c5d2c894",
     "karpathy-guidelines/vibe.json": "bfdf04d85a94adab0f0c1380faaa545ba42862a65eb9d23057cc23fbe1643594",
@@ -269,7 +269,7 @@
       "portable": true,
       "digest": "",
       "visibility": "named",
-      "source_sha256": "4599820e4ef3722bf6f9aace6594e5f385819e691ab6667a34e46f2661a17338",
+      "source_sha256": "7fc22ffe0bb24c8a8f4c209c181bd27972ce06b8c065be0a977679d056941eed",
       "origin": "repo"
     },
     "humanize-korean": {
