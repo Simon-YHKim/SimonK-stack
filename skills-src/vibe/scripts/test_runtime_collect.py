@@ -402,7 +402,7 @@ class RuntimeCollectionTests(unittest.TestCase):
 
     def agy_prose_raw(self, family=0.95, gemini=0.8, family_bucket=True):
         raw = agy_raw()
-        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-carbon-high", "gemini-4-hydrogen-medium",
+        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-carbon-high", "gemini-helium-medium",
                              "gemini-4-neon-xhigh"]
         groups = raw["command"]["data"]["groups"]
         groups[0]["buckets"] = [{"id": "gemini-weekly", "window": "weekly", "remaining_fraction": gemini,
@@ -419,7 +419,7 @@ class RuntimeCollectionTests(unittest.TestCase):
         # An agy install that still reports the separate Argon window (D-126 shape) must not make
         # Neon unknown: the window is a known, inapplicable family (Codex review, PR #217).
         raw = self.agy_prose_raw(family_bucket=False)
-        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-hydrogen-medium"]
+        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-helium-medium"]
         raw["command"]["data"]["groups"].append({"name": "Gemini 4 Argon", "buckets": [
             {"id": "gemini-argon-wtu-weekly", "window": "weekly", "remaining_fraction": 0.1,
              "reset_time": "2026-09-26T00:48:24Z"}]})
@@ -437,11 +437,11 @@ class RuntimeCollectionTests(unittest.TestCase):
         raw = self.agy_prose_raw()
         obs = self.parse("antigravity", raw)
         # Positive control: with the shared Gemini windows both lanes open.
-        for slug in ("gemini-4-neon-medium", "gemini-4-hydrogen-medium"):
+        for slug in ("gemini-4-neon-medium", "gemini-helium-medium"):
             self.assertEqual(self.m.agy_prose_tool(obs, slug)["tool_ref"], slug)
         obs["quota_windows"] = [w for w in obs["quota_windows"] if "carbon" in w["bucket"]]
         self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-neon-medium"))
-        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-hydrogen-medium"))
+        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-helium-medium"))
         # D-150: a slug the catalog lists but no lane uses (Neon xhigh) never becomes a tool.
         self.assertIsNone(self.m.agy_prose_tool(self.parse("antigravity", raw), "gemini-4-neon-xhigh"))
         obs = self.parse("antigravity", raw)
@@ -705,21 +705,49 @@ class RuntimeCollectionTests(unittest.TestCase):
             group.pop("description")
         self.assertIsNone(self.m.agy_prose_tool(self.parse("antigravity", raw))["quota"]["used_pct"])
 
+    def test_d153_helium_lane_reads_its_own_group_and_family_windows(self):
+        # D-153: Helium slugs have no "4-" (gemini-helium-medium). Reading the family from a fixed field gave
+        # "medium", so a Helium lane matched no group and no family window and its quota went unread.
+        import agy_lanes
+        self.assertEqual([agy_lanes.family_of(s) for s in ("gemini-4-neon-high", "gemini-helium-medium",
+                                                            "gemini-4-carbon-high", "gemini-4-hydrogen-low")],
+                         ["neon", "helium", "carbon", "hydrogen"])
+        self.assertTrue(agy_lanes.applicable_bucket("gemini-helium-wtu-weekly", "gemini-helium-medium"))
+        self.assertFalse(agy_lanes.applicable_bucket("gemini-hydrogen-wtu-weekly", "gemini-helium-medium"))
+        self.assertFalse(agy_lanes.unknown_bucket("gemini-helium-5h"))
+        self.assertIn("gemini-helium-medium", agy_lanes.MODELS)
+        self.assertNotIn("gemini-4-hydrogen-medium", agy_lanes.MODELS)
+        raw = agy_raw()
+        groups = raw["command"]["data"]["groups"]
+        groups[0]["description"] = ("Models within this group: Gemini Neon, Gemini Carbon, Gemini Helium, "
+                                    "Gemini Hydrogen, Orchestrator (Neon), Orchestrator (Carbon)")
+        groups.append({"name": "Gemini Helium", "description": "Models within this group: Gemini Helium",
+                       "buckets": [{"id": "gemini-new-pool", "window": "weekly", "remaining_fraction": 0.3}]})
+        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-helium-medium", "gemini-4-hydrogen-medium"]
+        obs = self.parse("antigravity", raw)
+        helium = self.m.agy_prose_tool(obs, "gemini-helium-medium")["quota"]
+        # Both groups list Helium, so both bind it: the shared 25% and its own pool's 70%.
+        self.assertEqual(helium["used_pct"], 70)
+        self.assertEqual(helium["groups"], ["Gemini Helium", "Gemini Models"])
+        self.assertEqual(self.m.agy_prose_tool(obs, "gemini-4-neon-medium")["quota"]["used_pct"], 25)
+        # The retired Hydrogen lane is no longer a tool even when agy still lists the slug.
+        self.assertIsNone(self.m.agy_prose_tool(obs, "gemini-4-hydrogen-medium"))
+
     def test_agy_group_list_decides_over_the_bucket_id(self):
         # The two rules disagree here: an unfamiliar bucket ID in the group that lists Neon binds to the
-        # Neon lane, and a shared-looking "gemini-weekly" in a group that lists only Hydrogen does not.
+        # Neon lane, and a shared-looking "gemini-weekly" in a group that lists only Helium does not.
         raw = agy_raw()
         raw["command"]["data"]["groups"] = [
             {"name": "Gemini Models", "description": "Models within this group: Gemini Neon",
              "buckets": [{"id": "pool-weekly", "window": "weekly", "remaining_fraction": 0.2}]},
-            {"name": "Gemini Hydrogen", "description": "Models within this group: Gemini Hydrogen",
+            {"name": "Gemini Helium", "description": "Models within this group: Gemini Helium",
              "buckets": [{"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.0}]}]
-        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-4-hydrogen-medium"]
+        raw["_agy_models"] = ["gemini-4-neon-medium", "gemini-helium-medium"]
         obs = self.parse("antigravity", raw)
         neon = self.m.agy_prose_tool(obs, "gemini-4-neon-medium")["quota"]
         self.assertEqual((neon["used_pct"], neon["bucket"], neon["groups"]), (80, "pool-weekly", ["Gemini Models"]))
-        hydrogen = self.m.agy_prose_tool(obs, "gemini-4-hydrogen-medium")["quota"]
-        self.assertEqual((hydrogen["used_pct"], hydrogen["bucket"]), (100, "gemini-weekly"))
+        helium = self.m.agy_prose_tool(obs, "gemini-helium-medium")["quota"]
+        self.assertEqual((helium["used_pct"], helium["bucket"]), (100, "gemini-weekly"))
 
     def test_agy_disabled_unfamiliar_bucket_does_not_make_the_lane_unknown(self):
         raw = agy_raw()
@@ -796,7 +824,7 @@ def host_auth(**extra):
 
 def turn(model="claude-opus-5-5", effort="xhigh", at="2026-09-23T12:59:00Z", **extra):
     record = {"type": "assistant", "sessionId": SESSION, "isSidechain": False, "entrypoint": "cli",
-              "timestamp": at, "effort": effort, "requestedModel": model,
+              "timestamp": at, "effort": effort, "requestedModel": model, "version": "2.1.356",
               "message": {"role": "assistant", "model": model}}
     record.update(extra)
     return json.dumps(record)
@@ -839,7 +867,8 @@ class ClaudeHostTests(unittest.TestCase):
                 "models": [{"id": m, "surface": "claude", "vendor": "anthropic", "id_namespace": "provider-api",
                             "lifecycle": "active", "api_efforts": ["low", "medium", "high", "xhigh", "max"],
                             "aliases": [], "sources": ["anthropic"], "pricing": None}
-                           for m in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")]}
+                           for m in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-opus-5-6", "claude-sonnet-5-6",
+                                     "claude-haiku-5-5")]}
 
     def plan(self, candidate, writes=True):
         import orchestrate
@@ -1033,7 +1062,7 @@ class ClaudeHostTests(unittest.TestCase):
     @contextlib.contextmanager
     def subagent_facts(self):
         with mock.patch.dict(self.h.INCLUDED_MODELS, {
-                "claude-sonnet-5-5": {"plans": ["max"], "checked_at": "2026-09-23T10:00:00+00:00",
+                "claude-sonnet-5-6": {"plans": ["max"], "checked_at": "2026-09-23T10:00:00+00:00",
                                       "source": "https://fixture.invalid/errors"},
                 "claude-fable-5-2": {"plans": ["max"], "checked_at": "2026-09-23T10:00:00+00:00",
                                      "source": "https://fixture.invalid/fable", "weekly_share_pct": 50,
@@ -1048,7 +1077,7 @@ class ClaudeHostTests(unittest.TestCase):
         registry["models"].append(dict(registry["models"][0], id="claude-fable-5-2"))
         return registry
 
-    def ranked_plan(self, candidates, task_type="CODE_SIMPLE", order=("claude-sonnet-5-5", "claude-opus-5-5")):
+    def ranked_plan(self, candidates, task_type="CODE_SIMPLE", order=("claude-sonnet-5-6", "claude-opus-5-5")):
         import orchestrate
         policy = {"schema_version": 2, "version": "offline-subagent", "status": "active",
                   "checked_at": NOW, "valid_until": "2026-09-30T00:00:00+00:00",
@@ -1064,17 +1093,17 @@ class ClaudeHostTests(unittest.TestCase):
         with self.subagent_facts():
             obs = self.observe(record=bridge(self.key, five=40, seven=20))
             subs = {c["model"]: c for c in self.h.subagent_candidates(obs, self.subagent_registry())}
-            self.assertEqual(set(subs), {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-haiku-5-5"})
+            self.assertEqual(set(subs), {"claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-haiku-5-5"})
             # D-150: Haiku is included as a subagent (sub-agents page), not as this session's main model.
             self.assertEqual(subs["claude-haiku-5-5"]["agent_model"], "haiku")
             self.assertTrue(subs["claude-haiku-5-5"]["billing"]["model_included"])
             self.assertEqual(subs["claude-haiku-5-5"]["quality_tier"], 2)  # MODEL_TIER_CAP
             self.assertFalse(self.h.inclusion("claude-haiku-5-5", "max", "max_20x", NOW)[0])
             self.assertTrue(self.h.inclusion("claude-haiku-5-5", "max", "max_20x", NOW, transport="host-subagent")[0])
-            sonnet = subs["claude-sonnet-5-5"]
+            sonnet = subs["claude-sonnet-5-6"]
             self.assertEqual((sonnet["id"], sonnet["transport"], sonnet["agent_model"], sonnet["requested_effort"],
                               sonnet["effective_effort"]),
-                             ("claude:subagent:claude-sonnet-5-5", "host-subagent", "sonnet", "xhigh", None))
+                             ("claude:subagent:claude-sonnet-5-6", "host-subagent", "sonnet", "xhigh", None))
             self.assertEqual(sonnet["host_ref"], obs["host_ref"])
             self.assertEqual(sonnet["billing"]["account_ref"], self.h.candidate(obs, self.subagent_registry())["billing"]["account_ref"])
             self.assertTrue(sonnet["billing"]["model_included"])
@@ -1086,7 +1115,7 @@ class ClaudeHostTests(unittest.TestCase):
             node = plan["steps"][0]
             self.assertEqual(plan["status"], "ready", node["errors"])
             self.assertEqual((node["route"]["candidate_id"], node["route"]["transport"]),
-                             ("claude:subagent:claude-sonnet-5-5", "host-subagent"))
+                             ("claude:subagent:claude-sonnet-5-6", "host-subagent"))
             self.assertEqual(node["handoff"]["agent"], {"model": "sonnet", "effort": "xhigh"})
             self.assertEqual(node["selection"]["rank"], 0)
 
@@ -1102,7 +1131,7 @@ class ClaudeHostTests(unittest.TestCase):
                     policy = {"schema_version": 2, "version": "offline-d150", "status": "active",
                               "checked_at": NOW, "valid_until": "2026-09-30T00:00:00+00:00",
                               "sources": {"owner": "https://fixture.invalid/ranking"},
-                              "profiles": {"BULK_LIGHT": [{"model": "claude-sonnet-5-5", "rank": 0, "efforts": efforts,
+                              "profiles": {"BULK_LIGHT": [{"model": "claude-sonnet-5-6", "rank": 0, "efforts": efforts,
                                                            "basis": ["owner"]}]}}
                     request = {"run_id": "d150-fixture", "steps": [
                         {"id": "bulk", "kind": "llm", "task_type": "BULK_LIGHT", "skills": [], "writes": False}]}
@@ -1111,7 +1140,7 @@ class ClaudeHostTests(unittest.TestCase):
                     node = plan["steps"][0]
                     self.assertEqual(plan["status"], "ready", node["errors"])
                     effort = efforts[0]
-                    self.assertEqual(node["route"]["candidate_id"], "claude:subagent:claude-sonnet-5-5@" + effort)
+                    self.assertEqual(node["route"]["candidate_id"], "claude:subagent:claude-sonnet-5-6@" + effort)
                     self.assertEqual(node["route"]["requested_effort"], effort)
                     self.assertEqual(node["handoff"]["agent"], {"model": "sonnet", "effort": effort})
                     self.assertEqual((node["selection"]["mode"], node["selection"]["rank"]), ("ranked", 0))
@@ -1143,10 +1172,41 @@ class ClaudeHostTests(unittest.TestCase):
             for c in (host, *subs):
                 self.assertIn("research", c["capabilities"], c["id"])
             plan = self.ranked_plan([host, *subs], task_type="RESEARCH",
-                                    order=("claude-opus-5-5", "claude-sonnet-5-5"))
+                                    order=("claude-opus-5-5", "claude-sonnet-5-6"))
             node = plan["steps"][0]
             self.assertEqual(plan["status"], "ready", node["errors"])
             self.assertEqual(node["route"]["model"], "claude-opus-5-5")
+
+    def test_d153_subagent_aliases_follow_the_host_claude_code_version(self):
+        # model-config: from v2.1.354 opus and sonnet resolve to Opus 5.6 and Sonnet 5.6; measured 2026-12-23 08:22 KST
+        # (2.1.353 subagents ran claude-opus-5-5/claude-sonnet-5-5, 2.1.356 ran claude-opus-5-6/claude-sonnet-5-6).
+        with self.subagent_facts():
+            for version, expected in (("2.1.356", {"claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-haiku-5-5"}),
+                                      ("2.1.354", {"claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-haiku-5-5"}),
+                                      ("2.1.353", {"claude-fable-5-2", "claude-haiku-5-5"}),
+                                      ("2.1.320", {"claude-haiku-5-5"}),
+                                      ("2.1.292", set()),
+                                      ("2.1.356-beta", set()), (None, set()), (12, set())):
+                with self.subTest(version=version):
+                    obs = self.observe(lines=[turn(version=version)], record=bridge(self.key, five=40, seven=20))
+                    self.assertEqual({c["model"] for c in self.h.subagent_candidates(obs, self.subagent_registry())}, expected)
+            self.assertEqual(self.h.cli_version("2.1.356"), (2, 1, 356))
+            self.assertIsNone(self.h.cli_version("2.1"))
+            # Codex review: a very long digit run is an odd version (None), not an int() ValueError.
+            self.assertIsNone(self.h.cli_version("2.1." + "9" * 4301))
+            obs = self.observe(lines=[turn(version="2.1." + "9" * 4301)], record=bridge(self.key, five=40, seven=20))
+            self.assertEqual(self.h.subagent_candidates(obs, self.subagent_registry()), [])
+            obs = self.observe(record=bridge(self.key, five=40, seven=20))
+            offered = self.h.subagent_candidates(obs, self.subagent_registry())
+            # Each model goes out under the alias that names it on this version (Codex review: a swapped alias
+            # would send an Opus seat to Sonnet).
+            self.assertEqual({c["model"]: c["agent_model"] for c in offered},
+                             {"claude-opus-5-6": "opus", "claude-sonnet-5-6": "sonnet", "claude-fable-5-2": "fable",
+                              "claude-haiku-5-5": "haiku"})
+            sonnet = [c for c in offered if c["agent_model"] == "sonnet"][0]
+            self.assertIn("Claude Code 2.1.356", sonnet["evidence"])
+            # No alias can reach Opus 5.5 or Sonnet 5.5 as a subagent; they stay host or Orca models.
+            self.assertFalse({"claude-opus-5-5", "claude-sonnet-5-5"} & set(self.h.SUBAGENT_ALIASES))
 
     def test_d143_fable_subagent_stops_at_half_the_weekly_limit(self):
         with self.subagent_facts():

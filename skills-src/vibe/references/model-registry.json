@@ -1,9 +1,10 @@
 {
   "schema_version": 1,
-  "version": "2026-12-13.1",
+  "version": "2026-12-23.1",
   "checked_at": "2026-11-16T00:08:40+09:00",
-  "data_as_of": "2026-12-13",
+  "data_as_of": "2026-12-23",
   "notes": [
+    "2026-12-23 재확인·D-153(2026-12-23.1, vibe 2.47.0, Simon \"깃허브 푸시 내용들을 확인하고 스킬을 최신화 및 디벨롭 해줘.\"): 순위표 rank.6 창이 12-21 00:34:25 에, 경로가 있는 모델 사실이 12-20 11:14:40 에 끝나 모든 후보가 REGISTRY_STALE 이었다. 하위 조사 에이전트 3개가 레지스트리 출처를 모델 호출 없이 다시 읽었다(첫 요청 Google 08:05:53 · Anthropic 08:05:58 · OpenAI/xAI 08:06:05 KST, 인용 URL 전부 HTTP 200, ai.google.dev 는 aistudio.google.com/docs 로 301). Google 79건 중 일치 68·다름 3·확인 불가 8, Anthropic 80건 중 68·3·9, OpenAI/xAI 54건 중 51·1·2. 고친 값: gpt-6.2-sol 272K 초과 cache_write null → 5(단가표 \"Long $5.00\"); claude-opus-5-5·claude-sonnet-5-5 의 aliases 를 비움(model-config \"v2.1.354 | opus resolves to Opus 5.6 and sonnet to Sonnet 5.6\", 두 모델 페이지는 Legacy 표시); Opus 5.5 의 빈 released_at·컨텍스트·최대 출력을 모델 페이지 값으로 채움; Hydrogen 설명의 3.8 Flash 이전 대상·Antigravity 기본 모델을 Helium 으로; Argon 의 Antigravity 제거를 \"개인 요금제에서 빠지고 Enterprise 에는 남음(날짜는 현재 페이지에 없음)\"으로. 새 모델: claude-opus-5-6·claude-sonnet-5-6(12-21 출시, Anthropic 이 시작 모델로 권함, Claude Code 2.1.354+ 의 opus·sonnet 별칭), gemini-helium(12-18 GA, changelog \"Succeeding gemini-4-hydrogen\"). gemini-4-hydrogen·claude-opus-5-5·claude-sonnet-5-5 는 generation legacy 로 남기고 사실을 다시 확인했다(Hydrogen 은 Antigravity 전 요금제에 남고, 5.5 두 모델은 Active 이며 Orca 레인이 정식 ID 로 보낸다). canary 는 d131-model-routing.md D-153 절.",
     "2026-12-13 재확인(2026-12-13.1, D-142): 순위표 2026-12-06-rank.1 창이 12-12 22:42:24 에 끝나 모든 작업이 situational 이었고 경로가 있는 모델의 사실도 7일이 지나 REGISTRY_STALE 이었다. 하위 조사 에이전트가 경로가 있던 모델 10개·gemini-4-argon·gpt-6.3-astra 의 출처 27개와 보조 공식 페이지를 모델 호출 없이 다시 읽었다(첫 응답 저장 11:14:40 KST, 전부 HTTP 200; ai.google.dev 8개는 aistudio.google.com/docs 로, Antigravity 4개는 끝 슬래시로 넘어감). 일치 121 · 불일치 4 · 확인불가 5. 불일치는 전부 gemini-4-argon 이었다: lifecycle(12-01 Gemini API deprecated, 12-15 부터 요청이 gemini-4-carbon 으로 간다)과 기간이 지난 도입가(→ $4·$0.20·$20). 둘 다 고쳤다(Argon 은 D-133 부터 경로 밖이라 배정은 그대로). 확인불가: gpt-6.2-sol·gpt-6.2-astra 의 api_efforts(모델 페이지에 허용 목록 없이 none 거부만 있음), claude-opus-5-5 별칭 opus(인용 출처 cl_billing 의 2.1.280 행으로만 확인), Argon source_updated_at, grok-4.7 의 정확히 200,000 경계 문구. 예고: Gemini 4 전 모델 캐시 쓰기가 2027-01-12 부터 기본 입력 단가의 1.25배가 된다(지금 cache_write null 은 그날까지 유효). 그 밖에 12-05 이후 Anthropic·xAI 모델 변화는 없다. 그래서 경로가 있는 모델의 routing_checked_at 을 11:14:40 으로 옮겼다.",
     "2026-12-13 D-142(2026-12-13.1, vibe 2.34.0, Simon \"vibe 스킬 관련 해서, gpt 업데이트 가 있어. 확인하고 배정하자.\"): OpenAI 가 12-11 GPT-6.3 Astra 를 새 플래그십으로 냈다. 공식 모델 페이지(developers.openai.com/api/docs/models/gpt-6.3-astra 와 .md, 11:19 KST HTTP 200)가 Model ID gpt-6.3-astra, 고정 effort low·medium·high·xhigh·max(persistent reasoning 은 effort 를 비우는 별도 모드라 HARNESS_MODES), Fast 지원·Ultrafast 미지원, 컨텍스트 1,050,000·입력 922,000·출력 128,000, 단가 $8·캐시 $0.40·캐시 쓰기 $10(30분)·출력 $40, 272K 초과 요청 전체 $16·$0.80·$60·캐시 쓰기 $20 을 적는다. latest-model 안내는 6.2 Astra 에서 모델 이름만 바꾸라고 한다. Codex 0.177.4 계정 목록(plan prolite)에 gpt-6.3-astra 가 있고 6.2 Astra 는 Previous generation 이다. 그래서 gpt-6.3-astra 를 등록하고 gpt-6.2-astra 는 generation legacy 로 남겼다(계정 목록에 남아 있어 lifecycle 은 active). legacy_lane_migration 의 Astra 계열 후보를 모두 gpt-6.3-astra 로 옮겼다.",
     "2026-12-05 벤더별 최신화(2026-12-05.2, vibe 2.31.0, 허브 D-138, Simon \"벤더별 모델 최신화 해서 업데이트 하자\"): 하위 조사 에이전트가 4사 공식 모델 목록·변경 기록·뉴스를 모델 호출 없이 다시 읽었다(23:37 KST). 경로 대상보다 새로운 범용 텍스트·코딩 모델은 없다. Anthropic 최신 4종 Fable 5.2·Opus 5.5·Sonnet 5.5·Haiku 5.5(Mythos 5.2 는 인증 조직 한정이라 미등록), OpenAI GPT-6.2 Astra·Sol(Codex 는 12-02 에 GPT-5.6 Sol·Terra 를 선택 목록에서 뺐고 12-23 부터 기존 스레드를 GPT-6.2 Sol·GPT-6.1 Terra 로 옮긴다), Google Neon·Carbon·Hydrogen(12-02 gemini-4-live·live-translate 는 Live API 전용), xAI grok-4.7. 새 은퇴 공지는 미등록 claude-opus-4-5-20251101(2027-01-22) 뿐이다. 바뀐 것은 xAI 출처 주소 하나다: docs.x.ai 가 docs.grok.com 같은 경로로 301 영구 이전돼(5개 경로 확인) model_registry.py 의 xAI 출처 호스트에 docs.grok.com 을 더하고 x_* 출처 6개를 docs.grok.com 주소로 바꿨다(23:39 KST 전부 HTTP 200). 사실 값과 routing_checked_at 은 그대로다.",
@@ -44,6 +45,11 @@
     "oa_old_luna": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
     "oa_daybreak": "https://developers.openai.com/api/docs/models/gpt-daybreak-blue-latest",
     "oa_pricing": "https://developers.openai.com/api/docs/pricing",
+    "cl_opus56": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+    "cl_sonnet56": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+    "cl_news56": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+    "cl_opus55": "https://platform.claude.com/docs/en/models/opus-5-5/overview",
+    "cl_errors": "https://code.claude.com/docs/en/errors",
     "cl_models": "https://platform.claude.com/docs/en/models/overview",
     "cl_sonnet55": "https://platform.claude.com/docs/en/models/sonnet-5-5/overview",
     "cl_haiku55": "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
@@ -76,7 +82,10 @@
     "gg_carbon": "https://ai.google.dev/gemini-api/docs/models/gemini-4-carbon",
     "gg_antigravity_hydrogen": "https://antigravity.google/blog/gemini-4-hydrogen-in-google-antigravity",
     "gg_antigravity_carbon": "https://antigravity.google/blog/gemini-4-carbon-in-google-antigravity",
-    "gg_antigravity_models": "https://antigravity.google/docs/models"
+    "gg_antigravity_models": "https://antigravity.google/docs/models",
+    "gg_helium": "https://ai.google.dev/gemini-api/docs/models/gemini-helium",
+    "gg_antigravity_helium": "https://antigravity.google/blog/gemini-helium-in-google-antigravity",
+    "gg_choose": "https://ai.google.dev/gemini-api/docs/choosing-a-model"
   },
   "legacy_lane_migration": {
     "gemini-4-argon": {"candidate": "gemini-4-argon", "status": "keep-model-orca-unverified"},
@@ -100,16 +109,17 @@
     "gpt-6-luna": {"candidate": "claude-haiku-5-5", "status": "held-withdrawn-by-owner"},
     "gpt-5.6-luna": {"candidate": "claude-haiku-5-5", "status": "held-withdrawn-by-owner"},
     "gpt-daybreak-blue-latest": {"candidate": "gpt-daybreak-blue-latest", "status": "keep-security-pin-resolve-per-run"},
-    "gemini-3.8-flash": {"candidate": "gemini-4-hydrogen", "status": "keep-model-orca-unverified"},
-    "gemini-4-hydrogen": {"candidate": "gemini-4-hydrogen", "status": "keep-model-orca-unverified"},
+    "gemini-3.8-flash": {"candidate": "gemini-helium", "status": "keep-model-orca-unverified"},
+    "gemini-4-hydrogen": {"candidate": "gemini-helium", "status": "keep-model-orca-unverified"},
+    "gemini-helium": {"candidate": "gemini-helium", "status": "keep-model-orca-unverified"},
     "grok-4.6": {"candidate": "grok-4.7", "status": "pending-quota-and-canary"},
     "grok-4.7": {"candidate": "grok-4.7", "status": "pending-quota-and-canary"}
   },
   "models": [
-    {"id": "gpt-6.2-sol", "surface": "codex", "vendor": "openai", "lifecycle": "active", "routing_checked_at": "2026-12-13T11:14:40+09:00", "id_namespace": "provider-api", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": [], "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "2", "cached_input": "0.1", "output": "10", "cache_write": "2.5", "tiers": [{"above_input_tokens": 272000, "input": "4", "cached_input": "0.2", "output": "15", "cache_write": null}], "note": "cache_write is the 30-minute retention price; 12-hour retention is $5. Requests with more than 272K input tokens pay double input and cache rates and 1.5x output for the whole request. Batch (50%), Fast (2x) and Ultrafast (3x through 2027-02-28, then 6x) are separate."}, "sources": ["oa_sol62"]},
-    {"id": "gpt-6.3-astra", "surface": "codex", "vendor": "openai", "lifecycle": "active", "routing_checked_at": "2026-12-13T11:14:40+09:00", "id_namespace": "provider-api", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": [], "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "8", "cached_input": "0.4", "output": "40", "cache_write": "10", "tiers": [{"above_input_tokens": 272000, "input": "16", "cached_input": "0.8", "output": "60", "cache_write": "20"}], "note": "cache_write is the 30-minute retention price; 12-hour retention is $20 (short context) or $40 (above 272K). Requests with more than 272K input tokens pay the tier rates for the whole request. Batch (50%) and Fast (2x) are separate; Ultrafast is not supported. Persistent reasoning omits reasoning effort and is a harness mode, not a worker effort."}, "sources": ["oa_astra63", "oa_latest63"]},
+    {"id": "gpt-6.2-sol", "surface": "codex", "vendor": "openai", "lifecycle": "active", "routing_checked_at": "2026-12-23T08:06:05+09:00", "id_namespace": "provider-api", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": [], "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "2", "cached_input": "0.1", "output": "10", "cache_write": "2.5", "tiers": [{"above_input_tokens": 272000, "input": "4", "cached_input": "0.2", "output": "15", "cache_write": "5"}], "note": "cache_write is the 30-minute retention price; 12-hour retention is $5. Requests with more than 272K input tokens pay double input and cache rates and 1.5x output for the whole request. Batch (50%), Fast (2x) and Ultrafast (3x through 2027-02-28, then 6x) are separate."}, "sources": ["oa_sol62"]},
+    {"id": "gpt-6.3-astra", "surface": "codex", "vendor": "openai", "lifecycle": "active", "routing_checked_at": "2026-12-23T08:06:05+09:00", "id_namespace": "provider-api", "released_at": "2026-12-11", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": [], "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "8", "cached_input": "0.4", "output": "40", "cache_write": "10", "tiers": [{"above_input_tokens": 272000, "input": "16", "cached_input": "0.8", "output": "60", "cache_write": "20"}], "note": "cache_write is the 30-minute retention price; 12-hour retention is $20 (short context) or $40 (above 272K). Requests with more than 272K input tokens pay the tier rates for the whole request. Batch (50%) and Fast (2x) are separate; Ultrafast is not supported. Persistent reasoning omits reasoning effort and is a harness mode, not a worker effort."}, "sources": ["oa_astra63", "oa_latest63"]},
     {"id": "gpt-6.2-astra", "surface": "codex", "vendor": "openai", "lifecycle": "active", "generation": "legacy", "id_namespace": "provider-api", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": [], "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "8", "cached_input": "0.4", "output": "40", "cache_write": "10", "tiers": [{"above_input_tokens": 272000, "input": "16", "cached_input": "0.8", "output": "60", "cache_write": null}], "note": "cache_write is the 30-minute retention price; 12-hour retention is $20. Requests with more than 272K input tokens pay double input and cache rates and 1.5x output for the whole request. Batch (50%), Fast (2x) and Ultrafast (3x through 2027-02-28, then 6x) are separate."}, "sources": ["oa_astra62"]},
-    {"id": "gemini-4-neon", "surface": "antigravity", "vendor": "google", "lifecycle": "active", "routing_checked_at": "2026-12-13T11:14:40+09:00", "id_namespace": "provider-api", "api_efforts": ["low", "medium", "high", "xhigh"], "aliases": [], "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "3", "cached_input": "0.15", "output": "15", "cache_write": null, "note": "Standard paid rate, flat (no long-context tier); not on the free tier. Batch, Flex and Priority have other rates. Output includes thinking tokens."}, "sources": ["gg_neon"]},
+    {"id": "gemini-4-neon", "surface": "antigravity", "vendor": "google", "lifecycle": "active", "routing_checked_at": "2026-12-23T08:05:53+09:00", "id_namespace": "provider-api", "released_at": "2026-11-18", "api_efforts": ["low", "medium", "high", "xhigh"], "aliases": [], "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "3", "cached_input": "0.15", "output": "15", "cache_write": null, "note": "Standard paid rate, flat (no long-context tier); not on the free tier. Batch, Flex and Priority have other rates. Output includes thinking tokens."}, "sources": ["gg_neon"]},
     {
       "id": "gpt-6.1-sol", "surface": "codex", "vendor": "openai", "lifecycle": "active",
       "id_namespace": "provider-api",
@@ -152,12 +162,24 @@
       "sources": ["oa_terra61", "oa_changelog", "oa_pricing", "oa_deprecations"]
     },
     {
-      "id": "claude-opus-5-5", "routing_checked_at": "2026-12-13T11:14:40+09:00", "surface": "claude", "vendor": "anthropic", "lifecycle": "active",
+      "id": "claude-opus-5-6", "routing_checked_at": "2026-12-23T08:05:58+09:00", "surface": "claude", "vendor": "anthropic", "lifecycle": "active",
       "id_namespace": "provider-api",
-      "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": ["opus"],
-      "retirement_not_before": "2027-09-22", "thinking": "adaptive_always_on",
+      "released_at": "2026-12-21", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": ["opus"],
+      "context_tokens": 1000000, "max_output_tokens": 128000,
+      "retirement_not_before": "2027-12-21", "thinking": "adaptive_always_on",
+      "transport_note": "Claude Code 2.1.354+ is required (model-config: \"Use Claude Code v2.1.354 or later with Opus 5.6 and Sonnet 5.6\"); from 2.1.354 the opus alias resolves to Opus 5.6. The default effort is medium. It is the default model for Pro, Max, Ultra, Team and the Anthropic API; Enterprise defaults to Opus 5.5 unless the organization allows 5.6. The models overview names it the place to start. The API requires 30-day data retention (400 otherwise unless the organization is eligible for zero data retention). Public facts do not prove this account's included usage or model access.",
       "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "4", "cached_input": "0.2", "output": "20", "cache_write": null, "note": "5-minute cache write is $5/MTok and 1-hour cache write is $8/MTok; the single cache_write field cannot safely represent both."},
-      "sources": ["cl_models", "cl_effort", "cl_pricing", "cl_lifecycle"]
+      "sources": ["cl_opus56", "cl_news56", "cl_models", "cl_effort", "cl_pricing", "cl_lifecycle", "cl_billing"]
+    },
+    {
+      "id": "claude-opus-5-5", "routing_checked_at": "2026-12-23T08:05:58+09:00", "surface": "claude", "vendor": "anthropic", "lifecycle": "active",
+      "id_namespace": "provider-api",
+      "generation": "legacy", "released_at": "2026-09-22", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": [],
+      "context_tokens": 1000000, "max_output_tokens": 128000,
+      "retirement_not_before": "2027-09-22", "thinking": "adaptive_always_on",
+      "transport_note": "Active (legacy): the model page recommends migrating to Opus 5.6. From Claude Code 2.1.354 the opus alias resolves to Opus 5.6, so Opus 5.5 is reached only by its exact ID (the Orca lane sends it). Enterprise still defaults to it unless the organization allows Opus 5.6.",
+      "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "4", "cached_input": "0.2", "output": "20", "cache_write": null, "note": "5-minute cache write is $5/MTok and 1-hour cache write is $8/MTok; the single cache_write field cannot safely represent both."},
+      "sources": ["cl_opus55", "cl_models", "cl_effort", "cl_pricing", "cl_lifecycle", "cl_billing"]
     },
     {
       "id": "claude-fable-5-1", "surface": "claude", "vendor": "anthropic", "lifecycle": "active",
@@ -170,7 +192,7 @@
       "sources": ["cl_models", "cl_effort", "cl_pricing", "cl_lifecycle", "cl_billing"]
     },
     {
-      "id": "claude-fable-5-2", "routing_checked_at": "2026-12-13T11:14:40+09:00", "surface": "claude", "vendor": "anthropic", "lifecycle": "active",
+      "id": "claude-fable-5-2", "routing_checked_at": "2026-12-23T08:05:58+09:00", "surface": "claude", "vendor": "anthropic", "lifecycle": "active",
       "id_namespace": "provider-api",
       "released_at": "2026-11-09", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": ["fable"],
       "context_tokens": 1000000, "max_output_tokens": 128000,
@@ -181,12 +203,22 @@
       "sources": ["cl_fable52", "cl_fable52_docs", "cl_models", "cl_effort", "cl_pricing", "cl_lifecycle", "cl_billing"]
     },
     {
-      "id": "claude-sonnet-5-5", "routing_checked_at": "2026-12-13T11:14:40+09:00", "surface": "claude", "vendor": "anthropic", "lifecycle": "active",
+      "id": "claude-sonnet-5-6", "routing_checked_at": "2026-12-23T08:05:58+09:00", "surface": "claude", "vendor": "anthropic", "lifecycle": "active",
       "id_namespace": "provider-api",
-      "released_at": "2026-09-28", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": ["sonnet"],
+      "released_at": "2026-12-21", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": ["sonnet"],
+      "context_tokens": 1000000, "max_output_tokens": 128000,
+      "retirement_not_before": "2027-12-21", "thinking": "adaptive_always_on",
+      "transport_note": "Claude Code 2.1.354+ is required; from 2.1.354 the sonnet alias resolves to Sonnet 5.6 on the Anthropic API and every listed provider (Claude apps gateway rows are set by the gateway). The default effort is medium. Thinking is always on: \"disabled\" and \"between_tools\" return 400. Public facts do not prove this account's included usage or model access.",
+      "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "2", "cached_input": "0.1", "output": "10", "cache_write": null, "note": "5-minute cache write is $2.50/MTok and 1-hour cache write is $4/MTok; the single cache_write field cannot safely represent both."},
+      "sources": ["cl_sonnet56", "cl_news56", "cl_models", "cl_effort", "cl_pricing", "cl_lifecycle", "cl_billing"]
+    },
+    {
+      "id": "claude-sonnet-5-5", "routing_checked_at": "2026-12-23T08:05:58+09:00", "surface": "claude", "vendor": "anthropic", "lifecycle": "active",
+      "id_namespace": "provider-api",
+      "generation": "legacy", "released_at": "2026-09-28", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": [],
       "context_tokens": 1000000, "max_output_tokens": 128000,
       "retirement_not_before": "2027-09-28", "thinking": "adaptive",
-      "transport_note": "Claude Code 2.1.284+ is required; its default effort is medium while the API default is high. The sonnet alias varies by provider. Recalibrate against Sonnet 5 instead of inheriting its effort; public facts do not prove this account's included usage or model access.",
+      "transport_note": "Active (legacy): the model page recommends migrating to Sonnet 5.6. Claude Code 2.1.284+ is required; its default effort is medium while the API default is high. From Claude Code 2.1.354 the sonnet alias resolves to Sonnet 5.6, so Sonnet 5.5 is reached only by its exact ID. Public facts do not prove this account's included usage or model access.",
       "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "2", "cached_input": "0.1", "output": "10", "cache_write": null, "note": "5-minute cache write is $2.50/MTok and 1-hour cache write is $4/MTok; the single cache_write field cannot safely represent both."},
       "sources": ["cl_sonnet55", "cl_models", "cl_effort", "cl_pricing", "cl_billing"]
     },
@@ -199,7 +231,7 @@
       "sources": ["cl_old_sonnet", "cl_models", "cl_effort", "cl_pricing", "cl_lifecycle"]
     },
     {
-      "id": "claude-haiku-5-5", "routing_checked_at": "2026-12-13T11:14:40+09:00", "surface": "claude", "vendor": "anthropic", "lifecycle": "active",
+      "id": "claude-haiku-5-5", "routing_checked_at": "2026-12-23T08:05:58+09:00", "surface": "claude", "vendor": "anthropic", "lifecycle": "active",
       "id_namespace": "provider-api",
       "released_at": "2026-10-07", "api_efforts": ["low", "medium", "high", "xhigh", "max"], "aliases": ["haiku"],
       "context_tokens": 1000000, "max_output_tokens": 128000,
@@ -220,21 +252,30 @@
       "id_namespace": "provider-api", "released_at": "2026-10-13",
       "api_efforts": ["low", "medium", "high"], "aliases": [], "source_updated_at": "2026-10-16",
       "context_tokens": 1048576, "max_output_tokens": 65536,
-      "transport_note": "Deprecated on the Gemini API (changelog 2026-12-01, model page read 2026-12-13): from 2026-12-15 it is no longer selectable in Google AI Studio and API requests to gemini-4-argon route to gemini-4-carbon. Antigravity removes Gemini 4 Argon on 2026-11-30 (antigravity.google/docs/models, read 2026-11-28); D-133 moved its /vibe roles to gemini-4-carbon and the key stays for the ledger. GA (stable) on the Gemini API since 2026-10-13; thinking level default medium. The context window is unified input+output; 65,536 is the default synchronous output cap (up to 1,048,576 with long decode). Paid tier only, not on the Gemini API free tier. In Antigravity the Google post says AI Pro and Ultra, the blog.google post says Ultra; agy 1.4.1 on this PC lists gemini-4-argon-low/medium/high. Public facts do not prove this account's included usage.",
+      "transport_note": "Deprecated on the Gemini API (changelog 2026-12-01, model page read 2026-12-13): from 2026-12-15 it is no longer selectable in Google AI Studio and API requests to gemini-4-argon route to gemini-4-carbon. Antigravity dropped Gemini 4 Argon from its personal plans (Free, Plus, Pro, Ultra) and keeps it for Gemini Enterprise only (antigravity.google/docs/models, re-read 2026-12-23; the page no longer gives the 2026-11-30 date read on 2026-11-28); D-133 moved its /vibe roles to gemini-4-carbon and the key stays for the ledger. GA (stable) on the Gemini API since 2026-10-13; thinking level default medium. The context window is unified input+output; 65,536 is the default synchronous output cap (up to 1,048,576 with long decode). Paid tier only, not on the Gemini API free tier. In Antigravity the Google post says AI Pro and Ultra, the blog.google post says Ultra; agy 1.4.1 on this PC lists gemini-4-argon-low/medium/high. Public facts do not prove this account's included usage.",
       "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "4", "cached_input": "0.2", "output": "20", "cache_write": null, "note": "Standard rate since 2026-12-01 (the introductory $2 / $0.10 / $10 ended 2026-11-30, Gemini API changelog Dec 1). Output includes thinking tokens. Implicit caching only (no explicit cache storage price). Flat rate, no >200k tier."},
       "sources": ["gg_argon", "gg_argon_new", "gg_pricing", "gg_thinking", "gg_changelog", "gg_antigravity_argon"]
     },
     {
-      "id": "gemini-4-hydrogen", "routing_checked_at": "2026-12-13T11:14:40+09:00", "surface": "antigravity", "vendor": "google", "lifecycle": "active",
-      "id_namespace": "provider-api", "released_at": "2026-11-12",
+      "id": "gemini-4-hydrogen", "routing_checked_at": "2026-12-23T08:05:53+09:00", "surface": "antigravity", "vendor": "google", "lifecycle": "active",
+      "id_namespace": "provider-api", "generation": "legacy", "released_at": "2026-11-12",
       "api_efforts": ["low", "medium", "high", "xhigh"], "aliases": [],
       "context_tokens": 1048576, "max_output_tokens": 65536,
-      "transport_note": "GA (stable) on the Gemini API since 2026-11-12; thinking level default high. Google positions it for fast everyday coding and agentic work and as the migration target for Gemini 3.8 Flash; it is the default model for the Antigravity agent in Gemini Managed Agents. Available on the Gemini API free tier. In Antigravity it is available on all plans and is the default model for Free, Google AI Plus and standard Google AI Pro trial accounts (antigravity.google/docs/models, 2026-12-05); agy 1.5.25 on this PC lists gemini-4-hydrogen-low/medium/high/xhigh. Public facts do not prove this account's included usage.",
+      "transport_note": "GA (stable) on the Gemini API since 2026-11-12; thinking level default high; no shutdown date announced. Gemini Helium succeeds it (changelog 2026-12-18 \"Succeeding gemini-4-hydrogen\"; the choosing-a-model upgrade table maps gemini-4-hydrogen and gemini-3.8-flash to gemini-helium), and D-153 moved its /vibe roles to gemini-helium; the key stays for the ledger. It is still the default model for the Antigravity agent in Gemini Managed Agents. In Antigravity Helium is now the default for Free, Google AI Plus and standard Google AI Pro trial accounts and \"Gemini Hydrogen also remains available on all plans\" (antigravity.google/docs/models, re-read 2026-12-23); agy 1.6.2 on this PC lists gemini-4-hydrogen-low/medium/high/xhigh. Public facts do not prove this account's included usage.",
       "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "1.5", "cached_input": "0.075", "output": "7.5", "cache_write": null, "note": "Standard paid rate, flat (no long-context tier); Priority, Batch and Flex have other rates. Output includes thinking tokens."},
-      "sources": ["gg_hydrogen", "gg_pricing", "gg_thinking", "gg_changelog", "gg_antigravity_hydrogen", "gg_antigravity_models"]
+      "sources": ["gg_hydrogen", "gg_pricing", "gg_thinking", "gg_changelog", "gg_antigravity_hydrogen", "gg_antigravity_models", "gg_choose"]
     },
     {
-      "id": "gemini-4-carbon", "routing_checked_at": "2026-12-13T11:14:40+09:00", "surface": "antigravity", "vendor": "google", "lifecycle": "active",
+      "id": "gemini-helium", "routing_checked_at": "2026-12-23T08:05:53+09:00", "surface": "antigravity", "vendor": "google", "lifecycle": "active",
+      "id_namespace": "provider-api", "released_at": "2026-12-18",
+      "api_efforts": ["minimal", "low", "medium", "high", "xhigh"], "aliases": [],
+      "context_tokens": 1048576, "max_output_tokens": 65536,
+      "transport_note": "GA (stable) on the Gemini API since 2026-12-18 and the successor to Gemini 4 Hydrogen (changelog \"Succeeding gemini-4-hydrogen\"). The model code has no \"4-\" (gemini-helium). Thinking minimal, low, medium, high (default), xhigh on the API; Antigravity offers Low, Medium, High (default) and Extra. Context 1,048,576 on the API with 65,536 default output per request (up to 1,048,576 in the unified window); inside Antigravity the context is up to 512K. Available on the Gemini API free tier. In Antigravity it is on all plans, the default for Free, Google AI Plus and standard Google AI Pro trial accounts and the Orchestrator executor's default; the plans page lists it in the shared Gemini quota. agy 1.6.2 on this PC lists gemini-helium-low/medium/high/xhigh, and /usage puts it in the Gemini Models group. Public facts do not prove this account's included usage.",
+      "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "1.5", "cached_input": "0.075", "output": "7.5", "cache_write": null, "note": "Standard paid rate, flat (no long-context tier); Batch and Flex $0.75 / $0.0375 / $3.75, Priority $2.70 / $0.135 / $13.50. Implicit caching only today; from 2027-01-12 cache writes on all Gemini 4 models cost 1.25x the tier's base input rate (Batch excluded). Output includes thinking tokens."},
+      "sources": ["gg_helium", "gg_pricing", "gg_thinking", "gg_changelog", "gg_antigravity_helium", "gg_antigravity_models", "gg_choose"]
+    },
+    {
+      "id": "gemini-4-carbon", "routing_checked_at": "2026-12-23T08:05:53+09:00", "surface": "antigravity", "vendor": "google", "lifecycle": "active",
       "id_namespace": "provider-api", "released_at": "2026-11-10",
       "api_efforts": ["low", "medium", "high"], "aliases": [],
       "context_tokens": 1048576, "max_output_tokens": 65536,
@@ -250,7 +291,7 @@
       "sources": ["gg_pro", "gg_thinking", "gg_pricing"]
     },
     {
-      "id": "grok-4.7", "routing_checked_at": "2026-12-13T11:14:40+09:00", "surface": "grok", "vendor": "xai", "lifecycle": "active",
+      "id": "grok-4.7", "routing_checked_at": "2026-12-23T08:06:05+09:00", "surface": "grok", "vendor": "xai", "lifecycle": "active",
       "id_namespace": "provider-api",
       "api_efforts": ["low", "medium", "high", "xhigh"], "aliases": ["grok-4.7-latest"], "released_at": "2026-09-21", "context_tokens": 500000,
       "pricing": {"scope": "direct-api-standard-usd-per-million-tokens", "input": "2", "cached_input": "0.5", "output": "6", "cache_write": null, "tiers": [{"above_input_tokens": 200000, "input": "4", "cached_input": "1", "output": "12"}], "note": "The model page markdown applies the higher rate once a prompt reaches 200k tokens; the release notes say above 200k, and the model page HTML says exceed. Treat exactly 200,000 input tokens as the higher tier."},

@@ -71,12 +71,14 @@ class ArgvTests(unittest.TestCase):
         # that limit; the prose-only Carbon medium lane and slugs outside the lanes keep 600 s.
         def limit(argv):
             return argv[argv.index("--print-timeout") + 1]
-        for model in ("gemini-4-carbon-high", "gemini-4-neon-high", "gemini-4-neon-medium", "gemini-4-hydrogen-medium"):
+        for model in ("gemini-4-carbon-high", "gemini-4-neon-high", "gemini-4-neon-medium", "gemini-helium-medium"):
             with self.subTest(model=model):
                 long = m.build_argv(["agy"], model, "CODE_REVIEW_FINAL")
                 self.assertEqual(limit(long), "1800s")
                 self.assertEqual(m.wall_timeout(long), 1860)
-        for model in ("gemini-4-carbon-medium", "gemini-4-neon-xhigh", "gemini-4-hydrogen-xhigh", "gemini-4-hydrogen-low"):
+        # D-153: the retired Hydrogen lane and Helium slugs outside the lanes keep 600 s.
+        for model in ("gemini-4-carbon-medium", "gemini-4-neon-xhigh", "gemini-4-hydrogen-xhigh", "gemini-4-hydrogen-low",
+                      "gemini-4-hydrogen-medium", "gemini-helium-low", "gemini-helium-high"):
             with self.subTest(model=model):
                 argv = m.build_argv(["agy"], model, "CODE_REVIEW")
                 self.assertEqual(limit(argv), "600s")

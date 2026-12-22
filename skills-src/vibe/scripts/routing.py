@@ -241,6 +241,13 @@
 #   Sol 자리는 그대로 gpt-6.2-sol 이다 — 6.3 Sol 은 없다. 새 'persistent' 단계(몇 시간~하루 자율 작업)는
 #   일반 워커 effort 가 아니다: model_registry.HARNESS_MODES 가 ultra 처럼 뺀다.
 #   canary: references/d131-model-routing.md 의 D-142 절(6.3 대 6.2 Astra 같은 과제 3개 · xhigh · 읽기 전용).
+#
+# ── 2026-12-23 D-153 — Gemini Hydrogen 자리를 gemini-helium 으로 (2.47.0) ──
+#   Simon 지시("스킬을 최신화 및 디벨롭") · PR #249 검토안 A · 35.8 1단 · D-91 세대 교체 원칙.
+#   Google 이 2026-12-18 Gemini Helium 을 Hydrogen 의 후속으로 냈고 agy 1.6.2 목록에 gemini-helium-{low|medium|high|xhigh}
+#   가 있다(슬러그에 "4-" 가 없다 → agy_lanes.family_of). C-platform 1순위와 그 산출물 규칙을 gemini-helium 으로 옮기고
+#   gemini-4-hydrogen 키는 원장 호환용으로 남긴다. dispatch "unavailable"(D-28 #12)은 그대로다.
+#   canary: references/d131-model-routing.md 의 D-153 절(Helium 대 Hydrogen medium 같은 과제 · agy --print · 읽기 전용).
 import hashlib
 import json
 import os
@@ -542,9 +549,20 @@ LANES = {
         # dispatch 는 gemini-3.8-flash 와 같은 "unavailable" 이다(D-28 #12 — Orca antigravity 워커로는 과제가 전달되지 않았다).
         #   Orca 도움말은 이제 Antigravity 도 --model 을 받는다고 적지만 과제 전달 재측정(M6) 전에는 바꾸지 않는다.
         #   필요하면 CLI 직행(agy --print). canary: agy --print 1회(2026-11-16 · high · 4.5초 · 정답 · 모델 필드 없음).
+        # D-153 (2026-12-23): C-platform 1순위는 후속 gemini-helium 이다. 이 키는 원장 호환용(우선순위 밖)이다.
         "cli": "antigravity", "cli_binary": "agy",
         "vendor": "gemini", "effort_style": "slug-suffix",
-        "top": "xhigh", "std": "high", "ctx": "Gemini 4 Hydrogen · 1M 통합 · API 단가 $1.50/$7.50 · D-125",
+        "top": "xhigh", "std": "high", "ctx": "Gemini 4 Hydrogen · 1M 통합 · API 단가 $1.50/$7.50 · D-125 원장 호환용(우선순위 밖)",
+        "dispatch": "unavailable",
+        "orca_efforts": ("low", "medium", "high", "xhigh"),
+    },
+    "gemini-helium": {
+        # D-153 (2026-12-23) — gemini-4-hydrogen 의 후속(2026-12-18 출시 · 같은 단가). agy 1.6.2 목록:
+        #   gemini-helium-{low|medium|high|xhigh}. 저강도(low)에서 환각 보고가 있어 /vibe 순위표는 medium 을 쓴다.
+        # dispatch 는 hydrogen 과 같은 "unavailable" 이다(D-28 #12). 필요하면 CLI 직행(agy --print).
+        "cli": "antigravity", "cli_binary": "agy",
+        "vendor": "gemini", "effort_style": "slug-suffix",
+        "top": "xhigh", "std": "high", "ctx": "Gemini Helium · 1M 통합 · API 단가 $1.50/$7.50 · D-153",
         "dispatch": "unavailable",
         "orca_efforts": ("low", "medium", "high", "xhigh"),
     },
@@ -706,7 +724,8 @@ CLASS_LANES = {
     # D-28 #7: gemini 는 dispatch "unavailable" 이라 기본 채움이 건너뛴다(#12) — D-101 부터 오늘 기본은 opus 다
     #   (그 전에는 sol). opus·astra 가 BigQuery·Firebase 작업을 대신할 수 있는지는 미확인.
     # D-125 (2026-11-16): 1순위 gemini-3.8-flash → gemini-4-hydrogen (3.8 Flash 후속 · dispatch unavailable 그대로).
-    "C-platform": ["gemini-4-hydrogen", "claude-opus-5-5", "gpt-6.3-astra"],
+    # D-153 (2026-12-23): 1순위 gemini-4-hydrogen → gemini-helium (Hydrogen 후속 · dispatch unavailable 그대로).
+    "C-platform": ["gemini-helium", "claude-opus-5-5", "gpt-6.3-astra"],
     "D":          ["claude-opus-5-5"],            # 고정
     "N":          [],                             # 모델 미사용 — orca CLI
 }
@@ -881,12 +900,13 @@ EXPLORE_EXCLUDE = {"synthesis", "security-artifact-gate", "security-bizlogic-2nd
 # ── 레인별 산출물 제약 (발주 §6) ────────────────────────────────
 OUTPUT_RULES = {
     # D-125 (2026-11-16): C 클래스 1순위 규칙이라 1순위와 함께 옮겼다(옛 키 grok-4.6 · gemini-3.8-flash).
+    # D-153 (2026-12-23): C-platform 규칙은 gemini-4-hydrogen 에서 gemini-helium 으로 옮겼다.
     "grok-4.7": {
         "allow": "CSV · 카운트 · 분류 라벨만",
         "deny":  "서술 결론 · 인과 추정 · 200K 초과 입력(과금 2배)",
         "why":   "사실 신뢰도가 4레인 중 최약. 합계는 D 레인이 산술 재검산한다",
     },
-    "gemini-4-hydrogen": {
+    "gemini-helium": {
         "allow": "발견 목록 + 탐색 드라이브 · 제외 경로 · 스캔 파일 수",
         "deny":  "범위 없는 '0건' 반환 · 무인 장기 루프 단독 배치",
         "why":   "부재 보고 오류가 직전 라운드 오류 5건 중 3건의 원인",

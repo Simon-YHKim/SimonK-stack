@@ -7,8 +7,8 @@ its file, including sections that this text calls "above" or "below".
 
 Screen work follows Simon's D-143 order, observed by `scripts/collect_gui_tools.py` (`--codex-computer-use` adds the Terra
 lane): GPT dots for a public or connected-app screen (a card Simon pastes; the step waits on Simon), local Playwright headless,
-GPT-6.1 Terra @medium through Codex Computer Use (attended, once), then this session's Computer Use on Opus 5.5 at
-medium or above (D-150). Grok
+GPT-6.1 Terra @medium through Codex Computer Use (attended, once), then this session's Computer Use on Opus 5.6 or 5.5
+at medium or above (D-150, D-153). Grok
 Bot runs only when Simon names it. Login and payment never run on this PC; confirm each submit/publish/delete/settings
 change with Simon. See [screen work order](#screen-work-order-d-129-d-143).
 
@@ -81,7 +81,7 @@ D-129 (Simon, 2026-11-16) let the host's own GUI tools take screen work when Gro
 | 0 | `dots` | Simon, in ChatGPT dots on its own cloud computer | `kind: dots-card` |
 | 1 | `playwright` | this host, headless and isolated | `kind: host-gui` |
 | 2 | `codex-computer-use` | GPT-6.1 Terra @medium through Codex Computer Use on this PC (D-150) | `kind: codex-computer-use` |
-| 3 | `computer-use` | this Claude session on Opus 5.5 at medium or above (D-150) | `kind: host-gui` |
+| 3 | `computer-use` | this Claude session on Opus 5.6 or 5.5 at medium or above (D-150, D-153) | `kind: host-gui` |
 
 Without a usable table the D-129 order applies in `situational` mode (`playwright`, `claude-in-chrome`,
 `computer-use`); dots and Terra need the table.
@@ -129,7 +129,7 @@ and the Store treat them like any other route. The host performs the step with i
 | node `screen_actions` has no `login` or `payment` (the host never types credentials or payment details) | `GUI_ACTION_NEEDS_BOT` |
 | Playwright: headless and isolated, pointer-lock guard present, node not `signed_in` | `GUI_PLAYWRIGHT_NOT_HEADLESS_ISOLATED`, `GUI_POINTER_LOCK_UNGUARDED`, `GUI_NEEDS_SIGNED_IN_BROWSER` |
 | Chrome and Computer Use: `interactive` (Simon at this session) | `GUI_REQUIRES_INTERACTIVE_HOST` |
-| the host session's own `transport: host` candidate (same surface and `host_ref`; for Computer Use, Opus 5.5 at medium or above) passes `assess_candidate` for the node, capability and effort aside: availability, registry deadlines, verified billing that includes its exact model, usage under 85% (D-74), the node's quality floor, its surface pin and reviewer vendor, at $0; the route copies its `billing`, `quota` and `valid_until` | `GUI_HOST_USAGE_UNVERIFIED`, `GUI_HOST_QUALITY_FLOOR`, `GUI_HOST_MODEL_NOT_RANKED` |
+| the host session's own `transport: host` candidate (same surface and `host_ref`; for Computer Use, Opus 5.6 or 5.5 at medium or above) passes `assess_candidate` for the node, capability and effort aside: availability, registry deadlines, verified billing that includes its exact model, usage under 85% (D-74), the node's quality floor, its surface pin and reviewer vendor, at $0; the route copies its `billing`, `quota` and `valid_until` | `GUI_HOST_USAGE_UNVERIFIED`, `GUI_HOST_QUALITY_FLOOR`, `GUI_HOST_MODEL_NOT_RANKED` |
 
 Node fields: `screen_actions` (distinct values from read, input, submit, publish, delete, settings, login, payment;
 default `["read"]`), `signed_in` (boolean, default false) and `screen_scope` (`public-web`, `connected-app` or

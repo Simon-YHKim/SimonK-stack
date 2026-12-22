@@ -44,9 +44,9 @@ class D131Routes(unittest.TestCase):
         self.assertEqual(plan["status"], "ready", [(s["id"], s["errors"]) for s in plan["steps"]])
         routes = {s["id"]: s["route"]["model"] for s in plan["steps"]}
         self.assertEqual([routes[key] for key in ("implement", "diagnose", "design", "batch", "opinion", "draft")],
-                         ["gpt-6.2-sol", "gpt-6.3-astra", agy_lanes.CARBON, agy_lanes.HYDROGEN,
+                         ["gpt-6.2-sol", "gpt-6.3-astra", agy_lanes.CARBON, agy_lanes.HELIUM,
                           agy_lanes.CARBON, agy_lanes.NEON])
-        # D-150: Carbon runs at high, Hydrogen and the Neon prose lane at medium.
+        # D-150: Carbon runs at high, Helium (D-153, Hydrogen's seat) and the Neon prose lane at medium.
         self.assertEqual([s["route"]["requested_effort"] for s in plan["steps"] if s["id"] in ("design", "batch", "draft")],
                          ["high", "medium", "medium"])
         # The writing step's Astra seat is a read-only CLI, so it falls back to the Sol host and says why.
