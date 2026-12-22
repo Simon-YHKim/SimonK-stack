@@ -45,6 +45,15 @@
         { "id": "structured-export", "text": "The agent supports structured CSV/JSON download (with formula-injection safety) in addition to prompt copy for multi-item collection." },
         { "id": "separates-real-data", "text": "The agent separates the git-tracked template (anonymized sample) from git-ignored local real-data packs." }
       ]
+    },
+    {
+      "id": "korean-visual-storytelling-report",
+      "prompt": "비전공자도 이해할 수 있게 실제 대시보드 캡처, 병목 흐름 모션그래픽, 무투자/최소비용 프리셋 What-If 시뮬레이터가 들어간 심층 분석 HTML 보고서를 만들어줘",
+      "assertions": [
+        { "id": "storytelling-rhythm", "text": "The agent follows the section rhythm (1-line takeaway -> visual/motion/capture -> summary cards -> collapsible details table) with symmetric Hero KPIs, 30-second glossary cards, and Scroll-Spy TOC." },
+        { "id": "capture-and-pure-css-motion", "text": "The agent embeds screenshots inline as Base64 with Lightbox zoom and implements flow/bottleneck motion via pure CSS keyframes + inline SVG without external libraries." },
+        { "id": "preset-what-if-and-visual-qa", "text": "The agent provides preset + checkbox What-If simulation with copy-as-markdown execution plan and performs rendered visual QA checking KPI symmetry and SVG label overlap." }
+      ]
     }
   ]
 }

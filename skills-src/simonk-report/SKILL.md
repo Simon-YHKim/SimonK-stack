@@ -158,9 +158,10 @@ template implements it with these defaults:
 - Evidence preservation: summarize in 1 line on the summary card, but never truncate raw logs, quotes or decision records in 상세 with arbitrary `[:N]` slices — wrap long records in `.scroll-box` (`max-height` + `overflow-y: auto`, automatically expanded in `@media print`).
 - Explanatory motion & interactive UX:
   - Keep the S-grade floor JS (tabs, memo sidebar keyed by file name with memory fallback, copy fallbacks).
-  - Decorative looping animations (AI slop) stay forbidden, **but explanatory motion and direct manipulation are encouraged when they clarify changes**: `As-Is ↔ To-Be` toggle/slider transitions, Focus+Context timeline/chart click highlights, What-If parameter sliders, and structured decision chips (`승인 / 수정 / 보류` + free-text input) on decision-heavy reports.
-  - All motion/interaction must stay self-contained (inline SVG + CSS `@keyframes`/transition + vanilla JS), respect `@media (prefers-reduced-motion: reduce)`, and degrade cleanly to a static final frame in `@media print` and `no-js`.
-- Pre-delivery checks: verify mobile (`375px`) and desktop (`1280px`) layouts have zero horizontal overflow and no clipped text, keep company/personal real data out of git-tracked templates, and verify copy/memo controls work.
+  - Decorative looping animations (AI slop) stay forbidden, **but explanatory motion and direct manipulation are encouraged when they clarify changes**: `As-Is ↔ To-Be` toggle/slider transitions, pure CSS `@keyframes` (`dashFlow`, `pulseRing`) + inline-SVG flow/timeline/map diagrams with layer toggles and hover tooltips, interval spotlight buttons, preset+checkbox What-If calculators (copying the chosen plan as Markdown), and structured decision chips (`승인 / 수정 / 보류` + free-text input) on decision-heavy reports.
+  - For visual-heavy reports, follow the editorial rhythm (`1줄 결론 → 그래픽/모션/캡처 → 핵심 카드 → <details> 상세 표`), keep Hero KPI grids symmetric (e.g., 3×2, never 5+1), embed evidence screenshots inline as Base64 with Lightbox zoom (wide-balancing an odd last card), and add a sticky Scroll-Spy TOC when there are 5+ sections.
+  - All motion/interaction must stay self-contained (inline SVG + CSS `@keyframes`/transition + vanilla JS, no external libraries), respect `@media (prefers-reduced-motion: reduce)`, and degrade cleanly to a static final frame in `@media print` and `no-js`.
+- Pre-delivery checks: verify mobile (`375px`) and desktop (`1280px`) layouts have zero horizontal overflow and no clipped text, inspect rendered sections for KPI grid symmetry and zero SVG/axis/badge label overlaps, keep company/personal real data out of git-tracked templates, and verify copy/memo controls work.
 
 ## Optional — VLM quality self-check (SenseNova pattern)
 
