@@ -59,23 +59,31 @@ BRIDGE_DEFAULT_MARKER = "~/.claude default"  # aiuw-claude-bridge.cjs keyForConf
 FACT_TTL_DAYS = 7
 ATTENDED = sorted(INTERACTIVE_ENTRYPOINTS)
 INCLUDED_MODELS: dict[str, dict] = {
-    # "Pro, Max, Ultra, Team, Enterprise, and Anthropic API: defaults to Opus 5.5" (model-config), and its
-    # native 1M window needs no [1m] credits (Opus 4.7 and later). Read 2026-12-05 23:41 KST, HTTP 200;
-    # re-read unchanged 2026-12-13 11:14:41 KST (D-142 registry refresh), HTTP 200.
-    "claude-opus-5-5": {"plans": ["pro", "max", "ultra", "team", "enterprise"],
-                        "checked_at": "2026-12-13T11:14:41+09:00",
+    # D-153: model-config's default table reads "Pro, Max, Ultra, Team, and Anthropic API | Opus 5.6" and its native
+    # 1M window needs no [1m] (Opus 4.7 and later); "Use Claude Code v2.1.354 or later with Opus 5.6 and Sonnet 5.6".
+    # Read 2026-12-23 08:17:02 KST, HTTP 200 (model-config.md).
+    "claude-opus-5-6": {"plans": ["pro", "max", "ultra", "team"],
+                        "checked_at": "2026-12-23T08:17:02+09:00",
                         "source": "https://code.claude.com/docs/en/model-config"},
-    # "The session and weekly limits are shared across all models" and "The Opus and Sonnet limits each
-    # apply only to requests to that model family" (errors). Read 2026-12-13 14:35 KST, HTTP 200.
+    # "The session and weekly limits are shared across all models" and "The Opus and Sonnet limits each apply only
+    # to requests to that model family" (errors). Re-read 2026-12-23 08:17:02 KST, HTTP 200 (errors.md).
+    "claude-sonnet-5-6": {"plans": ["pro", "max", "ultra", "team", "enterprise"],
+                          "checked_at": "2026-12-23T08:17:02+09:00",
+                          "source": "https://code.claude.com/docs/en/errors"},
+    # Opus 5.5 is still Active (legacy) and Enterprise's default; the same shared-limit sentences cover it, and it
+    # is reached by its exact ID (the opus alias means Opus 5.6 from 2.1.354). Re-read 2026-12-23 08:17:02 KST.
+    "claude-opus-5-5": {"plans": ["pro", "max", "ultra", "team", "enterprise"],
+                        "checked_at": "2026-12-23T08:17:02+09:00",
+                        "source": "https://code.claude.com/docs/en/errors"},
     "claude-sonnet-5-5": {"plans": ["pro", "max", "ultra", "team", "enterprise"],
-                          "checked_at": "2026-12-13T14:35:00+09:00",
+                          "checked_at": "2026-12-23T08:17:02+09:00",
                           "source": "https://code.claude.com/docs/en/errors"},
     # Max and Ultra: "Fable models are included as a standard part of your plan" and "You can use up to 50% of
     # your weekly usage limits on Fable models at no extra cost"; past that, usage credits. Pro and standard
-    # seats: not in the plan's limits. Read 2026-12-13 14:35 KST, HTTP 200. seven_day counts every model, so
+    # seats: not in the plan's limits. Re-read 2026-12-23 08:25:41 KST, HTTP 200. seven_day counts every model, so
     # below 50% there the Fable share is below 50% too; an unattended run (-p, SDK, Orca tab) is refused
     # because it would not ask before credits.
-    "claude-fable-5-2": {"plans": ["max", "ultra"], "checked_at": "2026-12-13T14:35:00+09:00",
+    "claude-fable-5-2": {"plans": ["max", "ultra"], "checked_at": "2026-12-23T08:25:41+09:00",
                          "source": "https://support.claude.com/en/articles/15424964",
                          "weekly_share_pct": 50, "entrypoints": ATTENDED},
 }
@@ -83,17 +91,28 @@ INCLUDED_MODELS: dict[str, dict] = {
 # as your main conversation", and the built-in claude-code-guide and web-fetch subagents run on Haiku (sub-agents).
 # No page states plan inclusion for Haiku as the main model, so the host transport still has no fact for it.
 SUBAGENT_INCLUDED_MODELS: dict[str, dict] = {
+    # Re-read 2026-12-23 08:17:02 KST, HTTP 200 (sub-agents.md): "It also sends its own requests, which count
+    # toward the same [usage limits] as your main conversation."
     "claude-haiku-5-5": {"plans": ["pro", "max", "ultra", "team", "enterprise"],
-                         "checked_at": "2026-12-13T23:05:00+09:00",
+                         "checked_at": "2026-12-23T08:17:02+09:00",
                          "source": "https://code.claude.com/docs/en/sub-agents"},
 }
 # Known gaps, shown in the evidence instead of a bare "no fact".
 NOT_INCLUDED = {
-    "claude-haiku-5-5": "no published per-plan inclusion statement for Haiku as the main model (checked 2026-12-13)",
+    "claude-haiku-5-5": "no published per-plan inclusion statement for Haiku as the main model (checked 2026-12-23)",
 }
 # D-143/D-150: models this session may run as subagents (Agent tool `model` alias) and the efforts it can pass.
-SUBAGENT_ALIASES = {"claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet", "claude-fable-5-2": "fable",
+# D-153: an alias names a model only on the Claude Code versions that resolve it to that model (model-config:
+# "v2.1.354 | `opus` resolves to Opus 5.6 and `sonnet` to Sonnet 5.6"; fable is Fable 5.2 from 2.1.321, haiku is
+# Haiku 5.5 on the Anthropic API from 2.1.293). Measured 2026-12-23 08:22 KST: a 2.1.353 session's opus and sonnet
+# subagents ran claude-opus-5-5 and claude-sonnet-5-5, a 2.1.356 session's ran claude-opus-5-6 and claude-sonnet-5-6.
+# A host whose version is unknown or outside a model's range gets no candidate for that model.
+SUBAGENT_ALIASES = {"claude-opus-5-6": "opus", "claude-sonnet-5-6": "sonnet", "claude-fable-5-2": "fable",
                     "claude-haiku-5-5": "haiku"}
+ALIAS_VERSIONS = {"claude-opus-5-6": ((2, 1, 354), None), "claude-sonnet-5-6": ((2, 1, 354), None),
+                  "claude-fable-5-2": ((2, 1, 321), None), "claude-haiku-5-5": ((2, 1, 293), None)}
+# Bounded parts: an unbounded run of digits would hit int()'s digit limit (ValueError) instead of None.
+VERSION_RE = re.compile(r"(\d{1,9})\.(\d{1,9})\.(\d{1,9})")
 AGENT_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # The effort a subagent candidate offers by default. D-150: the planner adds one copy per effort a ranked seat
 # asks for (orchestrate.ranked_effort_variants), so a high or medium seat runs at that effort.
@@ -246,7 +265,7 @@ def observe(env, auth, transcript_lines, bridge_records, settings, now):
             "observed_at": now, "host_ref": opaque("claude-host", session_id), "account_ref": account_ref,
             "account_verified": account_ref is not None, "plan": auth.get("subscriptionType"),
             "plan_tier": auth.get("planTier"), "model": model, "effort": effort, "turn_at": turn_at,
-            "entrypoint": turn["entrypoint"],
+            "entrypoint": turn["entrypoint"], "cli_version": cli_version(turn.get("version")),
             "api_env": api_env, "api_key_helper": helper,
             "quota": {"used_pct": used, "observed_at": used_at, "expires_at": used_until, "note": used_note,
                       "seven_day_pct": seven_day}}
@@ -283,19 +302,35 @@ def candidate(observation, registry):
     return build(observation, model, fact, "host", [effort], effort, effort, [])
 
 
+def cli_version(value):
+    """(major, minor, patch) from the transcript's Claude Code version, or None when it is missing or odd."""
+    match = VERSION_RE.fullmatch(value) if isinstance(value, str) else None
+    return tuple(int(part) for part in match.groups()) if match else None
+
+
+def alias_resolves(model, version):
+    """D-153: True only when this Claude Code version resolves the model's alias to that exact model."""
+    low, high = ALIAS_VERSIONS.get(model, (None, None))
+    if version is None or low is None:
+        return False
+    return tuple(version) >= low and (high is None or tuple(version) < high)
+
+
 def subagent_candidates(observation, registry):
     """D-143: the other Claude models this session can run as subagents, each with its own evidence."""
     if not isinstance(observation, dict) or observation.get("state") != "ok":
         return []
     facts = {m["id"]: m for m in registry["models"]}
+    version = observation.get("cli_version")
     found = []
     for model, alias in SUBAGENT_ALIASES.items():
         fact = facts.get(model)
-        if not fact or fact.get("surface") != "claude":
+        if not fact or fact.get("surface") != "claude" or not alias_resolves(model, version):
             continue
         efforts = [e for e in AGENT_EFFORTS if e in (fact.get("api_efforts") or [])]
-        note = ("subagent: this session's Agent tool runs %s (model %s, effort %s); subagent requests count toward "
-                "the same usage limits (https://code.claude.com/docs/en/sub-agents)" % (model, alias, SUBAGENT_EFFORT))
+        note = ("subagent: this session's Agent tool runs %s (model %s on Claude Code %s, effort %s); subagent requests "
+                "count toward the same usage limits (https://code.claude.com/docs/en/sub-agents)"
+                % (model, alias, ".".join(map(str, version)), SUBAGENT_EFFORT))
         c = build(observation, model, fact, "host-subagent", efforts, SUBAGENT_EFFORT, None, [note])
         c["agent_model"] = alias
         found.append(c)

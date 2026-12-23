@@ -117,6 +117,7 @@ VENDOR_OF = {
     "gpt-daybreak-blue-latest": "codex",
     "gemini-3.8-flash": "gemini",
     "gemini-4-hydrogen": "gemini",
+    "gemini-helium": "gemini",
     "grok-4.6": "grok",
     "grok-4.7": "grok",
 }

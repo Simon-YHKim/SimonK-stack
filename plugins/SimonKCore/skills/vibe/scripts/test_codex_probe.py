@@ -454,8 +454,15 @@ class BindingTests(unittest.TestCase):
         self.assertEqual(orchestrate.ranked_effort_variants(legacy, {"task_type": "CODE_REVIEW"}, policy, LATER), legacy)
         # The plan runs Sol at the ranked effort, and the Store accepts the copy's ID.
         step = self.planner_step(high["billing"]["account_ref"])
+        # The packaged registry with its routing facts dated at this fixture's clock: a later refresh of the
+        # packaged dates (D-153 moved them to 2026-12-23) must not make this 2026-12-13 fixture stale.
+        import model_registry
+        registry = model_registry.load_registry()
+        for model in registry["models"]:
+            if "routing_checked_at" in model:
+                model["routing_checked_at"] = NOW
         plan = orchestrate.make_plan({"run_id": "d150-codex", "steps": [step]}, {},
-                                     {"observed_at": LATER, "candidates": seats}, LATER, None, policy)
+                                     {"observed_at": LATER, "candidates": seats}, LATER, registry, policy)
         node = plan["steps"][0]
         self.assertEqual(plan["status"], "ready", node["errors"])
         self.assertEqual((node["route"]["candidate_id"], node["route"]["requested_effort"], node["selection"]["rank"]),

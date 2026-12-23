@@ -15,7 +15,7 @@
     "deslop-shared-libs/vibe.json": "f512ba9c73598d042caac8092d4e1b393d5cd9ae6c7413cf72a39d9254051086",
     "dev-orchestrator/vibe.json": "f484cebbc9a1cc7622b9fec44d5cfe34e303267f643540c4bf43faa377cead89",
     "document-generate/vibe.json": "1c395ddb547ea02c8a19272a32eff0c84d7cfc461decc49b43ebbbd93488809c",
-    "html-default-output/vibe.json": "28ae602fbf0835495bfb231b3bdfbf6b8ec3ba2a65c0ae9c3018a3e942271787",
+    "html-default-output/vibe.json": "b20a72bee8bd2559d17fd1016285d2011de38fd76cbe7ba9446dd12e8f274f48",
     "humanize-korean/vibe.json": "08719d357d0d57dbf02551f7e7bcd1fc40b82e949bbfb3cc02e2a8017eb0b54f",
     "investigate/vibe.json": "3ca997d5fd5586b360b98d024886354e1079aecea11d78363a403214c5d2c894",
     "karpathy-guidelines/vibe.json": "bfdf04d85a94adab0f0c1380faaa545ba42862a65eb9d23057cc23fbe1643594",
@@ -31,7 +31,7 @@
     "simon-tdd/vibe.json": "f5efe85784e256d0baa450eca1cf5eea9f28059edcfcc636c1c12a66514e68d3",
     "simon-worktree/vibe.json": "528bb2d2a968ba8083b0da847f92b1ffcdccb8ce03ebab2e02a690f669646b0d",
     "simonk/vibe.json": "a30722e0298d152245f3954b4c90fb22d33e2333007bdcb16d66858ff4639a03",
-    "vibe/vibe.json": "69e9f25fac0cb38968cf3a9093e4c08df826058a3e02b657c70ba9073909e637",
+    "vibe/vibe.json": "c69977df27547a5cb9d045a1d477c64758a4107d9acf4e973ed0a1eb901205f8",
     "vibe/references/external-skill-cards.json": "c5588dbb0d413160203dfba3a33175a3639de7e86cbf8a79cbfc9a3592569c76"
   },
   "skills": {
@@ -269,7 +269,7 @@
       "portable": true,
       "digest": "",
       "visibility": "named",
-      "source_sha256": "4599820e4ef3722bf6f9aace6594e5f385819e691ab6667a34e46f2661a17338",
+      "source_sha256": "7fc22ffe0bb24c8a8f4c209c181bd27972ce06b8c065be0a977679d056941eed",
       "origin": "repo"
     },
     "humanize-korean": {
@@ -588,7 +588,7 @@
       "portable": false,
       "digest": "",
       "visibility": "entry",
-      "source_sha256": "6a3de1d9ecc2906080dd963bd52d3333018d3062ec4da049f41bcddee6686621",
+      "source_sha256": "73047ca75a5a365e493394552bcd945a7466615dd3444f3fda7ba3519badb088",
       "origin": "repo"
     }
   }

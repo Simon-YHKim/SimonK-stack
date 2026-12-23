@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "version": "2026-12-14-rank.6",
+  "version": "2026-12-23-rank.7",
   "status": "active",
-  "checked_at": "2026-12-14T00:34:25+09:00",
-  "valid_until": "2026-12-21T00:34:25+09:00",
+  "checked_at": "2026-12-23T08:05:53+09:00",
+  "valid_until": "2026-12-30T08:05:53+09:00",
   "notes": [
     "D-143(2026-12-13, Simon 지시 — /vibe 순위표 편집기 변경안): 이 표는 Simon 이 고른 순위다. /vibe 는 오케스트레이션 구조다. 호스트 세션이 작업을 단계로 나눠 계획하고, 각 단계를 이 표의 순위대로 벤더 실행기(Codex CLI·agy·Claude 호스트)에 보내고, 결과를 모아 검증한다.",
     "어떤 모델을 실제로 쓸지는 이 표가 정하지 않는다. 계획기가 실행할 때 읽은 실제 포함 사용량(D-74: 85% 이상이거나 한도 도달이면 제외)과 실측 능력으로 정하고, 건너뛴 순위와 그 이유를 계획의 selection.skipped 에 남긴다. 같은 순위 안에서는 덜 쓴 벤더를 먼저 고른다(D-141).",
@@ -11,7 +11,8 @@
     "rank.3(vibe 2.38.0): COMPUTER_USE 는 dots(ChatGPT 의 dots 가 자기 컴퓨터에서 끝낼 수 있는 공개 웹·연결된 앱 화면, Simon 이 붙여 넣는 인계 카드) → 로컬 Playwright headless → GPT-6.1 Terra xhigh(Codex Computer Use, 사람이 PC 앞에 있을 때 한 번) → 이 세션의 Opus 5.5 xhigh Computer Use 순서다. KOREAN_PROSE 는 Neon xhigh(agy) → GPT-6.3 Astra high(Codex CLI) → Sonnet 5.5 xhigh(이 세션의 하위 에이전트)이고, 표의 effort 가 상한이며 글이 짧으면 낮춘다(300자 이하 두 단계, 1500자 이하 한 단계).",
     "rank.4(vibe 2.43.0): IMAGE_GENERATION 은 ChatGPT 웹(D-149, chatgpt-asset-chats 스킬: 사용자가 보는 일반 ChatGPT 탭 최대 5개, 전송 전마다 GPT-6 Pro 확인, 다운로드는 사용자) → Codex image_gen(D-121, 요청이 Codex 를 지정했을 때만) → 호스트 이미지 어댑터(D-32) 순서다. 웹 경로가 막히면 Simon 에게 묻고 Codex·유료 API 로 자동 전환하지 않는다.",
     "rank.5(vibe 2.44.0, D-150, 2026-12-13 Simon 선택 Q-261213-01~18): 리서치(작업별 성능 → 구독 사용량 효율) 권장을 대부분 채택했다. WRITING·KOREAN_DOC 은 effort 만 바꿨다. KOREAN_PROSE 는 agy Neon medium → agy Carbon medium → Opus 5.5 medium(하위 에이전트), COMPUTER_USE 는 같은 순서에 Terra medium·Opus medium 이상이다(세션은 자기 effort 를 낮추지 못한다). Astra 6.3 은 CODE_CLEANUP high·WRITING medium·DESIGN_UI high 가 소유자 예외이고 나머지는 xhigh 그대로다. 표의 effort 는 그 자리의 effort 이고, 계획기가 그 effort 를 받는 실행 경로를 고른다(Claude 하위 에이전트는 그 effort 로 Agent 도구를 부른다).",
-    "rank.6(vibe 2.45.0, D-151, 2026-12-14 Simon '권장하는 방법으로 진행'): CODE_SIMPLE 0순위와 CODE_FIX 1순위의 Sol 을 low 에서 medium 으로 올렸다. low 는 품질 등급 1 이라 두 작업의 품질 하한(2)을 넘지 못해 그 자리가 늘 건너뛰어졌다. CODE_CLEANUP 의 Codex 자리는 그대로 둔다(파일을 고치는 단계라 읽기 전용 Codex CLI 레인은 이 자리를 받지 못한다. 순위는 Simon 의 선택으로 남긴다)."
+    "rank.6(vibe 2.45.0, D-151, 2026-12-14 Simon '권장하는 방법으로 진행'): CODE_SIMPLE 0순위와 CODE_FIX 1순위의 Sol 을 low 에서 medium 으로 올렸다. low 는 품질 등급 1 이라 두 작업의 품질 하한(2)을 넘지 못해 그 자리가 늘 건너뛰어졌다. CODE_CLEANUP 의 Codex 자리는 그대로 둔다(파일을 고치는 단계라 읽기 전용 Codex CLI 레인은 이 자리를 받지 못한다. 순위는 Simon 의 선택으로 남긴다).",
+    "rank.7(vibe 2.47.0, D-153, 2026-12-23 Simon \"깃허브 푸시 내용들을 확인하고 스킬을 최신화 및 디벨롭 해줘.\", 35.8 1단 · D-91 최신 모델): 세대 교체만 했다. 순위·effort 는 D-150/D-151 그대로다. ① Hydrogen 네 자리(CODE_CLEANUP 2 · CODE_SIMPLE 1 · CODE_REVIEW 2 · BULK_LIGHT 0, medium)를 후속 모델 gemini-helium 이 받는다(PR #249 검토안 A, Google changelog 12-18 \"Succeeding gemini-4-hydrogen\"). ② Opus 5.5 자리 전부를 claude-opus-5-6 이, Sonnet 5.5 자리 전부를 claude-sonnet-5-6 이 받는다(12-21 출시, Claude Code 2.1.354 부터 opus·sonnet 별칭이 5.6 이라 하위 에이전트로는 5.5 를 더는 부를 수 없다). canary(12-23 08:13~08:22 KST, 같은 과제 2개: 심은 결함 6개 리뷰·구간 병합 구현 숨은 시험 12개): Helium medium·Hydrogen medium·Opus 5.6·Sonnet 5.6·Opus 5.5·Sonnet 5.5 모두 6/6·12/12. 작은 과제라 품질 차이는 재지 못했고 경로와 실제 모델 ID 만 확인했다. 창은 12-23 08:05:53 부터 7일(레지스트리 재확인 첫 요청)."
   ],
   "sources": {
     "oa_selection": "https://developers.openai.com/api/docs/guides/model-selection",
@@ -20,6 +21,7 @@
     "community_sol": "https://gall.dcinside.com/mgallery/board/view/?id=ai_utilize&no=192862",
     "google_neon": "https://ai.google.dev/gemini-api/docs/models/gemini-4-neon",
     "google_carbon": "https://ai.google.dev/gemini-api/docs/models/gemini-4-carbon",
+    "google_helium": "https://ai.google.dev/gemini-api/docs/models/gemini-helium",
     "antigravity_models": "https://antigravity.google/docs/models",
     "aa_carbon": "https://artificialanalysis.ai/models/gemini-4-carbon",
     "community_carbon": "https://news.ycombinator.com/item?id=50541790",
@@ -27,6 +29,9 @@
     "anthropic_sonnet": "https://www.anthropic.com/claude-sonnet-5-5",
     "anthropic_haiku": "https://www.anthropic.com/claude-haiku-5-5",
     "anthropic_haiku_docs": "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
+    "anthropic_opus56": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+    "anthropic_sonnet56": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+    "anthropic_news56": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
     "openai_astra": "https://openai.com/index/gpt-6-astra/",
     "openai_sol": "https://developers.openai.com/api/docs/models/gpt-6-sol",
     "openai_sol61": "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
@@ -50,7 +55,7 @@
       {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-150", "openai_astra63"], "efforts": ["xhigh"]},
       {"model": "gemini-4-carbon", "rank": 0, "basis": ["D-150", "google_carbon", "antigravity_models"], "efforts": ["high"]},
       {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-150", "anthropic_fable"], "efforts": ["high"]},
-      {"model": "claude-opus-5-5", "rank": 2, "basis": ["D-150", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-6", "rank": 2, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["xhigh"]},
       {"model": "gemini-4-neon", "rank": 2, "basis": ["D-150", "google_neon", "antigravity_models"], "efforts": ["high"]}
     ],
     "REASONING_ABSTRACT": [
@@ -58,51 +63,51 @@
       {"model": "gemini-4-carbon", "rank": 0, "basis": ["D-150", "google_carbon", "antigravity_models"], "efforts": ["high"]},
       {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-150", "anthropic_fable"], "efforts": ["high"]},
       {"model": "gemini-4-neon", "rank": 2, "basis": ["D-150", "google_neon", "antigravity_models"], "efforts": ["high"]},
-      {"model": "claude-opus-5-5", "rank": 2, "basis": ["D-150", "anthropic_opus"], "efforts": ["xhigh"]}
+      {"model": "claude-opus-5-6", "rank": 2, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["xhigh"]}
     ],
     "CODE_COMPLEX": [
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-150", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-6", "rank": 0, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["xhigh"]},
       {"model": "gpt-6.3-astra", "rank": 1, "basis": ["D-150", "openai_astra63"], "efforts": ["xhigh"]},
       {"model": "claude-fable-5-2", "rank": 2, "basis": ["D-150", "anthropic_fable"], "efforts": ["high"]},
       {"model": "gemini-4-neon", "rank": 2, "basis": ["D-150", "google_neon", "antigravity_models"], "efforts": ["high"]}
     ],
     "CODE_NEW": [
       {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-150", "openai_astra63"], "efforts": ["xhigh"]},
-      {"model": "claude-sonnet-5-5", "rank": 1, "basis": ["D-150", "anthropic_sonnet"], "efforts": ["xhigh"]},
+      {"model": "claude-sonnet-5-6", "rank": 1, "basis": ["D-153", "D-150", "anthropic_sonnet56", "anthropic_news56"], "efforts": ["xhigh"]},
       {"model": "gpt-6.2-sol", "rank": 2, "basis": ["D-150", "openai_sol"], "efforts": ["medium"]}
     ],
     "CODE_FIX": [
       {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-150", "openai_astra63"], "efforts": ["xhigh"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-150", "anthropic_opus"], "efforts": ["high"]},
+      {"model": "claude-opus-5-6", "rank": 0, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["high"]},
       {"model": "gpt-6.2-sol", "rank": 1, "basis": ["D-151", "openai_sol"], "efforts": ["medium"]},
       {"model": "gemini-4-neon", "rank": 2, "basis": ["D-150", "google_neon", "antigravity_models"], "efforts": ["high"]}
     ],
     "CODE_CLEANUP": [
       {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-150", "openai_astra63"], "efforts": ["high"]},
-      {"model": "claude-sonnet-5-5", "rank": 0, "basis": ["D-150", "anthropic_sonnet"], "efforts": ["high"]},
+      {"model": "claude-sonnet-5-6", "rank": 0, "basis": ["D-153", "D-150", "anthropic_sonnet56", "anthropic_news56"], "efforts": ["high"]},
       {"model": "gpt-6.2-sol", "rank": 1, "basis": ["D-150", "openai_sol"], "efforts": ["high"]},
-      {"model": "gemini-4-hydrogen", "rank": 2, "basis": ["D-150", "antigravity_models"], "efforts": ["medium"]}
+      {"model": "gemini-helium", "rank": 2, "basis": ["D-153", "google_helium", "antigravity_models"], "efforts": ["medium"]}
     ],
     "CODE_SIMPLE": [
-      {"model": "claude-sonnet-5-5", "rank": 0, "basis": ["D-150", "anthropic_sonnet"], "efforts": ["medium"]},
+      {"model": "claude-sonnet-5-6", "rank": 0, "basis": ["D-153", "D-150", "anthropic_sonnet56", "anthropic_news56"], "efforts": ["medium"]},
       {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-151", "openai_sol"], "efforts": ["medium"]},
-      {"model": "gemini-4-hydrogen", "rank": 1, "basis": ["D-150", "antigravity_models"], "efforts": ["medium"]},
+      {"model": "gemini-helium", "rank": 1, "basis": ["D-153", "google_helium", "antigravity_models"], "efforts": ["medium"]},
       {"model": "claude-haiku-5-5", "rank": 2, "basis": ["D-150", "anthropic_haiku"], "efforts": ["medium"]}
     ],
     "CODE_REVIEW": [
       {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-150", "openai_sol"], "efforts": ["high"]},
       {"model": "gemini-4-neon", "rank": 0, "basis": ["D-150", "google_neon", "antigravity_models"], "efforts": ["high"]},
-      {"model": "claude-opus-5-5", "rank": 1, "basis": ["D-150", "anthropic_opus"], "efforts": ["high"]},
-      {"model": "gemini-4-hydrogen", "rank": 2, "basis": ["D-150", "antigravity_models"], "efforts": ["medium"]}
+      {"model": "claude-opus-5-6", "rank": 1, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["high"]},
+      {"model": "gemini-helium", "rank": 2, "basis": ["D-153", "google_helium", "antigravity_models"], "efforts": ["medium"]}
     ],
     "RESEARCH": [
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-150", "anthropic_opus"], "efforts": ["high"]},
+      {"model": "claude-opus-5-6", "rank": 0, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["high"]},
       {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-150", "anthropic_fable"], "efforts": ["high"]},
-      {"model": "claude-sonnet-5-5", "rank": 2, "basis": ["D-150", "anthropic_sonnet"], "efforts": ["medium"]}
+      {"model": "claude-sonnet-5-6", "rank": 2, "basis": ["D-153", "D-150", "anthropic_sonnet56", "anthropic_news56"], "efforts": ["medium"]}
     ],
     "AGENTIC": [
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-150", "anthropic_opus"], "efforts": ["xhigh"]},
-      {"model": "claude-sonnet-5-5", "rank": 1, "basis": ["D-150", "anthropic_sonnet"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-6", "rank": 0, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["xhigh"]},
+      {"model": "claude-sonnet-5-6", "rank": 1, "basis": ["D-153", "D-150", "anthropic_sonnet56", "anthropic_news56"], "efforts": ["xhigh"]},
       {"model": "claude-fable-5-2", "rank": 2, "basis": ["D-150", "anthropic_fable"], "efforts": ["high"]}
     ],
     "WRITING": [
@@ -111,27 +116,27 @@
     ],
     "KOREAN_DOC": [
       {"model": "gpt-6.2-sol", "rank": 0, "basis": ["D-150", "openai_sol"], "efforts": ["xhigh"]},
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-150", "anthropic_opus"], "efforts": ["high"]}
+      {"model": "claude-opus-5-6", "rank": 0, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["high"]}
     ],
     "KOREAN_PROSE": [
       {"tool": "gemini-4-neon-medium", "rank": 0, "basis": ["D-150", "google_neon", "antigravity_models"]},
       {"tool": "gemini-4-carbon-medium", "rank": 1, "basis": ["D-150", "google_carbon", "antigravity_models"]},
-      {"model": "claude-opus-5-5", "rank": 2, "basis": ["D-150", "anthropic_opus"], "efforts": ["medium"]}
+      {"model": "claude-opus-5-6", "rank": 2, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["medium"]}
     ],
     "BULK_LIGHT": [
-      {"model": "gemini-4-hydrogen", "rank": 0, "basis": ["D-150", "antigravity_models"], "efforts": ["medium"]},
+      {"model": "gemini-helium", "rank": 0, "basis": ["D-153", "google_helium", "antigravity_models"], "efforts": ["medium"]},
       {"model": "claude-haiku-5-5", "rank": 0, "basis": ["D-150", "anthropic_haiku"], "efforts": ["low"]},
       {"model": "gpt-6.2-sol", "rank": 1, "basis": ["D-150", "openai_sol"], "efforts": ["low"]},
-      {"model": "claude-sonnet-5-5", "rank": 2, "basis": ["D-150", "anthropic_sonnet"], "efforts": ["medium"]}
+      {"model": "claude-sonnet-5-6", "rank": 2, "basis": ["D-153", "D-150", "anthropic_sonnet56", "anthropic_news56"], "efforts": ["medium"]}
     ],
     "DESIGN_UI": [
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-150", "anthropic_opus"], "efforts": ["high"]},
+      {"model": "claude-opus-5-6", "rank": 0, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["high"]},
       {"model": "gpt-6.3-astra", "rank": 1, "basis": ["D-150", "openai_astra63"], "efforts": ["high"]},
       {"model": "claude-fable-5-2", "rank": 2, "basis": ["D-150", "anthropic_fable"], "efforts": ["high"]},
       {"model": "gemini-4-neon", "rank": 2, "basis": ["D-150", "google_neon", "antigravity_models"], "efforts": ["high"]}
     ],
     "VISION": [
-      {"model": "claude-opus-5-5", "rank": 0, "basis": ["D-150", "anthropic_opus"], "efforts": ["medium"]},
+      {"model": "claude-opus-5-6", "rank": 0, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["medium"]},
       {"model": "claude-fable-5-2", "rank": 1, "basis": ["D-150", "anthropic_fable"], "efforts": ["high"]},
       {"model": "claude-haiku-5-5", "rank": 2, "basis": ["D-150", "anthropic_haiku"], "efforts": ["medium"]}
     ],
@@ -149,7 +154,7 @@
     "CODE_REVIEW_FINAL": [
       {"model": "gpt-6.3-astra", "rank": 0, "basis": ["D-150", "openai_astra63"], "efforts": ["xhigh"]},
       {"model": "gemini-4-carbon", "rank": 0, "basis": ["D-150", "google_carbon", "antigravity_models"], "efforts": ["high"]},
-      {"model": "claude-opus-5-5", "rank": 1, "basis": ["D-150", "anthropic_opus"], "efforts": ["xhigh"]},
+      {"model": "claude-opus-5-6", "rank": 1, "basis": ["D-153", "D-150", "anthropic_opus56", "anthropic_news56"], "efforts": ["xhigh"]},
       {"model": "claude-fable-5-2", "rank": 2, "basis": ["D-150", "anthropic_fable"], "efforts": ["high"]}
     ]
   },

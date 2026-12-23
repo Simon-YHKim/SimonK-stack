@@ -1203,9 +1203,9 @@ class OrchestrationTests(unittest.TestCase):
         item.update(changes)
         return item
 
-    def opus_seat(self, effort="xhigh", **changes):
-        """The Claude session itself on Opus 5.5: D-143 rank 3 runs Computer Use on it."""
-        c = candidate("host-opus", surface="claude", model="claude-opus-5-5", effective_effort=effort,
+    def opus_seat(self, effort="xhigh", model="claude-opus-5-5", **changes):
+        """The Claude session itself on Opus 5.5 (or the model given): D-143 rank 3 runs Computer Use on it."""
+        c = candidate("host-opus", surface="claude", model=model, effective_effort=effort,
                       host_ref="fixture-host", quality_tier=3,
                       effort_by_demand=dict.fromkeys(("routine", "reasoning", "critical"), effort))
         c.update(changes)
@@ -1362,6 +1362,15 @@ class OrchestrationTests(unittest.TestCase):
                       task_fit_policy=ranking)
         self.assertEqual((p["steps"][0]["route"]["model"], p["steps"][0]["route"]["host_candidate_id"]),
                          ("claude-opus-5-5", "host-opus"))
+        # D-153: a session on Opus 5.6 (Claude Code 2.1.354+) holds the same seat; Sonnet 5.6 does not.
+        p = self.plan([self.screen()], [self.opus_seat(effort="medium", model="claude-opus-5-6")], gui_tools=tools,
+                      host_ref="fixture-host", task_fit_policy=ranking)
+        self.assertEqual((p["steps"][0]["route"]["model"], p["steps"][0]["route"]["requested_effort"]),
+                         ("claude-opus-5-6", "medium"))
+        p = self.plan([self.screen()], [self.opus_seat(model="claude-sonnet-5-6")], gui_tools=tools,
+                      host_ref="fixture-host", task_fit_policy=ranking)
+        self.assertIsNone(p["steps"][0]["route"])
+        self.assertIn("GUI_HOST_MODEL_NOT_RANKED", str(p["steps"][0]["rejected_candidates"]))
 
     def prose_ranking(self):
         """The D-143 shape on today's prose lane: Neon via agy, then GPT-6.3 Astra high (Codex CLI), then Sonnet
@@ -2760,7 +2769,8 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(plan_for("CODE_COMPLEX", "reasoning", model="claude-fable-5-1")["status"], "ready")
         host = plan_for("CODE_COMPLEX", "reasoning", transport="host", effective_effort="high")
         self.assertEqual(host["status"], "ready", host["steps"][0]["rejected_candidates"])
-        self.assertEqual(self.m.OWNER_TASK_EFFORTS, {"CODE_COMPLEX": {"claude-opus-5-5": "xhigh"}})
+        # D-153: Opus 5.6 takes the Opus seat at the same pin; the 5.5 Orca lane keeps it.
+        self.assertEqual(self.m.OWNER_TASK_EFFORTS, {"CODE_COMPLEX": {"claude-opus-5-6": "xhigh", "claude-opus-5-5": "xhigh"}})
 
     def test_cli_plan_round_trip_is_read_only(self):
         import json
@@ -3726,13 +3736,13 @@ class OrchestrationTests(unittest.TestCase):
                       task_fit_policy=ranking)
 
     def test_packaged_ranking_follows_owner_orders_and_falls_to_the_next_rank(self):
-        # D-127 with the packaged table, D-143 orders: Simon's ranks and efforts.
+        # D-127 with the packaged table, D-143 orders: Simon's ranks and efforts (D-153: Opus/Sonnet 5.6 seats).
         policy = self.m.load_task_fit_policy()
         now = (datetime.fromisoformat(policy["checked_at"]) + timedelta(minutes=1)).isoformat()
 
         def seat(name, model, used=10):
             c = candidate(name, surface="claude", model=model, quality_tier=3, resource_rank=0 if
-                          model == "claude-sonnet-5-5" else 5, effective_effort="high", observed_at=now)
+                          model == "claude-sonnet-5-6" else 5, effective_effort="high", observed_at=now)
             c["quota"].update(used_pct=used, observed_at=now)
             return c
 
@@ -3749,21 +3759,21 @@ class OrchestrationTests(unittest.TestCase):
             self.assertEqual(p["status"], "ready", p["steps"][0]["errors"])
             return p["steps"][0]["route"]["model"], p["steps"][0]["selection"]
 
-        team = [seat("sonnet", "claude-sonnet-5-5"), seat("fable", "claude-fable-5-2"),
-                seat("opus", "claude-opus-5-5"), seat("haiku", "claude-haiku-5-5")]
+        team = [seat("sonnet", "claude-sonnet-5-6"), seat("fable", "claude-fable-5-2"),
+                seat("opus", "claude-opus-5-6"), seat("haiku", "claude-haiku-5-5")]
         model, selection = chosen("CODE_COMPLEX", team)
-        self.assertEqual((model, selection["mode"], selection["rank"]), ("claude-opus-5-5", "ranked", 0))
+        self.assertEqual((model, selection["mode"], selection["rank"]), ("claude-opus-5-6", "ranked", 0))
         self.assertEqual(selection["policy_version"], policy["version"])
         # D-150: each seat matches only at the effort Simon ranked for that type.
-        self.assertEqual(chosen("CODE_SIMPLE", team, "medium")[0], "claude-sonnet-5-5")
+        self.assertEqual(chosen("CODE_SIMPLE", team, "medium")[0], "claude-sonnet-5-6")
         self.assertEqual(chosen("BULK_LIGHT", team, "low")[0], "claude-haiku-5-5")
         model, selection = chosen("REASONING_ABSTRACT", team, "high")
         self.assertEqual((model, selection["rank"]), ("claude-fable-5-2", 1))  # Rank 0 is Astra and Carbon.
         self.assertEqual(chosen("CODE_SIMPLE", team, "xhigh")[1]["mode"], "situational")  # No row at xhigh.
-        busy = [seat("sonnet", "claude-sonnet-5-5"), seat("fable", "claude-fable-5-2"),
-                seat("opus", "claude-opus-5-5", used=88)]
+        busy = [seat("sonnet", "claude-sonnet-5-6"), seat("fable", "claude-fable-5-2"),
+                seat("opus", "claude-opus-5-6", used=88)]
         model, selection = chosen("AGENTIC", busy)
-        self.assertEqual((model, selection["rank"]), ("claude-sonnet-5-5", 1))
+        self.assertEqual((model, selection["rank"]), ("claude-sonnet-5-6", 1))
         self.assertIn("INCLUDED_USAGE_CEILING", {r for item in selection["skipped"] for r in item["reasons"]})
         self.assertEqual(policy["fallback_task_types"], {"KOREAN_PROSE": "KOREAN_DOC"})
 
@@ -3792,10 +3802,11 @@ class OrchestrationTests(unittest.TestCase):
                     if model["vendor"] == "openai":
                         self.assertIn(model["id"], {"gpt-6.3-astra", "gpt-6.2-sol"})
         # D-150 (Simon's rank.5): research and agent work on Claude; new code and fixes start on Astra.
+        # D-153: Opus 5.6 and Sonnet 5.6 hold the Opus 5.5 and Sonnet 5.5 seats.
         self.assertEqual([e["model"] for e in policy["profiles"]["RESEARCH"]],
-                         ["claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5"])
+                         ["claude-opus-5-6", "claude-fable-5-2", "claude-sonnet-5-6"])
         self.assertEqual([e["model"] for e in policy["profiles"]["AGENTIC"]],
-                         ["claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"])
+                         ["claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2"])
         for profile in ("CODE_NEW", "CODE_FIX"):
             self.assertIn("gpt-6.3-astra", {e["model"] for e in policy["profiles"][profile] if e["rank"] == 0})
         self.assertIn("gpt-6.2-sol", {e["model"] for e in policy["profiles"]["CODE_SIMPLE"] if e["rank"] == 0})

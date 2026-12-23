@@ -43,7 +43,8 @@ are relative to the `/vibe` skill root.
 | `gpt-5.6-luna` | codex | `medium` | `low` | `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | `--effort` | ⛔ **철회** (D-101) — 새 배정은 `LANE_WITHDRAWN` · 원장 호환용 키 | 272K(최대 872K) · 최저가 · 원장 호환용(우선순위 밖) |
 | `gpt-daybreak-blue-latest` | codex | `xhigh` | `high` | `minimal` · `low` · `medium` · `high` · `xhigh` | `--effort` | ⚠ 폐기 표시 — 고정 공정 `security-artifact-gate` 자리만 (그 밖은 `LANE_DEPRECATED`) | 폐기 표시(deprecated) 별칭 · D-101 생성물 게이트 고정 전용(그 밖은 LANE_DEPRECATED) · Orca 상한 xhigh |
 | `gemini-3.8-flash` | antigravity | `high` | `medium` | — **지정 불가** (그 CLI 기본값) | **슬러그 내장** | ❌ **Orca 워커 불가** (agent 미등록·과제 전달 실패 — CLI 직행만) | Gemini Flash 계열 |
-| `gemini-4-hydrogen` | antigravity | `xhigh` | `high` | — **지정 불가** (그 CLI 기본값) | **슬러그 내장** | ❌ **Orca 워커 불가** (agent 미등록·과제 전달 실패 — CLI 직행만) | Gemini 4 Hydrogen · 1M 통합 · API 단가 $1.50/$7.50 · D-125 |
+| `gemini-4-hydrogen` | antigravity | `xhigh` | `high` | — **지정 불가** (그 CLI 기본값) | **슬러그 내장** | ❌ **Orca 워커 불가** (agent 미등록·과제 전달 실패 — CLI 직행만) | Gemini 4 Hydrogen · 1M 통합 · API 단가 $1.50/$7.50 · D-125 원장 호환용(우선순위 밖) |
+| `gemini-helium` | antigravity | `xhigh` | `high` | — **지정 불가** (그 CLI 기본값) | **슬러그 내장** | ❌ **Orca 워커 불가** (agent 미등록·과제 전달 실패 — CLI 직행만) | Gemini Helium · 1M 통합 · API 단가 $1.50/$7.50 · D-153 |
 | `grok-4.6` | grok | `xhigh` | `high` | — **지정 불가** (그 CLI 기본값) | `--effort` | ⚠ `--agent` 만 — `--model` 거부 | 500K · 200K초과 2배 과금 · D-125 원장 호환용(우선순위 밖) |
 | `grok-4.7` | grok | `xhigh` | `high` | — **지정 불가** (그 CLI 기본값) | `--effort` | ⚠ `--agent` 만 — `--model` 거부 | 500K · 200K초과 2배 과금 · CLI 기본 모델 · D-125 |
 
@@ -85,8 +86,8 @@ are relative to the `/vibe` skill root.
 | 보안 — 비즈니스 로직 · 인가 | B | **`gpt-6.3-astra` @xhigh 고정** | — | — |
 | 트렌드 · 실시간 | C-realtime | `grok-4.7` | `claude-opus-5-5` | `gpt-6.3-astra` |
 | 웹 리서치 — 수집 | C-realtime | `grok-4.7` | `claude-opus-5-5` | `gpt-6.3-astra` |
-| Google 플랫폼 (BigQuery/Firebase/Workspace) | C-platform | `gemini-4-hydrogen` | `claude-opus-5-5` | `gpt-6.3-astra` |
-| UI 시각 검증 | C-platform | `gemini-4-hydrogen` | `claude-opus-5-5` | `gpt-6.3-astra` |
+| Google 플랫폼 (BigQuery/Firebase/Workspace) | C-platform | `gemini-helium` | `claude-opus-5-5` | `gpt-6.3-astra` |
+| UI 시각 검증 | C-platform | `gemini-helium` | `claude-opus-5-5` | `gpt-6.3-astra` |
 | 다레인 산출물 조립 | D | **`claude-opus-5-5` @max 고정** | — | — |
 | 워크트리 · run 관리 (orca CLI) | N | — | — | — |
 
@@ -94,11 +95,11 @@ are relative to the `/vibe` skill root.
 
 > **반증 가능한 전제가 있나?** ("X는 죽었다"를 확인 / "A가 B보다 낫다"를 판정 / 원인 규명)
 
-| | `claude-opus-5-5` | `claude-opus-5` | `claude-fable-5-1` | `claude-fable-5-2` | `claude-sonnet-5-5` | `claude-sonnet-5` | `claude-haiku-5-5` | `gpt-6.3-astra` | `gpt-6.2-astra` | `gpt-6.2-sol` | `gpt-6.1-terra` | `gemini-4-neon` | `gemini-4-argon` | `gemini-4-carbon` | `gpt-6-astra` | `gpt-6.1-sol` | `gpt-5.6-sol` | `gpt-5.6-terra` | `gpt-6-luna` | `gpt-5.6-luna` | `gpt-daybreak-blue-latest` | `gemini-3.8-flash` | `gemini-4-hydrogen` | `grok-4.6` | `grok-4.7` |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **YES** 최상위 | `max` | `ultracode` | `max` | `max` | `high` | `xhigh` | `medium` | `xhigh` | `xhigh` | `xhigh` | `xhigh` | `xhigh` | `high` | `high` | `xhigh` | `xhigh` | `ultra` | `max` | `medium` | `medium` | `xhigh` | `high` | `xhigh` | `xhigh` | `xhigh` |
-| **NO** 표준 | `high` | `standard` | `high` | `high` | `medium` | `medium` | `low` | `xhigh` | `xhigh` | `medium` | `medium` | `medium` | `high` | `high` | `xhigh` | `xhigh` | `high` | `medium` | `low` | `low` | `high` | `medium` | `high` | `high` | `high` |
-| 사다리 밖 상한 (`allow_off_ladder`) | `max` | `ultracode` | `max` | `max` | `max` | `max` | `max` | `xhigh` | `xhigh` | `xhigh` | — (지정 불가) | — (지정 불가) | — (지정 불가) | — (지정 불가) | `xhigh` | `xhigh` | `ultra` | `ultra` | `xhigh` | `max` | `xhigh` | — (지정 불가) | — (지정 불가) | — (지정 불가) | — (지정 불가) |
+| | `claude-opus-5-5` | `claude-opus-5` | `claude-fable-5-1` | `claude-fable-5-2` | `claude-sonnet-5-5` | `claude-sonnet-5` | `claude-haiku-5-5` | `gpt-6.3-astra` | `gpt-6.2-astra` | `gpt-6.2-sol` | `gpt-6.1-terra` | `gemini-4-neon` | `gemini-4-argon` | `gemini-4-carbon` | `gpt-6-astra` | `gpt-6.1-sol` | `gpt-5.6-sol` | `gpt-5.6-terra` | `gpt-6-luna` | `gpt-5.6-luna` | `gpt-daybreak-blue-latest` | `gemini-3.8-flash` | `gemini-4-hydrogen` | `gemini-helium` | `grok-4.6` | `grok-4.7` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **YES** 최상위 | `max` | `ultracode` | `max` | `max` | `high` | `xhigh` | `medium` | `xhigh` | `xhigh` | `xhigh` | `xhigh` | `xhigh` | `high` | `high` | `xhigh` | `xhigh` | `ultra` | `max` | `medium` | `medium` | `xhigh` | `high` | `xhigh` | `xhigh` | `xhigh` | `xhigh` |
+| **NO** 표준 | `high` | `standard` | `high` | `high` | `medium` | `medium` | `low` | `xhigh` | `xhigh` | `medium` | `medium` | `medium` | `high` | `high` | `xhigh` | `xhigh` | `high` | `medium` | `low` | `low` | `high` | `medium` | `high` | `high` | `high` | `high` |
+| 사다리 밖 상한 (`allow_off_ladder`) | `max` | `ultracode` | `max` | `max` | `max` | `max` | `max` | `xhigh` | `xhigh` | `xhigh` | — (지정 불가) | — (지정 불가) | — (지정 불가) | — (지정 불가) | `xhigh` | `xhigh` | `ultra` | `ultra` | `xhigh` | `max` | `xhigh` | — (지정 불가) | — (지정 불가) | — (지정 불가) | — (지정 불가) | — (지정 불가) |
 
 이 사다리는 과거 transport 제약이다. 현재 모델/effort는 중앙 registry와 fresh runtime의 교집합으로 정한다. `run_codex_exec` 실호출은 차단됐으며 상한 초과를 direct CLI로 우회하지 않는다.
 
@@ -109,7 +110,7 @@ are relative to the `/vibe` skill root.
 | 레인 | 허용 | 금지 | 사유 |
 |---|---|---|---|
 | `grok-4.7` | CSV · 카운트 · 분류 라벨만 | 서술 결론 · 인과 추정 · 200K 초과 입력(과금 2배) | 사실 신뢰도가 4레인 중 최약. 합계는 D 레인이 산술 재검산한다 |
-| `gemini-4-hydrogen` | 발견 목록 + 탐색 드라이브 · 제외 경로 · 스캔 파일 수 | 범위 없는 '0건' 반환 · 무인 장기 루프 단독 배치 | 부재 보고 오류가 직전 라운드 오류 5건 중 3건의 원인 |
+| `gemini-helium` | 발견 목록 + 탐색 드라이브 · 제외 경로 · 스캔 파일 수 | 범위 없는 '0건' 반환 · 무인 장기 루프 단독 배치 | 부재 보고 오류가 직전 라운드 오류 5건 중 3건의 원인 |
 | `claude-opus-5-5` | 항목별 확신도 표기 필수 (강=기계검증 / 약=판단) | 리포트만 내고 끝내기 — 사람이 읽는 것은 결정 시트 1장이다 | 종합 레인이므로 사람의 결정으로 이어져야 한다 |
 | `gpt-6.3-astra` | 계획·설계·복합 디버깅·최종 리뷰. 파일·실행 결과로 요구사항을 대조한다. | stub, 확인하지 않은 주장, 요청 밖 변경을 완료 근거로 삼기 | D-131 · D-142 · 다른 벤더 리뷰 또는 시험 증거가 필요하다. |
 | `gpt-6.2-sol` | 일상 구현·문서·1차 리뷰. 독립 작업은 Astra와 같은 라운드에 둔다. | 같은 벤더로 자기 산출물의 독립 리뷰를 대체하기 | D-131 · 요구사항별 시험 증거나 다른 벤더의 결과를 기록한다. |

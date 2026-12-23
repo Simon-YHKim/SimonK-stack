@@ -12,14 +12,14 @@ to `kind=image`, never text-model `VISION`. D-149 (Simon, 2026-12-13): by defaul
 the D-74 usage gate only (ChatGPT login, verified account, fresh `codex` usage under 85 percent, no reached limit).
 Run `python scripts/execute_codex_image.py --prompt-file <brief> --out <absolute .png>` (`--transparent` for alpha):
 one `codex exec`, PNG from the rollout, a receipt beside it, no retry. Exit 3 is a usage refusal; never switch to a
-paid image API; the D-32 `host-image` adapter stays optional. `KOREAN_PROSE` (D-126) is `kind=prose`: one Neon medium `agy --print` under the same gate; when it is blocked, Carbon medium through the same runner, then Opus 5.5 @medium as a subagent (D-150; the ranked effort is the ceiling, two steps lower up to 300 `length_chars`, one up to 1500). A required review step fact-checks every draft. See
+paid image API; the D-32 `host-image` adapter stays optional. `KOREAN_PROSE` (D-126) is `kind=prose`: one Neon medium `agy --print` under the same gate; when it is blocked, Carbon medium through the same runner, then Opus 5.6 @medium as a subagent (D-150, D-153; the ranked effort is the ceiling, two steps lower up to 300 `length_chars`, one up to 1500). A required review step fact-checks every draft. See
 the sections below.
 
 ## Korean prose ranks (D-143, D-150)
 
 Simon's `KOREAN_PROSE` order (D-150, rank.5) is Neon medium through `agy --print`, then Carbon medium through the same
-runner (the tool rows, `agy_lanes.PROSE_MODELS`), then Opus 5.5 @medium as a subagent of this Claude session (a model
-row). D-143 had Neon xhigh, then GPT-6.3 Astra @high, then Sonnet 5.5 @xhigh. The planner ranks the tool and the model
+runner (the tool rows, `agy_lanes.PROSE_MODELS`), then Opus 5.6 @medium as a subagent of this Claude session (a model
+row; Opus 5.5 until D-153). D-143 had Neon xhigh, then GPT-6.3 Astra @high, then Sonnet 5.5 @xhigh. The planner ranks the tool and the model
 rows together; inside one rank the least-used route wins. A model row runs only on its ranked route: Astra on
 `(codex, cli)` with `scripts/execute_codex_cli.py`, a Claude model on `(claude, host-subagent)` with the handoff's
 `agent: {model, effort}`. Each goes through `assess_candidate` (availability, registry, inclusion, usage
@@ -203,7 +203,7 @@ and Argon high all kept 13 of 13 brief facts in the same notice task.
 
 For analysis of supplied text, `agy-brief` competes in the task ranking. The lanes in `agy_lanes.ADVISORY_MODELS`
 follow the ranked Gemini rows exactly (D-150): Neon high assists planning, reasoning, design, complex code, fixes and
-review; Neon medium drafts `WRITING`; Hydrogen medium handles simple code, cleanup, first reviews and bulk work; and
+review; Neon medium drafts `WRITING`; Helium medium (Hydrogen until D-153) handles simple code, cleanup, first reviews and bulk work; and
 Carbon high contributes a reasoning-heavy second opinion, planning and final review (Argon high until D-133). Carbon is about twice as slow as Neon, so use it only for those roles.
 Only read-only, supported task types without skill/software dependencies qualify. A selected handoff contains
 the runner, model, task type and expected profile. Pass those fields unchanged:

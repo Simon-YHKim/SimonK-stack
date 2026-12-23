@@ -639,11 +639,11 @@ def run():
         check("grok 에는 --model 을 붙이지 않는다", "--model" not in gk, str(gk))
         check("codex 에는 --model 이 붙는다",
               "--model" in routing.dispatch_argv("gpt-5.6-luna", "low", "t", "n", "current"))
-        # 기동 불가 레인은 D-28 #12 로 gemini 레인뿐이다(D-125 부터 옛 gemini-3.8-flash 와 후속 gemini-4-hydrogen 둘)
-        #   — 늘거나 줄면 표를 다시 본다
+        # 기동 불가 레인은 D-28 #12 로 gemini 레인뿐이다(D-125 부터 옛 gemini-3.8-flash 와 후속 gemini-4-hydrogen,
+        #   D-153 부터 그 후속 gemini-helium) — 늘거나 줄면 표를 다시 본다
         unavail = [l for l, m in routing.LANES.items() if m.get("dispatch") == "unavailable"]
         check("D-131/D-133 Gemini agy 전용 모델과 철회된 Terra는 Orca로 기동하지 않는다",
-              set(unavail) == {"gemini-3.8-flash", "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-argon", "gemini-4-carbon",
+              set(unavail) == {"gemini-3.8-flash", "gemini-4-hydrogen", "gemini-helium", "gemini-4-neon", "gemini-4-argon", "gemini-4-carbon",
                                "gpt-6.1-terra"}, str(unavail))
 
         print()
@@ -730,7 +730,7 @@ def run():
               routing.fixed_for("synthesis") == ("claude-opus-5-5", "max"), str(routing.fixed_for("synthesis")))
         check("D-101 C 클래스 = 1순위 → claude-opus-5-5 → gpt-6-astra (옛 gpt-6.1-sol · gpt-5.6-sol 폴백은 철회)",
               routing.lanes_for("C-realtime") == ["grok-4.7", "claude-opus-5-5", "gpt-6.3-astra"]
-              and routing.lanes_for("C-platform") == ["gemini-4-hydrogen", "claude-opus-5-5", "gpt-6.3-astra"],
+              and routing.lanes_for("C-platform") == ["gemini-helium", "claude-opus-5-5", "gpt-6.3-astra"],
               str(routing.CLASS_LANES))
         for bad in ("max", "ultra"):
             try:

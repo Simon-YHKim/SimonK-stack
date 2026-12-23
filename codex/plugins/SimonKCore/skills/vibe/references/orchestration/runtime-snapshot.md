@@ -229,8 +229,8 @@ the planner has no Claude route and reports `NOT_OFFERED`. Nothing is generated 
   `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY` is set (names only) or
   the user settings carry `apiKeyHelper`.
 - Inclusion: `claude_host.INCLUDED_MODELS`, each fact with its source and a 7-day expiry (read
-  2026-12-13). Opus 5.5 (model-config) and Sonnet 5.5 (errors: session and weekly limits are shared across
-  all models) on Pro, Max, Ultra, Team and Enterprise. Fable 5.2 on Max and Ultra (support article 15424964:
+  2026-12-23, D-153). Opus 5.6 (model-config) on Pro, Max, Ultra and Team; Sonnet 5.6, Opus 5.5 and Sonnet 5.5
+  (errors: session and weekly limits are shared across all models) on Pro, Max, Ultra, Team and Enterprise. Fable 5.2 on Max and Ultra (support article 15424964:
   included up to 50% of the weekly limit, usage credits past that): the bridge's `seven_day` counts every
   model, so Fable counts as included only while `seven_day` is below 50 and only in an attended session
   (`cli`, `claude-desktop`); an unobserved `seven_day` or an Orca tab leaves it out. Haiku 5.5 has no fact as this
@@ -244,5 +244,9 @@ the planner has no Claude route and reports `NOT_OFFERED`. Nothing is generated 
   row such as Sonnet @medium or Haiku @low matches the Agent tool call at that effort. The planner orders them right after the host for small
   steps. Its handoff carries `agent: {model, effort}`: this session runs the node through its Agent tool
   with exactly that `model` alias and `effort`, and records the model from the subagent transcript as proof.
+- Alias versions (D-153): an Agent alias names a different model on different Claude Code versions (`opus` and
+  `sonnet` are Opus 5.6 and Sonnet 5.6 from 2.1.354 and 5.5 before it; `fable` is Fable 5.2 from 2.1.321; `haiku` is
+  Haiku 5.5 from 2.1.293). `claude_host.ALIAS_VERSIONS` holds those ranges, and `subagent_candidates()` offers a
+  model only when the host transcript's `version` falls in its range; an unreadable version offers no subagent.
 - Errors such as `host-not-interactive`, `host-turn-stale` or `host-effort-mismatch` give no candidate
   and exit 2, like a failed surface. A host candidate is valid only in the session that collected it.

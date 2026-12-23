@@ -3,26 +3,36 @@
 D-150 (2026-12-13, Simon's rank.5): one lane per model and effort the ranking asks for, each an
 `agy models` slug. Neon runs at high (advice) and medium (WRITING), Hydrogen at medium, Carbon at
 high. Korean prose drafts on Neon medium, then Carbon medium.
+
+D-153 (2026-12-23): Gemini Helium, Google's successor to Hydrogen, takes the Hydrogen lane at medium.
+Its slugs have no "4-" (gemini-helium-medium), so the family comes from family_of(), not a fixed field.
 """
 import re
 
 NEON = "gemini-4-neon"
-HYDROGEN = "gemini-4-hydrogen"
+HELIUM = "gemini-helium"
 CARBON = "gemini-4-carbon"
 PROSE_MODELS = (NEON + "-medium", CARBON + "-medium")
 ADVISORY_MODELS = {
     NEON + "-high": ("PLAN_ARCHITECTURE", "REASONING_ABSTRACT", "CODE_COMPLEX", "CODE_FIX", "CODE_REVIEW",
                      "DESIGN_UI"),
     NEON + "-medium": ("WRITING",),
-    HYDROGEN + "-medium": ("CODE_CLEANUP", "CODE_SIMPLE", "CODE_REVIEW", "BULK_LIGHT"),
+    HELIUM + "-medium": ("CODE_CLEANUP", "CODE_SIMPLE", "CODE_REVIEW", "BULK_LIGHT"),
     CARBON + "-high": ("PLAN_ARCHITECTURE", "REASONING_ABSTRACT", "CODE_REVIEW_FINAL"),
 }
 MODELS = frozenset((*PROSE_MODELS, *ADVISORY_MODELS))
 
 
-# Families whose own quota windows agy has reported. Argon is retired from the lanes (D-133) but an
-# install may still report its window; a known family's window is not an unrecognized pool.
-KNOWN_FAMILIES = ("neon", "hydrogen", "carbon", "argon")
+# Families whose own quota windows agy has reported. Argon (D-133) and Hydrogen (D-153) are retired from
+# the lanes, but an install may still report their windows; a known family's window is not an unknown pool.
+KNOWN_FAMILIES = ("neon", "helium", "hydrogen", "carbon", "argon")
+
+
+def family_of(slug):
+    """'gemini-4-neon-high' -> 'neon', 'gemini-helium-medium' -> 'helium' (drop the effort, then the prefix)."""
+    name = slug.rsplit("-", 1)[0] if isinstance(slug, str) else ""
+    name = name[len("gemini-"):] if name.startswith("gemini-") else name
+    return name[len("4-"):] if name.startswith("4-") else name
 
 
 def family_bucket(bucket, family):
@@ -30,7 +40,7 @@ def family_bucket(bucket, family):
 
 
 def applicable_bucket(bucket, slug):
-    family = slug.split("-")[2]
+    family = re.escape(family_of(slug))
     # Shared Gemini windows and the requested family's measured windows both apply.
     return isinstance(bucket, str) and (bucket in {"gemini-weekly", "gemini-5h"} or family_bucket(bucket, family))
 
@@ -48,7 +58,7 @@ def group_lists(window, slug):
     models = window.get("group_models") if isinstance(window, dict) else None
     if not isinstance(models, list) or not models:
         return None
-    return "gemini " + slug.split("-")[2] in models
+    return "gemini " + family_of(slug) in models
 
 
 def window_applies(window, slug):

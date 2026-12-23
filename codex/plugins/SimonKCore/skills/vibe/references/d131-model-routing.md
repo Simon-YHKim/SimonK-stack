@@ -4,6 +4,32 @@
 
 > gpt의 사용 한도가 복구 되었으니, gpt 6.1 계열들을 모두 6.2 계열로 vibe 스킬을 업데이트 한 뒤에, (astra, sol) 병렬로 최대한 돌려서 gpt 계열 모델을 최대한 활용할수 있게 하자. claude 혼자할필요 없어! 추가로 grmini(agy) 역시 gemini 4 neon, argon, hydrogen 이라는 모델들이 업데이트 되었으니 사용량을 고려해서 바이브 스킬에 편입시키고 작업을 시키자! (gpt 이던, gemini 이던, 항상 x 또는 애용갤의 사용자 후기를 확인하고 실효성을 생각해야해. 애매할때는 사용자 후기를 따러라. 예를들어 '한국어 글 작성은 gemini 가 최고존엄인 듯' 이런식의 문장 같은거)
 
+## D-153 (2026-12-23) — Opus·Sonnet 5.6 와 Gemini Helium 이 앞 세대 자리를 받는다
+
+Simon 지시: "깃허브 푸시 내용들을 확인하고 스킬을 최신화 및 디벨롭 해줘." 순위표 rank.6 은 12-21 에, 경로 모델의 확인 시각은 12-20 에 끝나
+/vibe 의 모든 후보가 `REGISTRY_STALE` 이었다. 사실을 다시 읽고(모델 카탈로그 지도의 D-153 갱신 기록) 세대만 바꿨다. 순위·effort 는 그대로다.
+
+- 출시: Anthropic 이 12월 21일 Claude Opus 5.6·Sonnet 5.6 을 냈다(1M 컨텍스트·128K 출력, $4/$20·$2/$10, 기본 effort medium). Claude Code
+  2.1.354 부터 `opus`·`sonnet` 별칭이 5.6 이다. Google 은 12월 18일 Gemini Helium 을 GA 로 냈다(Hydrogen 후속, thinking minimal~xhigh,
+  $1.50/$0.075/$7.50, Antigravity 기본 모델).
+- 자리: Opus 5.5 12자리 → Opus 5.6, Sonnet 5.5 6자리 → Sonnet 5.6, Hydrogen 4자리 → Helium. Helium 은 Hydrogen 의 agy 레인
+  (`gemini-helium-medium`, 같은 과제·시간 한도)과 C-platform 첫 자리를 받는다. Orca 레인은 5.6 canary 전까지 5.5 정식 ID 를 보낸다.
+- 별칭 실측(12-23 08:13~08:22 KST): 이 세션(Claude Code 2.1.353)의 Agent `opus`·`sonnet` 은 `claude-opus-5-5`·`claude-sonnet-5-5` 로,
+  Orca 터미널의 새 대화형 세션(2.1.356, 호스트 `claude-opus-5-6`)의 같은 별칭은 `claude-opus-5-6`(18.9초)·`claude-sonnet-5-6`(21.3초)로
+  답했다. 그래서 하위 에이전트 후보는 호스트 기록의 `version` 이 별칭을 그 모델로 푸는 범위일 때만 생긴다(`claude_host.ALIAS_VERSIONS`).
+  헤드리스 `claude -p` 는 과금이 확인되지 않아(ai-debate 규칙상 UNKNOWN) 쓰지 않았다.
+- canary(같은 시각, 입력은 브리프 파일 둘): 심은 결함 6개 리뷰와 숨은 시험 12개로 채점하는 `merge_intervals` 구현.
+
+| 모델 | 리뷰(결함 6) | 구현(시험 12) | 비고 |
+|---|---|---|---|
+| Opus 5.6 · Sonnet 5.6 (Agent, 2.1.356) | 6/6 · 6/6 | 12/12 · 12/12 | 답한 모델 ID 확인 |
+| Opus 5.5 · Sonnet 5.5 (Agent, 2.1.353) | 6/6 · 6/6 | 12/12 · 12/12 | 대조군 |
+| Helium medium (agy) | 6/6, 14.7초, 32,588 토큰 | 12/12, 9.5초, 31,805 토큰 | |
+| Hydrogen medium (agy) | 6/6, 13.3초, 33,121 토큰 | 12/12, 15.1초, 32,600 토큰 | 대조군 |
+
+과제가 작아 품질 차이는 드러나지 않았다. 경로가 돌고 어느 모델이 답하는지만 확인한 것이다. 장시간 에이전트 작업·UI 품질·긴 리뷰는 재지
+않았으므로, 5.6·Helium 자리의 산출물도 지금처럼 다른 벤더 리뷰나 수용 조건별 시험으로 받는다.
+
 ## D-142 (2026-12-13) — Astra 자리는 GPT-6.3 Astra
 
 Simon 지시: "vibe 스킬 관련 해서, gpt 업데이트가 있어. 확인하고 배정하자." 아래 표의 'GPT-6.2 Astra' 자리는 모두 `gpt-6.3-astra` @xhigh 가 맡는다. Sol 자리는 그대로 `gpt-6.2-sol` 이다(6.3 Sol 은 없다). `gpt-6.2-astra` 는 레지스트리에 남지만(Codex 목록에 그대로 있다) 순위표와 Orca 레인에서는 빠졌다(WITHDRAWN_LANES, 원장 호환용 키).

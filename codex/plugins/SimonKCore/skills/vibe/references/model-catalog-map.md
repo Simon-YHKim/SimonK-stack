@@ -5,6 +5,8 @@
 - CLI name map
 - Registered legacy entries
 - Lane migration pending
+- Refresh record (2026-12-23, D-153)
+- Refresh record (2026-12-13, D-142)
 - Refresh record (2026-12-05, D-138)
 - Refresh record (2026-12-05, D-137)
 - Refresh record (2026-11-28, D-134)
@@ -69,6 +71,10 @@ no guarded agy execution adapter exists, so this map grants no route.
 - D-125 (2026-11-16): `claude-fable-5-1` (successor `claude-fable-5-2`; the
   Claude Code `fable` alias moved to 5.2) and `gemini-3.8-flash` (successor
   `gemini-4-hydrogen`) now carry `generation: legacy`. Both stay `lifecycle: active`.
+- D-153 (2026-12-23): `claude-opus-5-5`·`claude-sonnet-5-5`(후속 `claude-opus-5-6`·`claude-sonnet-5-6`, 두 모델
+  페이지가 Legacy 표시)와 `gemini-4-hydrogen`(후속 `gemini-helium`, Google changelog "Succeeding gemini-4-hydrogen")이
+  `generation: legacy` 를 단다. 셋 다 `lifecycle: active` 이고 사실을 다시 확인해 `routing_checked_at` 을 남긴다
+  (5.5 두 모델은 Orca 레인이 정식 ID 로 보내고, Hydrogen 은 Antigravity 전 요금제에 남는다).
 - registry 에 등록됐다고 Orca 레인이 생기지는 않는다(D-67 과 2026-10-05 Simon 지시로 추가된 네 레인,
   D-99 의 `claude-haiku-5-5` 는 아래 절).
   shadow task-fit 정책은 현행 Claude/Codex 모델만 든다. 자기 게이트를 통과한
@@ -84,6 +90,12 @@ Orca candidates pending exact transport and account evidence. `gpt-6.1-sol`, `gp
 are withdrawn for new work. Reassess the GUI lane when a new Terra actually appears. `gemini-4-neon`,
 `gemini-4-hydrogen` and `gemini-4-argon` use the guarded brief runner. The Argon introductory API rate ends
 November 30. Each route checks its own included usage. The D-131 decision referenced by SKILL.md records sources and dates.
+
+D-153 (2026-12-23): `gemini-helium` 은 Hydrogen 의 agy 레인 자리를 받는다(`keep-model-orca-unverified`, `gemini-4-hydrogen`·
+`gemini-3.8-flash` 의 후속). `claude-opus-5-6`·`claude-sonnet-5-6` 은 아직 Orca 레인이 없다. 순위표 자리는 호스트 세션과
+하위 에이전트(Claude Code 2.1.354 이상의 opus·sonnet 별칭)가 받는다. Orca 레인으로 넣으려면 D-67 처럼
+launch.requested == launch.effective canary 가 먼저다. 그 전까지 Orca 의 Claude 자리는 정식 ID `claude-opus-5-5`·
+`claude-sonnet-5-5` 를 그대로 보낸다(Orca 레인 목록에 없는 새 이름은 Orca 가 받지 않는다).
 
 
 D-67(2026-10-04, 허브 토론 `dbt-261004-033902`, ADD_ALONGSIDE_KEEP_LEGACY)에 따라
@@ -283,6 +295,26 @@ A 클래스 레인 두 개를 같은 방식으로 더했다(표의 셋째·넷�
 ### D-105 (2026-10-18): `gemini-4-argon` 은 등록만, 레인은 없다
 
 `gemini-4-argon` 은 2026-10-13 Gemini API GA 라 2026-10-18.1 레지스트리에 등록했지만 `routing.py` 레인은 없다. 그래서 계획에 넣으면 지금처럼 `ORCA_UNREGISTERED_PROCESS_OR_MODEL` 로 막힌다. 이유는 둘이다. Orca 의 antigravity 에이전트는 기동 때 모델을 고를 수 없고(D-28 #12), agy CLI 직행 실행기도 없다. 실행기를 만들더라도 다른 실행기처럼 코디네이터 인증서(모델 포함·남은 쿼터·초과 과금 OFF·API 폴백 OFF)가 있어야 돌고, Antigravity 초과 과금 여부는 아직 확인하지 못했다. 허브 토론 D-104 의 B 판정은 이 사실을 빠뜨린 근거로 나와, 사실을 넣어 다시 연 D-105(FINAL 4/4, A, 확신도 92)가 먼저 agy 인증서 경로를 확인하고 토론 좌석 사용을 최대 5건 계측한 뒤 실행기를 다시 보기로 정했다. 지금 Argon 이 실제로 쓰이는 곳은 ai-debate 의 Gemini 좌석(`gemini-4-argon-high`, ai-debate 0.2.8)이다. 2026-10-18 canary 두 건(화면 녹화 검토, 심어 둔 주장 10개 대조)은 통과했지만 둘 다 n=1 합성 표본이다.
+
+## Refresh record (2026-12-23, D-153)
+
+Simon "깃허브 푸시 내용들을 확인하고 스킬을 최신화 및 디벨롭 해줘." 순위표 rank.6 창이 12-21 00:34:25 에, 경로가 있는 모델 11개의
+`routing_checked_at` 이 12-20 11:14:40 에 끝나 /vibe 의 모든 후보가 `REGISTRY_STALE` 이었다. Claude 호스트의 포함 사실
+(`claude_host.INCLUDED_MODELS`, 7일)도 12-20 에 끝나 있었다. 하위 조사 에이전트 셋이 출처를 모델 호출 없이 다시 읽었다.
+
+| 벤더 | 첫 요청(KST) | 대조 | 고친 값과 새 모델 |
+| --- | --- | --- | --- |
+| Google | 08:05:53 | 79건: 일치 68 · 다름 3 · 확인 불가 8 | 새 `gemini-helium`(12-18 GA, Hydrogen 후속, $1.50/$0.075/$7.50, thinking minimal~xhigh). Hydrogen 설명의 3.8 Flash 이전 대상·Antigravity 기본 모델을 Helium 으로. Argon 은 Antigravity 개인 요금제에서만 빠지고 Enterprise 에 남는다(날짜는 현재 페이지에 없음). Neon 출시일 11-18 추가 |
+| Anthropic | 08:05:58 | 80건: 일치 68 · 다름 3 · 확인 불가 9 | 새 `claude-opus-5-6`·`claude-sonnet-5-6`(12-21 출시, 1M·128K, $4/$20·$2/$10, 기본 effort medium). 5.5 두 모델의 `opus`·`sonnet` 별칭을 비움(Claude Code 2.1.354 부터 5.6). Opus 5.5 의 빈 출시일·컨텍스트·최대 출력을 채움 |
+| OpenAI·xAI | 08:06:05 | 54건: 일치 51 · 다름 1 · 확인 불가 2 | `gpt-6.2-sol` 272K 초과 `cache_write` null → 5(단가표 "Long $5.00"). Astra 출시일 12-11 추가. 새 Sol·Astra·Grok 모델 없음(`gpt-6.2-cyber` 는 승인 조직 전용) |
+
+인용 URL 은 전부 HTTP 200 이었다(ai.google.dev 는 aistudio.google.com/docs 로 301, antigravity.google 은 끝 슬래시 301).
+Claude Code 문서(model-config·errors·sub-agents, 08:17:02 KST)와 Fable 포함 안내(08:25:41 KST)를 다시 읽어 포함 사실을 갱신했다.
+
+별칭 실측(08:13~08:22 KST): 이 세션(Claude Code 2.1.353)의 Agent `opus`·`sonnet` 하위 에이전트는 `claude-opus-5-5`·
+`claude-sonnet-5-5` 로, Orca 터미널의 새 대화형 세션(2.1.356)의 같은 별칭은 `claude-opus-5-6`·`claude-sonnet-5-6` 로
+답했다. 그래서 `SUBAGENT_ALIASES` 는 5.6 을 가리키고, 하위 에이전트 후보는 호스트 대화 기록의 `version` 이 그 별칭을
+그 모델로 푸는 범위일 때만 생긴다(`ALIAS_VERSIONS`).
 
 ## Refresh record (2026-12-13, D-142)
 

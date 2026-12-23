@@ -251,7 +251,7 @@ class ModelRegistryTests(unittest.TestCase):
         self.assertTrue({"gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol", "gpt-6-luna", "claude-opus-5-5",
                          "claude-fable-5-1", "claude-fable-5-2", "claude-sonnet-5-5", "claude-sonnet-5",
                          "claude-haiku-5-5", "gpt-6.1-terra", "gemini-3.8-flash", "gemini-4-hydrogen",
-                         "gemini-4-carbon", "grok-4.7"} <= ids)
+                         "gemini-4-carbon", "grok-4.7", "claude-opus-5-6", "claude-sonnet-5-6", "gemini-helium"} <= ids)
         self.assertEqual({m["vendor"] for m in data["models"]}, {"openai", "anthropic", "google", "xai"})
 
     def test_gpt_61_sol_catalog_does_not_promote_unavailable_runtime(self):
@@ -285,7 +285,8 @@ class ModelRegistryTests(unittest.TestCase):
         trial = candidate(surface="claude", model="sonnet", resolved_model=None, observed_at=observed_at,
                           quota={"used_pct": None, "observed_at": observed_at})
         result = self.m.constrain_runtime({"candidates": [trial]}, data, observed_at)["candidates"][0]
-        self.assertEqual(result["model"], "claude-sonnet-5-5")
+        # D-153: the sonnet alias now names Sonnet 5.6 (Claude Code 2.1.354+); it still authorizes nothing.
+        self.assertEqual(result["model"], "claude-sonnet-5-6")
         self.assertFalse(result["available"])
         self.assertIn("ALIAS_RESOLUTION_UNVERIFIED", result["registry_errors"])
 
@@ -435,12 +436,14 @@ class ModelRegistryTests(unittest.TestCase):
     def test_previous_generations_stay_active_and_are_labelled_legacy(self):
         models = {m["id"]: m for m in self.m.load_registry()["models"]}
         for model_id in ("claude-opus-5", "claude-sonnet-5", "gpt-5.6-sol", "gpt-5.6-terra",
-                         "gpt-5.6-luna", "grok-4.6", "grok-4.5", "claude-fable-5-1", "gemini-3.8-flash"):
+                         "gpt-5.6-luna", "grok-4.6", "grok-4.5", "claude-fable-5-1", "gemini-3.8-flash",
+                         # D-153 (2026-12-23): successors Opus 5.6, Sonnet 5.6 and Gemini Helium took their seats.
+                         "claude-opus-5-5", "claude-sonnet-5-5", "gemini-4-hydrogen"):
             with self.subTest(model=model_id):
                 self.assertEqual(models[model_id].get("generation"), "legacy")
                 self.assertEqual(models[model_id]["lifecycle"], "active")
-        for model_id in ("claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "gpt-6.1-sol",
-                         "gpt-6-astra", "gpt-6.1-terra", "gemini-4-hydrogen", "gemini-4-carbon", "grok-4.7"):
+        for model_id in ("claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5-6", "gpt-6.1-sol",
+                         "gpt-6-astra", "gpt-6.1-terra", "gemini-helium", "gemini-4-carbon", "grok-4.7"):
             with self.subTest(model=model_id):
                 self.assertNotIn("generation", models[model_id])
 
@@ -475,10 +478,12 @@ class ModelRegistryTests(unittest.TestCase):
         # Simon's 2026-10-05 instruction gave claude-sonnet-5-5 and gpt-6-luna class A lanes;
         # D-99 (2026-10-12) gave claude-haiku-5-5 one.
         # D-125 (2026-11-16) gave grok-4.7, claude-fable-5-2 and gemini-4-hydrogen lanes; D-133 (2026-11-28)
-        # gave gemini-4-carbon one when it took over Argon's agy roles.
+        # gave gemini-4-carbon one when it took over Argon's agy roles. D-153 (2026-12-23) gave gemini-helium one;
+        # claude-opus-5-6 and claude-sonnet-5-6 run as host or subagent routes and wait for an Orca canary.
         self.assertTrue({"gpt-6-sol", "grok-4.5"} <= unlaned)
         self.assertFalse({"claude-sonnet-5-5", "gpt-6-luna", "claude-haiku-5-5", "grok-4.7",
-                          "claude-fable-5-2", "gemini-4-hydrogen", "gemini-4-carbon"} & unlaned)
+                          "claude-fable-5-2", "gemini-4-hydrogen", "gemini-4-carbon", "gemini-helium"} & unlaned)
+        self.assertTrue({"claude-opus-5-6", "claude-sonnet-5-6"} <= unlaned)
         pending = catalog_map_section("Lane migration pending")
         self.assertIn("ORCA_UNREGISTERED_PROCESS_OR_MODEL", pending)
         for model_id in sorted(unlaned):
@@ -588,7 +593,9 @@ class ModelRegistryTests(unittest.TestCase):
         # measured capability decide at plan time, so the notes state the orchestration structure and make no
         # availability claims.
         policy = json.loads((REFERENCES / "task-fit-policy.json").read_text(encoding="utf-8"))
-        self.assertEqual(policy["version"], "2026-12-14-rank.6")
+        # D-153 (rank.7): a generation swap only. Opus 5.6, Sonnet 5.6 and Gemini Helium take the seats of
+        # Opus 5.5, Sonnet 5.5 and Hydrogen at the same ranks and efforts.
+        self.assertEqual(policy["version"], "2026-12-23-rank.7")
         start, end = (datetime.fromisoformat(policy[k]) for k in ("checked_at", "valid_until"))
         self.assertEqual(end - start, timedelta(days=7))
         self.assertFalse([row for rows in profiles_of(policy) for row in rows if "argon" in str(row)])
@@ -601,8 +608,8 @@ class ModelRegistryTests(unittest.TestCase):
         def order(task):
             return [rank(task, n) for n in range(1 + max(row["rank"] for row in profiles[task]))]
         astra, sol = "gpt-6.3-astra", "gpt-6.2-sol"
-        opus, fable, sonnet, haiku = "claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"
-        neon, carbon, hydrogen = "gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen"
+        opus, fable, sonnet, haiku = "claude-opus-5-6", "claude-fable-5-2", "claude-sonnet-5-6", "claude-haiku-5-5"
+        neon, carbon, hydrogen = "gemini-4-neon", "gemini-4-carbon", "gemini-helium"
         expected = {
             "PLAN_ARCHITECTURE": [[astra + "@xhigh", carbon + "@high"], [fable + "@high"], [opus + "@xhigh", neon + "@high"]],
             "REASONING_ABSTRACT": [[astra + "@xhigh", carbon + "@high"], [fable + "@high"], [neon + "@high", opus + "@xhigh"]],
@@ -700,7 +707,8 @@ class ModelRegistryTests(unittest.TestCase):
         self.assertEqual(set(held), ast.literal_eval(module_literal("routing.py", "WITHDRAWN_LANES")))
         # D-125 (2026-11-16): the two successors keep their predecessors' statuses.
         self.assertEqual(keep, ["claude-fable-5-1", "claude-fable-5-2", "gemini-3.8-flash", "gemini-4-argon",
-                                "gemini-4-carbon", "gemini-4-hydrogen", "gemini-4-neon", "gpt-daybreak-blue-latest"])
+                                "gemini-4-carbon", "gemini-4-hydrogen", "gemini-4-neon", "gemini-helium",
+                                "gpt-daybreak-blue-latest"])
         pending = " ".join(catalog_map_section("Lane migration pending").split())
         self.assertNotIn("every `legacy_lane_migration` entry is still pending", pending)
         for model_id in keep:
@@ -781,7 +789,7 @@ class ModelRegistryTests(unittest.TestCase):
         self.assertEqual(classes["B"], [astra, "claude-fable-5-2", "claude-opus-5-5"])
         self.assertEqual(classes["A-verify"], [astra, "claude-fable-5-2", "claude-opus-5-5"])
         self.assertEqual(classes["C-realtime"], ["grok-4.7", "claude-opus-5-5", astra])
-        self.assertEqual(classes["C-platform"], ["gemini-4-hydrogen", "claude-opus-5-5", astra])
+        self.assertEqual(classes["C-platform"], ["gemini-helium", "claude-opus-5-5", astra])  # D-153
         self.assertEqual(classes["D"], ["claude-opus-5-5"])
         self.assertEqual(process_lanes["coding"], ["claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5"])
         # A quota demotion past gpt-6-astra lands on a Claude lane, never on another GPT lane.
@@ -856,12 +864,12 @@ class ModelRegistryTests(unittest.TestCase):
                       SCRIPT.with_name("routing.py").read_text(encoding="utf-8"))
 
         data = self.m.load_registry()
-        self.assertEqual(data["version"], "2026-12-13.1")
+        self.assertEqual(data["version"], "2026-12-23.1")
         # D-138: docs.x.ai 301s to docs.grok.com; no xAI source keeps the old host.
         xai = [url for key, url in data["sources"].items() if key.startswith("x_")]
         self.assertEqual(len(xai), 6)
         self.assertTrue(all(url.startswith("https://docs.grok.com/") for url in xai), xai)
-        self.assertEqual((data["checked_at"], data["data_as_of"]), ("2026-11-16T00:08:40+09:00", "2026-12-13"))
+        self.assertEqual((data["checked_at"], data["data_as_of"]), ("2026-11-16T00:08:40+09:00", "2026-12-23"))
         models = {m["id"]: m for m in data["models"]}
         self.assertEqual(models[gate]["lifecycle"], "deprecated")  # the move does not revive the alias.
         migration = data["legacy_lane_migration"]
@@ -1117,8 +1125,9 @@ class ModelRegistryTests(unittest.TestCase):
         data = self.m.load_registry()
         models = {m["id"]: m for m in data["models"]}
         migration = data["legacy_lane_migration"]
+        # D-153 (2026-12-23): Gemini Helium succeeds Hydrogen, so both Gemini keys now point at it.
         for old, new in (("claude-fable-5-1", "claude-fable-5-2"), ("grok-4.6", "grok-4.7"),
-                         ("gemini-3.8-flash", "gemini-4-hydrogen")):
+                         ("gemini-3.8-flash", "gemini-helium"), ("gemini-4-hydrogen", "gemini-helium")):
             with self.subTest(old=old):
                 self.assertIn(old, lanes)  # ledger.py rejects rows whose lane is not in LANES.
                 self.assertEqual(migration[old]["candidate"], new)
@@ -1137,10 +1146,11 @@ class ModelRegistryTests(unittest.TestCase):
         self.assertEqual(classes["A-verify"][1], "claude-fable-5-2")
         self.assertEqual(coding[1], "claude-fable-5-2")
         self.assertEqual(classes["C-realtime"][0], "grok-4.7")
-        self.assertEqual(classes["C-platform"][0], "gemini-4-hydrogen")
+        self.assertEqual(classes["C-platform"][0], "gemini-helium")
         # The output rules follow the first seat of each C class.
         self.assertIn("grok-4.7", rules)
-        self.assertIn("gemini-4-hydrogen", rules)
+        self.assertIn("gemini-helium", rules)
+        self.assertNotIn("gemini-4-hydrogen", rules)
         self.assertNotIn("grok-4.6", rules)
         self.assertNotIn("gemini-3.8-flash", rules)
         # Fable 5.2 keeps its own quota bucket; the Claude Code alias moved off 5.1.
@@ -1151,6 +1161,8 @@ class ModelRegistryTests(unittest.TestCase):
         self.assertEqual(models["claude-fable-5-2"]["pricing"]["output"], "40")
         self.assertEqual(lanes["gemini-4-hydrogen"]["orca_efforts"], ("low", "medium", "high", "xhigh"))
         self.assertEqual(models["gemini-4-hydrogen"]["api_efforts"], ["low", "medium", "high", "xhigh"])
+        self.assertEqual(lanes["gemini-helium"]["orca_efforts"], ("low", "medium", "high", "xhigh"))
+        self.assertEqual(models["gemini-helium"]["api_efforts"], ["minimal", "low", "medium", "high", "xhigh"])
         # D-133 (2026-11-28): Carbon reached paid Pro in Antigravity and took Argon's agy roles. Its lane is a
         # ledger entry like Neon's: agy only, never dispatched through Orca.
         self.assertEqual((lanes["gemini-4-carbon"]["dispatch"], lanes["gemini-4-carbon"]["orca_efforts"]),
