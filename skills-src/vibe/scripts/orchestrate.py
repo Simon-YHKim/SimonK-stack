@@ -167,7 +167,8 @@ TASK_PRINCIPLES = {"CODE_COMPLEX": SIMPLE_RULES + ESCALATE_RULES, "CODE_SIMPLE":
                    "KOREAN_PROSE": PROSE_RULES}
 # Hub D-106 (2026-10-18, owner directive): complex coding runs on claude-opus-5-5 at xhigh.
 # Dispatched transports (cli, orca) are held to it; a host session's own effort is not.
-OWNER_TASK_EFFORTS = {"CODE_COMPLEX": {"claude-opus-5-5": "xhigh"}}
+# D-153 (2026-12-23): Opus 5.6 takes the Opus seat at the same effort; 5.5 keeps the pin for its Orca lane.
+OWNER_TASK_EFFORTS = {"CODE_COMPLEX": {"claude-opus-5-6": "xhigh", "claude-opus-5-5": "xhigh"}}
 # Hub D-130: a withdrawn GPT lane the owner reopened for these task types only. Their processes
 # must equal routing.WITHDRAWN_LANE_SCOPES, which guards the same lane at the Orca layer.
 OWNER_LANE_TASKS = {}  # D-131 retires the D-130 exception.
@@ -269,15 +270,17 @@ SCALES = {"small": ("host", "host-subagent", "cli", "agy-brief", "orca"),
 BALANCE_TOLERANCE_PCT = 10
 # Hub D-129 (Simon 2026-11-16) put this host's own GUI tools behind Grok Bot. Hub D-143 (Simon 2026-12-13)
 # set the order: GPT dots for what it can finish on its own cloud computer, local Playwright headless,
-# GPT-6.1 Terra through Codex Computer Use, then this host's Computer Use on Opus 5.5 (D-150: medium). Grok Bot
-# runs only when Simon names it (use_bot); Claude in Chrome stays only in the order used without a table.
+# GPT-6.1 Terra through Codex Computer Use, then this host's Computer Use on Opus 5.6 or 5.5 (D-150: medium;
+# D-153). Grok Bot runs only when Simon names it (use_bot); Claude in Chrome stays only in the order used without
+# a table.
 GUI_LOCAL_TOOLS = ("playwright", "claude-in-chrome", "computer-use")
 DOTS_TOOL = "dots"
 CODEX_COMPUTER_TOOL = "codex-computer-use"
 # D-150: Simon ranks both screen models at medium. This session cannot lower its own effort, so the host
 # step accepts Opus at medium or above and records the effort it actually ran at.
 CODEX_COMPUTER_MODEL, CODEX_COMPUTER_EFFORT = "gpt-6.1-terra", "medium"
-HOST_COMPUTER_MODEL, HOST_COMPUTER_EFFORT = "claude-opus-5-5", "medium"
+# D-153: Opus 5.6 is the Opus model from Claude Code 2.1.354; a host still on Opus 5.5 keeps the seat.
+HOST_COMPUTER_MODELS, HOST_COMPUTER_EFFORT = ("claude-opus-5-6", "claude-opus-5-5"), "medium"
 # The read-only facts collect_gui_tools.py checks before it reports Codex Computer Use as reachable.
 CODEX_COMPUTER_FACTS = ("feature", "plugin", "node_repl", "pipe", "node_runtime")
 # dots works on its own computer: the public web and the apps connected to Simon's ChatGPT.
@@ -881,9 +884,10 @@ def host_usage(runtime, surface, step, now, policy=None, producer_vendor=None, t
                 or c.get("host_ref") not in (None, host_ref)):
             continue
         if transport == "computer-use" and (
-                c.get("model") != HOST_COMPUTER_MODEL or not at_least_effort(c.get("effective_effort"), HOST_COMPUTER_EFFORT)
+                c.get("model") not in HOST_COMPUTER_MODELS
+                or not at_least_effort(c.get("effective_effort"), HOST_COMPUTER_EFFORT)
                 or c.get("host_ref") != host_ref):
-            reasons.add("GUI_HOST_MODEL_NOT_RANKED")  # D-150: rank 3 is Opus 5.5 at medium or above on this host.
+            reasons.add("GUI_HOST_MODEL_NOT_RANKED")  # D-150/D-153: rank 3 is Opus (5.6 or 5.5) at medium or above.
             continue
         found, _, amount = assess_candidate(c, view, policy or DEFAULT_GUI_POLICY, now, producer_vendor)
         found = set(found) - HOST_GATE_IGNORED

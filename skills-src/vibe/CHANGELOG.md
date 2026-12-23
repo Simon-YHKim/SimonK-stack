@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.47.0 — 2026-12-23 (D-153)
+
+- The packaged facts are current again. The task table (rank.6) expired on 12-21 and the routed models' `routing_checked_at` on 12-20, so every ranked route was `REGISTRY_STALE`; the Claude host's inclusion facts (`claude_host.INCLUDED_MODELS`, 7 days) had expired too. Three read-only research passes re-read the vendor pages on 2026-12-23 (Google 79 facts: 68 matched, 3 differed, 8 unverifiable; Anthropic 80: 68/3/9; OpenAI and xAI 54: 51/1/2). Registry 2026-12-23.1, task table `2026-12-23-rank.7` (valid to 12-30 08:05:53 KST).
+- New models: Claude Opus 5.6 and Sonnet 5.6 (released 12-21; the Claude Code `opus` and `sonnet` aliases name them from 2.1.354) and Gemini Helium (12-18 GA, Hydrogen's successor, efforts minimal to xhigh). Opus 5.5, Sonnet 5.5 and Hydrogen stay registered with `generation: legacy` and fresh routing facts.
+- Generation swap only (ranks and efforts unchanged): the 12 Opus 5.5 seats go to Opus 5.6, the 6 Sonnet 5.5 seats to Sonnet 5.6 and the 4 Hydrogen seats to Helium. Helium gets the Hydrogen agy lane (`gemini-helium-medium`, same tasks and time limits) and the C-platform first seat. `agy_lanes.family_of()` reads the family from either slug form (`gemini-helium`, `gemini-4-hydrogen`), so quota windows bind to the right group.
+- Claude subagent aliases are bound to the Claude Code version. `SUBAGENT_ALIASES` names Opus 5.6 and Sonnet 5.6, and `ALIAS_VERSIONS` keeps each alias to the versions where it resolves to that model (opus/sonnet 2.1.354+, fable 2.1.321+, haiku 2.1.293+); a host transcript with no readable `version` offers no subagent. Measured on 12-23: a 2.1.353 session's Agent `opus`/`sonnet` answered as 5.5, a 2.1.356 session's as 5.6.
+- Opus 5.6 holds the CODE_COMPLEX xhigh pin and the host Computer Use seat (Opus 5.5 keeps both for older hosts). The Orca lanes still send `claude-opus-5-5`/`claude-sonnet-5-5` until an Orca canary covers 5.6.
+- Registry corrections: GPT-6.2 Sol long-context cache write $5, GPT-6.3 Astra release date 12-11, Neon release date 11-18, Opus 5.5's release date, context and output filled in, the Argon note narrowed to Antigravity personal plans.
+- Independent review (Codex, GPT-6.3 Astra xhigh) found two gaps, both fixed: a version with a very long digit run raised `ValueError` from `int()` instead of reading as odd (parts are now 1 to 9 digits), and no test checked which alias each subagent model goes out under (a swapped `opus`/`sonnet` would have sent an Opus seat to Sonnet). Both fixes fail their test when reverted.
+- Every eval probe that lists Hydrogen also lists Helium. The vibe card is re-pinned for this SKILL.md.
+
 ## 2.46.1 — 2026-12-20 (D-152)
 
 - The `agy usage --help` check accepts the name in any case and with its folder (`agy.EXE`, `C:\...\agy.exe`). agy echoes the name it was started with, and `shutil.which` returns the PATHEXT case `agy.EXE`. The collector passed only because it resolves the path, which restores the on-disk case; the first scheduled vibe-update run on 2026-12-20 read agy 1.6.1 as having no `usage` command.

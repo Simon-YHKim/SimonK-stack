@@ -510,16 +510,17 @@ class PublishWorkflowTests(unittest.TestCase):
         # D-152 (2026-12-20): agy usage per group, vendor CLI auto-update, widget agy groups, Grok Bot and desktop shortcut (PR build run 50578018250).
         # D-152 (2026-12-20): agy help line accepted as agy.EXE (vibe 2.46.1, vibe-update 0.2.1) (PR build run 50579723297).
         # D-152 (2026-12-20): npm Codex reinstall skipped when latest, waits while in use (vibe-update 0.2.2) (PR build run 50581017131).
+        # D-153 (2026-12-23): vibe 2.47.0 Opus/Sonnet 5.6 and Gemini Helium seats, facts renewed, html-default-output and simonk-report 1.2.0 (PR build run 51202472423).
         # D-135 follow-up (2026-11-29): vibe 2.30.3 (failed runtime surface on the report's first line; PR build run 46206803157).
         allow = dist.validate_allow(json.loads((ROOT / dist.ALLOW).read_text(encoding="utf-8")))
         self.assertEqual(allow["schema_version"], 2)
         self.assertEqual(allow["scope"], "five-plugin-dist-v1")
-        self.assertEqual(allow["decision"], "D-152")
-        self.assertEqual(allow["source_commit"], "3e1904107bbf055ff92ac2c77433d093b0c9bef9")
+        self.assertEqual(allow["decision"], "D-153")
+        self.assertEqual(allow["source_commit"], "479d35baafe5df1f29c3d496c29d89b9f44c8ef4")
         self.assertEqual(allow["content_digest"],
-                         "2b8c3e618081fb21a5fd729b5283a50fa08af70c7d6f75de9c3aca3c62c7bcc0")
+                         "e033e5ba702644052aa48d191a80ec0af45a11201a76b5f6206986bad71ea85e")
         self.assertEqual(allow["codex_content_digest"],
-                         "073fc69a79c48365038a301d7a2dc620906e63524fb37ee73aee2ce974880e11")
+                         "73709fbc2b8dd9057f6c2fe9e4c5a5be620769cc10d71189f2b9338765449512")
 
 
 class StageTests(unittest.TestCase):

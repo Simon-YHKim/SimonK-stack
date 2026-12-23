@@ -1,6 +1,23 @@
 # SimonK-stack 세션 인수인계
 
-## Latest — 2026-12-13 11:35 / GPT-6.3 Astra 가 Astra 자리를 모두 맡는다 + 순위표·레지스트리 재확인 (D-142, vibe 2.34.0 · ai-debate 0.2.11)
+## Latest — 2026-12-23 08:50 / Opus·Sonnet 5.6 와 Gemini Helium 이 앞 세대 자리를 받고, 만료된 순위표·레지스트리를 다시 확인 (D-153, vibe 2.47.0)
+
+갱신 시각: 2026-12-23 08:50 KST · 갱신자: Claude Code(Opus 5.5, coding-infra 세션). Simon: "깃허브 푸시 내용들을 확인하고 스킬을 최신화 및 디벨롭 해줘."
+
+- **푸시 확인**: main 은 043e3d0(D-152) 그대로. 열린 PR #249(Gemini Helium 검토, 선택지 A)·#250(html-default-output·simonk-report 1.2.0) 은 CI 초록이라 이 브랜치에 병합했다. 순위표 rank.6 은 12-21, 경로 모델의 확인 시각은 12-20, Claude 포함 사실도 12-20 에 끝나 /vibe 의 모든 후보가 REGISTRY_STALE 이었다.
+- **재확인**(08:05~08:06 KST, 모델 호출 0회): Google 79건 일치 68·다름 3·확인 불가 8 / Anthropic 80건 68·3·9 / OpenAI·xAI 54건 51·1·2. 새 모델 Opus 5.6·Sonnet 5.6(12-21)·Gemini Helium(12-18). 레지스트리 2026-12-23.1, 순위표 2026-12-23-rank.7(12-30 08:05:53 KST 까지).
+- **배정**: 순위·effort 그대로 세대만 바꿨다. Opus 5.5 12자리 → 5.6, Sonnet 5.5 6자리 → 5.6, Hydrogen 4자리 → Helium(agy 레인 `gemini-helium-medium`, C-platform 첫 자리). Orca 레인은 5.6 canary 전까지 5.5 정식 ID 를 보낸다.
+- **별칭 버전 묶음**: Agent `opus`·`sonnet` 은 Claude Code 2.1.354 부터 5.6 이다(실측: 2.1.353 세션은 5.5, 2.1.356 세션은 5.6). `claude_host.ALIAS_VERSIONS` 가 버전 범위 밖 별칭을 하위 에이전트 후보에서 뺀다.
+- **canary**: 결함 6개 리뷰·숨은 시험 12개 구현에서 Opus/Sonnet 5.6·5.5, Helium·Hydrogen medium 모두 6/6·12/12. 과제가 작아 품질 차이는 재지 못했다.
+- **검증**: vibe 시험 678 OK, 저장소 시험 58/58 파일, selftest 288/0, run_ci 148 PASS, 변이 7개 모두 잡음(빠졌던 Opus 5.6 Computer Use 자리 시험 추가). Codex(GPT-6.3 Astra xhigh) 독립 리뷰 2건 모두 반영(긴 숫자 버전의 ValueError · 별칭 매핑 시험 공백), 되돌리면 시험이 실패한다.
+
+### 다음 작업 큐
+- PR → CI → dist 승인 → 머지 → main dist → `update-local.ps1 … -Apply -Selftest`.
+- 2026-12-30 08:05 전: 레지스트리·순위표 재확인(7일 창).
+- Orca 레인 5.5 → 5.6: Orca canary(launch.requested == launch.effective) 후 별도 변경.
+- PR #250 의 리뷰 문서가 공개 저장소에 작업 공간 이름(FS_AMR·Motion-Anal·mcc-interview-builder)을 적었다 — Simon 확인.
+
+## 2026-12-13 11:35 / GPT-6.3 Astra 가 Astra 자리를 모두 맡는다 + 순위표·레지스트리 재확인 (D-142, vibe 2.34.0 · ai-debate 0.2.11)
 
 갱신 시각: 2026-12-13 11:35 KST · 갱신자: Claude Code(Opus 5.5, coding-infra 세션). Simon: "vibe 스킬 관련 해서, gpt 업데이트 가 있어. 확인하고 배정하자. 그리고 배정현황 리프토를 HTML로 보여줘."
 
